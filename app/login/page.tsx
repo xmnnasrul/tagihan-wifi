@@ -89,7 +89,7 @@ export default function LoginPage() {
             className="ledger-title ledger-reveal max-w-[11ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
             style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
           >
-            Masuk ke buku tagihan.
+            Catat Tagihan.
           </h1>
           <p
             className="ledger-reveal mt-4 max-w-[31ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"

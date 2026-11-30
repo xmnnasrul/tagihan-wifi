@@ -1,20 +1,19 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowUp,
   ChevronDown,
-  ChevronsUpDown,
   MapPin,
+  Search,
+  RotateCcw,
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getArrearsPeriodIndex } from '@/lib/arrears-periods';
 import {
   buildArrearsView,
@@ -42,55 +41,20 @@ const sortLabels: Record<ArrearsSortKey, string> = {
   amount: 'sisa tagihan',
 };
 
-function SortIcon({ active, direction }: { active: boolean; direction: ArrearsSortDirection }) {
-  if (!active) {
-    return <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 opacity-40" aria-hidden="true" />;
-  }
-  const Icon = direction === 'asc' ? ArrowUp : ArrowDown;
-  return <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
-}
-
-function SortHeaderButton({
-  label,
-  active,
-  direction,
-  align = 'left',
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  direction: ArrearsSortDirection;
-  align?: 'left' | 'right';
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex min-h-11 w-full items-center gap-1.5 px-4 py-3 text-xs font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
-        align === 'right' ? 'justify-end text-right' : 'justify-start text-left'
-      } ${active ? 'text-foreground' : 'text-muted-foreground'}`}
-    >
-      {label}
-      <SortIcon active={active} direction={direction} />
-    </button>
-  );
-}
-
 function PeriodList({ periods }: { periods: ArrearsPeriodSlice[] }) {
   return (
     <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
       {periods.map((period) => (
         <li
           key={`${period.year}-${period.month}`}
-          className="rounded-md border border-border/60 bg-background/70 px-3 py-2"
+          className="rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-3.5 py-3 transition-colors hover:bg-[var(--ll-field-active)]"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs font-medium">{period.month} {period.year}</span>
-            <span className="text-xs font-semibold tabular-nums">Sisa {formatRupiah(period.outstandingAmount)}</span>
+            <span className="text-xs font-medium text-[var(--ll-ink)]">{period.month} {period.year}</span>
+            <span className="text-xs font-semibold tabular-nums text-[var(--ll-ink)]">Sisa {formatRupiah(period.outstandingAmount)}</span>
           </div>
-          <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
-            Tagihan {formatRupiah(period.billedAmount)} · dibayar {formatRupiah(period.paidAmount)} · {period.status}
+          <p className="mt-1 text-[11px] leading-4 text-[var(--ll-muted)]">
+            Tagihan {formatRupiah(period.billedAmount)} · dibayar {formatRupiah(period.paidAmount)} · <span className="font-medium text-[var(--ll-ink)]">{period.status}</span>
           </p>
         </li>
       ))}
@@ -102,19 +66,19 @@ function SummarySkeleton() {
   return (
     <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" aria-hidden="true">
       <div className="space-y-3 p-4 sm:p-6 lg:p-7">
-        <div className="h-4 w-28 rounded-sm bg-muted" />
-        <div className="h-10 w-56 max-w-full rounded-sm bg-muted" />
-        <div className="h-3 w-44 max-w-full rounded-sm bg-muted/70" />
-        <div className="h-3 w-72 max-w-full rounded-sm bg-muted/60" />
+        <div className="h-4 w-28 rounded-sm bg-[var(--ll-muted)]/20 animate-pulse" />
+        <div className="h-10 w-56 max-w-full rounded-sm bg-[var(--ll-muted)]/20 animate-pulse" />
+        <div className="h-3 w-44 max-w-full rounded-sm bg-[var(--ll-muted)]/15 animate-pulse" />
+        <div className="h-3 w-72 max-w-full rounded-sm bg-[var(--ll-muted)]/10 animate-pulse" />
       </div>
-      <div className="space-y-5 border-t border-border/80 p-4 sm:p-6 lg:border-l lg:border-t-0 lg:p-7">
+      <div className="space-y-5 border-t border-[var(--ll-line)] p-4 sm:p-6 lg:border-l lg:border-t-0 lg:p-7">
         {Array.from({ length: 3 }, (_, index) => (
           <div key={index} className="space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <div className="h-3 w-16 rounded-sm bg-muted" />
-              <div className="h-3 w-20 rounded-sm bg-muted/70" />
+              <div className="h-3 w-16 rounded-sm bg-[var(--ll-muted)]/25 animate-pulse" />
+              <div className="h-3 w-20 rounded-sm bg-[var(--ll-muted)]/20 animate-pulse" />
             </div>
-            <div className="h-1.5 rounded-full bg-muted/70" />
+            <div className="h-1.5 rounded-full bg-[var(--ll-muted)]/20 animate-pulse" />
           </div>
         ))}
       </div>
@@ -124,6 +88,7 @@ function SummarySkeleton() {
 
 export default function ArrearsPage() {
   const [report, setReport] = useState<ArrearsCustomerInput[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [monthFilter, setMonthFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<ArrearsStatusFilter>('all');
   const [sortKey, setSortKey] = useState<ArrearsSortKey>('age');
@@ -141,7 +106,7 @@ export default function ArrearsPage() {
       setLoading(true);
       setError('');
       try {
-        const response = await fetch('/api/arrears');
+        const response = await fetch('/api/arrears', { cache: 'no-store' });
         const data = await response.json();
         if (!response.ok || !Array.isArray(data)) {
           throw new Error(data.error || 'Gagal memuat laporan tunggakan');
@@ -177,29 +142,38 @@ export default function ArrearsPage() {
       .map((period) => ({ value: `${period.year}-${period.month}`, label: `${period.month} ${period.year}` }));
   }, [report]);
 
-  const view = useMemo(
+  const baseView = useMemo(
     () => buildArrearsView(report, { cutoff: monthCutoff, status: statusFilter }),
     [report, monthCutoff, statusFilter],
   );
+
+  const filteredCustomers = useMemo(() => {
+    const q = searchQuery.trim().toLocaleLowerCase('id-ID');
+    if (!q) return baseView.customers;
+    return baseView.customers.filter(
+      (c) => c.customerName.toLocaleLowerCase('id-ID').includes(q) || (c.address || '').toLocaleLowerCase('id-ID').includes(q)
+    );
+  }, [baseView.customers, searchQuery]);
+
+  const view = useMemo(() => {
+    const totalOutstanding = filteredCustomers.reduce((sum, c) => sum + c.totalOutstanding, 0);
+    const periodCount = filteredCustomers.reduce((sum, c) => sum + c.outstandingPeriods.length, 0);
+    return {
+      ...baseView,
+      customers: filteredCustomers,
+      totalOutstanding,
+      periodCount,
+    };
+  }, [baseView, filteredCustomers]);
 
   const sortedCustomers = useMemo(
     () => sortArrearsCustomers(view.customers, sortKey, sortDirection),
     [view.customers, sortKey, sortDirection],
   );
 
-  const isFiltered = monthFilter !== 'all' || statusFilter !== 'all';
+  const isFiltered = monthFilter !== 'all' || statusFilter !== 'all' || searchQuery.trim() !== '';
   const isInitialLoading = loading && report.length === 0;
   const sortStatus = `Diurutkan berdasarkan ${sortLabels[sortKey]}, ${sortDirection === 'asc' ? 'naik' : 'turun'}.`;
-
-  const handleSort = (key: ArrearsSortKey) => {
-    setHasSorted(true);
-    if (sortKey === key) {
-      setSortDirection((direction) => (direction === 'asc' ? 'desc' : 'asc'));
-      return;
-    }
-    setSortKey(key);
-    setSortDirection(key === 'name' ? 'asc' : 'desc');
-  };
 
   const earliestPeriod = useMemo(() => {
     const periods = view.customers.flatMap((customer) => customer.outstandingPeriods[0] ?? []);
@@ -209,14 +183,10 @@ export default function ArrearsPage() {
     }, null);
   }, [view.customers]);
 
-  const ariaSortFor = (key: ArrearsSortKey): 'ascending' | 'descending' | undefined => {
-    if (sortKey !== key) return undefined;
-    return sortDirection === 'asc' ? 'ascending' : 'descending';
-  };
-
   const resetFilters = () => {
     setStatusFilter('all');
     setMonthFilter('all');
+    setSearchQuery('');
   };
 
   const toggleDetails = (customerId: string) => {
@@ -224,232 +194,256 @@ export default function ArrearsPage() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-7">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Laporan Tunggakan</h1>
-        </div>
+    <div className="ledger-page flex min-h-dvh flex-col">
+      <div aria-hidden="true" className="ledger-rules" />
+      <div aria-hidden="true" className="ledger-grain" />
+
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        className="ledger-signal"
+        viewBox="0 0 640 640"
+        fill="none"
+      >
+        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
+        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
+        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
+      </svg>
+
+      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+        <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
+          <ArrowUp aria-hidden="true" className="h-3.5 w-3.5 rotate-180" strokeWidth={2.2} />
+          Buku Tunggakan
+        </p>
         <Link
           href="/dashboard"
-          className="hidden items-center gap-2 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
+          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Kembali ke Dashboard
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Dashboard
         </Link>
       </header>
 
-      {!error && (isInitialLoading || view.customers.length > 0) && (
-        <section
-          aria-label="Ringkasan tunggakan"
-          aria-busy={isInitialLoading}
-          className="overflow-hidden rounded-lg border border-border/80 bg-card"
-        >
-          {isInitialLoading ? (
-            <SummarySkeleton />
-          ) : (
-            <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-              <div className="p-4 sm:p-6 lg:p-7">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <h2 className="text-sm font-medium text-muted-foreground">Sisa tunggakan</h2>
-                  {isFiltered && <span className="text-xs text-muted-foreground">Total mengikuti filter</span>}
-                </div>
-                <p className="mt-1 break-words text-3xl sm:mt-1.5 sm:text-4xl font-semibold leading-none tracking-tight tabular-nums">
-                  {formatRupiah(view.totalOutstanding)}
-                </p>
-                <p className="mt-1.5 text-sm text-muted-foreground sm:mt-3">
-                  {view.customers.length} pelanggan · {view.periodCount} periode belum lunas
-                </p>
-                <div className="mt-3 border-t border-border/70 pt-2 sm:mt-4 sm:pt-3">
-                  <p className="text-xs text-muted-foreground">Tunggakan tertua</p>
-                  <p className="mt-0.5 text-sm font-medium">
-                    {earliestPeriod ? `${earliestPeriod.month} ${earliestPeriod.year}` : '—'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-t border-border/80 p-4 sm:p-6 lg:border-l lg:border-t-0 lg:p-7">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-sm font-medium">Umur tunggakan</h2>
-                  <span className="text-xs text-muted-foreground">Porsi sisa</span>
-                </div>
-                <ul className="mt-3 space-y-3 sm:mt-4 sm:space-y-5">
-                  {view.buckets.map((bucket) => {
-                    const isOlder = bucket.key === '3+' && bucket.customerCount > 0;
-                    return (
-                      <li key={bucket.key}>
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className={`text-sm font-medium ${isOlder ? 'text-destructive' : ''}`}>{bucket.label}</span>
-                          <span className="text-xs tabular-nums text-muted-foreground">{bucket.customerCount} pelanggan</span>
-                        </div>
-                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                          <motion.div
-                            className={`h-full origin-left rounded-full ${isOlder ? 'bg-destructive' : 'bg-primary/45'}`}
-                            initial={prefersReducedMotion ? false : { scaleX: 0 }}
-                            animate={{ scaleX: bucket.share }}
-                            transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: 'easeOut' }}
-                          />
-                        </div>
-                        <div className="mt-1 flex items-baseline justify-between gap-3 text-xs tabular-nums text-muted-foreground">
-                          <span>{formatRupiah(bucket.totalOutstanding)}</span>
-                          <span>{formatArrearsPercent(bucket)}</span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </div>
-          )}
+      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
+        <section aria-labelledby="arrears-title" className="px-5 pb-8 pt-6 sm:px-0">
+          <h1
+            id="arrears-title"
+            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
+            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
+          >
+            Tunggakan.
+          </h1>
+          <p
+            className="ledger-reveal mt-4 max-w-[32ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
+            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
+          >
+            Pantau dan telusuri sisa tagihan pelanggan WiFi secara presisi per periode lapangan.
+          </p>
+          <p
+            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
+            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
+          >
+            <span>Pelanggan</span>
+            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
+            <span>Umur Tagihan</span>
+            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
+            <span>Sisa</span>
+          </p>
         </section>
-      )}
 
-      <section aria-label="Filter laporan" className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto sm:items-end">
-          <div className="space-y-1.5">
-            <label htmlFor="arrears-status" className="text-xs font-medium text-muted-foreground">Status tunggakan</label>
-            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ArrearsStatusFilter)}>
-              <SelectTrigger id="arrears-status" className="h-11 sm:h-10"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua status</SelectItem>
-                <SelectItem value="Belum Bayar">Belum Bayar</SelectItem>
-                <SelectItem value="Nyicil">Nyicil</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="arrears-month" className="text-xs font-medium text-muted-foreground">Sampai bulan</label>
-            <Select value={monthFilter} onValueChange={setMonthFilter}>
-              <SelectTrigger id="arrears-month" className="h-11 sm:h-10"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua bulan</SelectItem>
-                {monthOptions.map((month) => (
-                  <SelectItem key={month.value} value={month.value}>{month.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {!loading && !error && sortedCustomers.length > 0 && (
-            <div className="space-y-1.5 sm:hidden">
-              <label htmlFor="arrears-sort" className="text-xs font-medium text-muted-foreground">Urutkan daftar pelanggan</label>
-              <Select
-                value={`${sortKey}:${sortDirection}`}
-                onValueChange={(value) => {
-                  const [key, direction] = value.split(':');
-                  setSortKey(key as ArrearsSortKey);
-                  setSortDirection(direction as ArrearsSortDirection);
-                  setHasSorted(true);
-                }}
+        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
+          <div className="space-y-6">
+            {!error && (isInitialLoading || view.customers.length > 0) && (
+              <div
+                aria-label="Ringkasan tunggakan"
+                aria-busy={isInitialLoading}
+                className="overflow-hidden rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-field)]/50"
               >
-                <SelectTrigger id="arrears-sort" aria-label="Urutkan daftar pelanggan" className="h-11">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="age:desc">Terlama</SelectItem>
-                  <SelectItem value="age:asc">Terbaru</SelectItem>
-                  <SelectItem value="amount:desc">Sisa terbesar</SelectItem>
-                  <SelectItem value="amount:asc">Sisa terkecil</SelectItem>
-                  <SelectItem value="name:asc">Nama A-Z</SelectItem>
-                  <SelectItem value="name:desc">Nama Z-A</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-        </div>
-        {isFiltered && !loading && !error && (
-          <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
-            Hapus filter
-          </Button>
-        )}
-      </section>
+                {isInitialLoading ? (
+                  <SummarySkeleton />
+                ) : (
+                  <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                    <div className="p-5 sm:p-6">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ll-muted)]">Sisa tunggakan aktif</h2>
+                        {isFiltered && <span className="text-[11px] text-[var(--ll-muted)]">Mengikuti filter</span>}
+                      </div>
+                      <p className="mt-1.5 break-words text-3xl font-semibold leading-none tracking-tight tabular-nums text-[var(--ll-ink)] sm:text-4xl">
+                        {formatRupiah(view.totalOutstanding)}
+                      </p>
+                      <p className="mt-2 text-sm text-[var(--ll-muted)]">
+                        {view.customers.length} pelanggan · {view.periodCount} periode belum lunas
+                      </p>
+                      <div className="mt-4 border-t border-[var(--ll-line)] pt-3">
+                        <p className="text-xs text-[var(--ll-muted)]">Tunggakan tertua</p>
+                        <p className="mt-0.5 text-sm font-medium text-[var(--ll-ink)]">
+                          {earliestPeriod ? `${earliestPeriod.month} ${earliestPeriod.year}` : '—'}
+                        </p>
+                      </div>
+                    </div>
 
-      <section aria-labelledby="arrears-list-heading" aria-busy={loading} className="space-y-2 sm:space-y-3">
-        <div className="min-w-0 space-y-1">
-          <h2 id="arrears-list-heading" className="text-base font-semibold">Pelanggan menunggak</h2>
-          {!loading && !error && (
-            <p className="text-xs tabular-nums text-muted-foreground">
-              {view.customers.length} pelanggan · {view.periodCount} periode
-            </p>
-          )}
-        </div>
-
-        <p className="sr-only" role="status">
-          {hasSorted ? sortStatus : ''}
-        </p>
-
-        {loading ? (
-          <div className="divide-y divide-border/70" role="status" aria-label="Memuat laporan tunggakan">
-            {Array.from({ length: 5 }, (_, index) => (
-              <div key={index} className="flex items-center justify-between gap-4 py-3.5">
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="h-4 w-40 max-w-full rounded-sm bg-muted" />
-                  <div className="h-3 w-56 max-w-full rounded-sm bg-muted/70" />
-                </div>
-                <div className="h-4 w-24 shrink-0 rounded-sm bg-muted" />
+                    <div className="border-t border-[var(--ll-line)] p-5 sm:p-6 lg:border-l lg:border-t-0">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ll-muted)]">Umur tunggakan</h2>
+                        <span className="text-xs text-[var(--ll-muted)]">Porsi sisa</span>
+                      </div>
+                      <ul className="mt-3.5 space-y-3.5">
+                        {view.buckets.map((bucket) => {
+                          const isOlder = bucket.key === '3+' && bucket.customerCount > 0;
+                          return (
+                            <li key={bucket.key}>
+                              <div className="flex items-baseline justify-between gap-3">
+                                <span className={`text-xs font-medium ${isOlder ? 'text-destructive font-semibold' : 'text-[var(--ll-ink)]'}`}>{bucket.label}</span>
+                                <span className="text-xs tabular-nums text-[var(--ll-muted)]">{bucket.customerCount} pelanggan</span>
+                              </div>
+                              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--ll-line)]">
+                                <motion.div
+                                  className={`h-full origin-left rounded-full ${isOlder ? 'bg-destructive' : 'bg-[var(--ll-accent)]'}`}
+                                  initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                                  animate={{ scaleX: bucket.share }}
+                                  transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: 'easeOut' }}
+                                />
+                              </div>
+                              <div className="mt-1 flex items-baseline justify-between gap-3 text-[11px] tabular-nums text-[var(--ll-muted)]">
+                                <span>{formatRupiah(bucket.totalOutstanding)}</span>
+                                <span>{formatArrearsPercent(bucket)}</span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-        ) : error ? (
-          <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-3">
-            <AlertDescription>{error}</AlertDescription>
-            <Button type="button" variant="outline" size="sm" onClick={() => setReloadKey((key) => key + 1)}>
-              Coba lagi
-            </Button>
-          </Alert>
-        ) : sortedCustomers.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border/80 px-4 py-12 text-center">
-            <p className="text-sm font-medium">
-              {report.length === 0 ? 'Tidak ada tagihan yang menunggak.' : 'Tidak ada pelanggan yang cocok dengan filter ini.'}
-            </p>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-              {report.length === 0
-                ? 'Semua tagihan pelanggan aktif sudah lunas.'
-                : 'Coba longgarkan status atau bulan, lalu lihat kembali daftarnya.'}
-            </p>
-            {report.length > 0 && isFiltered && (
-              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={resetFilters}>
-                Hapus filter
-              </Button>
             )}
-          </div>
-        ) : (
-          <>
-            <div className="hidden md:block">
-              <Table className="min-w-[720px]">
-                <TableCaption className="sr-only">
-                  Daftar pelanggan menunggak beserta umur tunggakan dan sisa tagihan
-                </TableCaption>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead scope="col" aria-sort={ariaSortFor('name')} className="h-auto w-[40%] p-0">
-                      <SortHeaderButton
-                        label="Pelanggan"
-                        active={sortKey === 'name'}
-                        direction={sortDirection}
-                        onClick={() => handleSort('name')}
-                      />
-                    </TableHead>
-                    <TableHead scope="col" aria-sort={ariaSortFor('age')} className="h-auto w-[18%] p-0">
-                      <SortHeaderButton
-                        label="Menunggak"
-                        active={sortKey === 'age'}
-                        direction={sortDirection}
-                        onClick={() => handleSort('age')}
-                      />
-                    </TableHead>
-                    <TableHead scope="col" aria-sort={ariaSortFor('amount')} className="h-auto w-[24%] p-0">
-                      <SortHeaderButton
-                        label="Sisa tagihan"
-                        align="right"
-                        active={sortKey === 'amount'}
-                        direction={sortDirection}
-                        onClick={() => handleSort('amount')}
-                      />
-                    </TableHead>
-                    <TableHead scope="col" className="h-auto w-[100px] px-4 py-3 text-right text-xs font-medium text-muted-foreground">
-                      <span className="sr-only">Rincian tagihan</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+
+            <div className="sticky top-2 z-20 space-y-3 rounded-xl border border-[var(--ll-hairline)] bg-[var(--ll-surface)]/95 p-3 shadow-sm backdrop-blur-md">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="relative sm:col-span-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari nama / alamat..."
+                    className="ledger-field pl-10 h-11 text-sm"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+                <div className="sm:col-span-1">
+                  <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ArrearsStatusFilter)}>
+                    <SelectTrigger aria-label="Status tunggakan" className="h-11 w-full border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)]">
+                      <SelectValue placeholder="Semua status" />
+                    </SelectTrigger>
+                    <SelectContent className="border-[var(--ll-line)] bg-[var(--ll-surface)] text-[var(--ll-ink)]">
+                      <SelectItem value="all" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Semua status</SelectItem>
+                      <SelectItem value="Belum Bayar" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Belum Bayar</SelectItem>
+                      <SelectItem value="Nyicil" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Nyicil</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="sm:col-span-1">
+                  <Select value={monthFilter} onValueChange={setMonthFilter}>
+                    <SelectTrigger aria-label="Sampai bulan" className="h-11 w-full border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)]">
+                      <SelectValue placeholder="Semua bulan" />
+                    </SelectTrigger>
+                    <SelectContent className="border-[var(--ll-line)] bg-[var(--ll-surface)] text-[var(--ll-ink)]">
+                      <SelectItem value="all" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Semua bulan</SelectItem>
+                      {monthOptions.map((month) => (
+                        <SelectItem key={month.value} value={month.value} className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">{month.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {isFiltered && (
+                <div className="flex items-center justify-between pt-1">
+                  <p className="text-xs text-[var(--ll-muted)]">Menampilkan hasil filter aktif</p>
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Reset filter
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <section aria-labelledby="arrears-list-heading" aria-busy={loading} className="space-y-3">
+              <div className="flex items-baseline justify-between gap-3 border-b border-[var(--ll-line)] pb-3">
+                <h2 id="arrears-list-heading" className="text-sm font-semibold uppercase tracking-wider text-[var(--ll-ink)]">
+                  Pelanggan menunggak ({view.customers.length})
+                </h2>
+                {!loading && !error && sortedCustomers.length > 0 && (
+                  <div className="hidden sm:block">
+                    <Select
+                      value={`${sortKey}:${sortDirection}`}
+                      onValueChange={(value) => {
+                        const [key, direction] = value.split(':');
+                        setSortKey(key as ArrearsSortKey);
+                        setSortDirection(direction as ArrearsSortDirection);
+                        setHasSorted(true);
+                      }}
+                    >
+                      <SelectTrigger aria-label="Urutkan daftar pelanggan" className="h-9 border-none bg-transparent px-2 text-xs font-medium text-[var(--ll-muted)] shadow-none hover:text-[var(--ll-ink)]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="border-[var(--ll-line)] bg-[var(--ll-surface)] text-[var(--ll-ink)]">
+                        <SelectItem value="age:desc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Terlama</SelectItem>
+                        <SelectItem value="age:asc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Terbaru</SelectItem>
+                        <SelectItem value="amount:desc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Sisa terbesar</SelectItem>
+                        <SelectItem value="amount:asc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Sisa terkecil</SelectItem>
+                        <SelectItem value="name:asc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Nama A-Z</SelectItem>
+                        <SelectItem value="name:desc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Nama Z-A</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+
+              <p className="sr-only" role="status">
+                {hasSorted ? sortStatus : ''}
+              </p>
+
+              {loading ? (
+                <div className="space-y-3 py-6" role="status" aria-label="Memuat laporan tunggakan">
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <div key={index} className="flex items-center justify-between gap-4 rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)]/30 p-4">
+                      <div className="space-y-2">
+                        <div className="h-4 w-40 rounded bg-[var(--ll-muted)]/20 animate-pulse" />
+                        <div className="h-3 w-56 rounded bg-[var(--ll-muted)]/15 animate-pulse" />
+                      </div>
+                      <div className="h-5 w-24 rounded bg-[var(--ll-muted)]/20 animate-pulse" />
+                    </div>
+                  ))}
+                </div>
+              ) : error ? (
+                <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-3">
+                  <AlertDescription>{error}</AlertDescription>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setReloadKey((key) => key + 1)}>
+                    Coba lagi
+                  </Button>
+                </Alert>
+              ) : sortedCustomers.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
+                  <p className="text-sm font-medium text-[var(--ll-ink)]">
+                    {report.length === 0 ? 'Tidak ada tagihan yang menunggak.' : 'Tidak ada pelanggan yang cocok dengan pencarian / filter ini.'}
+                  </p>
+                  <p className="mx-auto mt-1 max-w-sm text-xs text-[var(--ll-muted)]">
+                    {report.length === 0 ? 'Semua tagihan pelanggan aktif sudah lunas.' : 'Coba sesuaikan kata kunci pencarian atau reset filter.'}
+                  </p>
+                  {isFiltered && (
+                    <Button type="button" variant="outline" size="sm" className="mt-4" onClick={resetFilters}>
+                      Reset filter
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3">
                   {sortedCustomers.map((customer) => {
                     const oldestPeriod = customer.outstandingPeriods[0];
                     const paidTotal = customer.outstandingPeriods.reduce((sum, period) => sum + period.paidAmount, 0);
@@ -459,130 +453,72 @@ export default function ArrearsPage() {
                     const customerHref = `/customers/${encodeURIComponent(customer.customerId)}?name=${encodeURIComponent(customer.customerName)}`;
 
                     return (
-                      <Fragment key={customer.customerId}>
-                        <TableRow>
-                          <TableCell className="max-w-[360px] px-4 py-3.5">
-                            <Link
-                              href={customerHref}
-                              className="rounded-sm font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              {customer.customerName}
-                            </Link>
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                              <span className="truncate">{customer.address || 'Alamat belum diisi'}</span>
-                            </p>
-                          </TableCell>
-                          <TableCell className="px-4 py-3.5">
-                            <span className={`text-sm font-medium tabular-nums ${isOld ? 'text-destructive' : ''}`}>
-                              {customer.arrearsMonthCount} bulan
-                            </span>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              sejak {oldestPeriod.month} {oldestPeriod.year}
-                            </p>
-                          </TableCell>
-                          <TableCell className="px-4 py-3.5 text-right">
-                            <span className="text-sm font-semibold tabular-nums">{formatRupiah(customer.totalOutstanding)}</span>
-                            {paidTotal > 0 && (
-                              <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                                dibayar {formatRupiah(paidTotal)}
+                      <motion.article
+                        key={customer.customerId}
+                        initial={false}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="overflow-hidden rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-field)]/40 transition-colors hover:bg-[var(--ll-field)]"
+                      >
+                        <div className="p-4 sm:p-5">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0">
+                              <Link
+                                href={customerHref}
+                                className="font-semibold text-[var(--ll-ink)] hover:text-[var(--ll-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                              >
+                                {customer.customerName}
+                              </Link>
+                              <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--ll-muted)]">
+                                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{customer.address || 'Alamat belum diisi'}</span>
                               </p>
-                            )}
-                          </TableCell>
-                          <TableCell className="px-4 py-3.5 text-right">
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <p className="text-base font-semibold tabular-nums text-[var(--ll-ink)]">{formatRupiah(customer.totalOutstanding)}</p>
+                              {paidTotal > 0 && (
+                                <p className="text-[11px] tabular-nums text-[var(--ll-muted)]">dibayar {formatRupiah(paidTotal)}</p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ll-line)] pt-3">
+                            <p className="text-xs text-[var(--ll-muted)]">
+                              <span className={`font-semibold ${isOld ? 'text-destructive' : 'text-[var(--ll-ink)]'}`}>
+                                {customer.arrearsMonthCount} bulan
+                              </span>{' '}
+                              · tunggakan sejak {oldestPeriod?.month} {oldestPeriod?.year}
+                            </p>
                             <button
                               type="button"
                               aria-expanded={isExpanded}
                               aria-controls={detailsId}
                               onClick={() => toggleDetails(customer.customerId)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
                             >
-                              Rincian
+                              <span>{isExpanded ? 'Sembunyikan Rincian' : 'Rincian Periode'}</span>
                               <ChevronDown
-                                className={`h-3.5 w-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                                className={`h-3.5 w-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
                                 aria-hidden="true"
                               />
                             </button>
-                          </TableCell>
-                        </TableRow>
-                        {isExpanded && (
-                          <TableRow className="hover:bg-transparent">
-                            <TableCell id={detailsId} colSpan={4} className="bg-muted/30 px-4 py-3">
-                              <PeriodList periods={customer.outstandingPeriods} />
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </Fragment>
+                          </div>
+                        </div>
+
+                        <details open={isExpanded} className="ledger-details border-t border-[var(--ll-line)] bg-[var(--ll-field)]/60">
+                          <summary className="sr-only">Rincian periode {customer.customerName}</summary>
+                          <div className="p-4 sm:p-5">
+                            <PeriodList periods={customer.outstandingPeriods} />
+                          </div>
+                        </details>
+                      </motion.article>
                     );
                   })}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="divide-y divide-border/70 md:hidden">
-              {sortedCustomers.map((customer) => {
-                const oldestPeriod = customer.outstandingPeriods[0];
-                const paidTotal = customer.outstandingPeriods.reduce((sum, period) => sum + period.paidAmount, 0);
-                const isOld = customer.arrearsMonthCount >= 3;
-                const isExpanded = expandedId === customer.customerId;
-                const detailsId = `arrears-detail-mobile-${customer.customerId}`;
-                const customerHref = `/customers/${encodeURIComponent(customer.customerId)}?name=${encodeURIComponent(customer.customerName)}`;
-
-                return (
-                  <article key={customer.customerId} className="py-3.5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <Link
-                          href={customerHref}
-                          className="rounded-sm font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {customer.customerName}
-                        </Link>
-                        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                          <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{customer.address || 'Alamat belum diisi'}</span>
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="min-w-0 text-sm font-semibold tabular-nums whitespace-nowrap">{formatRupiah(customer.totalOutstanding)}</p>
-                        {paidTotal > 0 && (
-                          <p className="text-[11px] tabular-nums text-muted-foreground">dibayar {formatRupiah(paidTotal)}</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between gap-3">
-                      <p className="min-w-0 text-xs text-muted-foreground">
-                        <span className={`font-medium ${isOld ? 'text-destructive' : 'text-foreground'}`}>
-                          {customer.arrearsMonthCount} bulan
-                        </span>{' '}
-                        · sejak {oldestPeriod.month} {oldestPeriod.year}
-                      </p>
-                      <button
-                        type="button"
-                        aria-expanded={isExpanded}
-                        aria-controls={detailsId}
-                        onClick={() => toggleDetails(customer.customerId)}
-                        className="-mr-2 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-sm px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        Rincian
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </div>
-                    {isExpanded && (
-                      <div id={detailsId} className="mt-3">
-                        <PeriodList periods={customer.outstandingPeriods} />
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </section>
+                </div>
+              )}
+            </section>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

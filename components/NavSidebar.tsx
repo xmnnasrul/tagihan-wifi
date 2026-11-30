@@ -70,10 +70,13 @@ export default function NavSidebar() {
   const sheetMaxDrag = Math.max(sheetHeight - 56, 1);
   const backdropOpacity = useTransform(sheetDragY, [0, 240], [1, 0.15]);
   const [isScrolling, setIsScrolling] = useState(false);
+  const [isMobileScrolling, setIsMobileScrolling] = useState(false);
+  const [isMobileNavFocused, setIsMobileNavFocused] = useState(false);
   const [isLogoHovered, setIsLogoHovered] = useState(false);
   const [isLogoFocused, setIsLogoFocused] = useState(false);
   const [isLogoPressed, setIsLogoPressed] = useState(false);
   const scrollResetTimeout = useRef<number | null>(null);
+  const mobileScrollResetTimeout = useRef<number | null>(null);
   const logoResetTimeout = useRef<number | null>(null);
   const { scrollY } = useScroll();
   const currentUser = useCurrentUser();
@@ -96,10 +99,15 @@ export default function NavSidebar() {
     if (scrollResetTimeout.current !== null) {
       window.clearTimeout(scrollResetTimeout.current);
     }
+    if (mobileScrollResetTimeout.current !== null) {
+      window.clearTimeout(mobileScrollResetTimeout.current);
+    }
 
     if (latest <= 0) {
       setIsScrolling(false);
+      setIsMobileScrolling(false);
       scrollResetTimeout.current = null;
+      mobileScrollResetTimeout.current = null;
       return;
     }
 
@@ -108,6 +116,20 @@ export default function NavSidebar() {
       setIsScrolling(false);
       scrollResetTimeout.current = null;
     }, 160);
+
+    if (latest >= 100) {
+      setIsMobileScrolling(true);
+      mobileScrollResetTimeout.current = window.setTimeout(() => {
+        setIsMobileScrolling(false);
+        mobileScrollResetTimeout.current = null;
+      }, 900);
+    } else {
+      setIsMobileScrolling(false);
+      if (mobileScrollResetTimeout.current !== null) {
+        window.clearTimeout(mobileScrollResetTimeout.current);
+        mobileScrollResetTimeout.current = null;
+      }
+    }
   });
 
   useEffect(() => {
@@ -115,11 +137,18 @@ export default function NavSidebar() {
       if (scrollResetTimeout.current !== null) {
         window.clearTimeout(scrollResetTimeout.current);
       }
+      if (mobileScrollResetTimeout.current !== null) {
+        window.clearTimeout(mobileScrollResetTimeout.current);
+      }
       if (logoResetTimeout.current !== null) {
         window.clearTimeout(logoResetTimeout.current);
       }
     };
   }, []);
+
+  useEffect(() => {
+    setIsMobileNavFocused(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -185,6 +214,10 @@ export default function NavSidebar() {
   };
 
   const isCompact = isScrolling && !isLogoHovered && !isLogoFocused && !isLogoPressed;
+  const compactMobileNav = isMobileScrolling && !mobileOpen && !isMobileNavFocused;
+  const hasCompactActive = mobileNav.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const compactActiveItem = activeItem ?? { href: '/dashboard', label: 'Tagihan WiFi', icon: LayoutDashboard };
+  const CompactActiveIcon = compactActiveItem.icon;
 
   const startLogoPress = () => {
     if (logoResetTimeout.current !== null) {
@@ -206,22 +239,33 @@ export default function NavSidebar() {
 
   const NavContent = () => (
     <>
-      <div className="px-5 pb-5 pt-6">
-        <Link href="/dashboard" className="flex items-center gap-3" onClick={() => setMobileOpen(false)}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Wifi className="h-4 w-4" />
+      <div
+        className="ledger-reveal px-4 pb-4 pt-3"
+        style={{ '--ledger-delay': '0.02s' } as React.CSSProperties}
+      >
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+          onClick={() => setMobileOpen(false)}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]">
+            <Wifi className="h-4 w-4" aria-hidden="true" />
           </span>
-          <div>
-            <h1 className="text-sm font-semibold">Tagihan WiFi</h1>
-            <p className="text-xs text-muted-foreground">Administrasi jaringan</p>
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-medium text-[var(--ll-ink)]">Tagihan WiFi</h1>
+            <p className="truncate text-xs text-[var(--ll-muted)]">Administrasi jaringan</p>
           </div>
         </Link>
       </div>
 
-      <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 pb-4" aria-label="Navigasi utama">
-        {visibleGroups.map((group) => (
-          <div key={group.label}>
-            <p className="mb-1.5 px-3 text-xs font-medium text-muted-foreground">{group.label}</p>
+      <nav className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 pb-4" aria-label="Navigasi utama">
+        {visibleGroups.map((group, groupIndex) => (
+          <div
+            key={group.label}
+            className="ledger-reveal"
+            style={{ '--ledger-delay': `${0.06 + groupIndex * 0.04}s` } as React.CSSProperties}
+          >
+            <p className="ledger-mono mb-1.5 px-3 text-[var(--ll-muted)]">{group.label}</p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
@@ -233,15 +277,20 @@ export default function NavSidebar() {
                     onClick={() => setMobileOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors',
-                      isActive ? 'bg-foreground/6 font-medium text-foreground' : 'text-muted-foreground hover:bg-foreground/4 hover:text-foreground'
+                      'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+                      isActive
+                        ? 'bg-[var(--ll-chip)] font-medium text-[var(--ll-ink)]'
+                        : 'text-[var(--ll-muted)] hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]'
                     )}
                   >
-                    <motion.span whileHover={prefersReducedMotion ? undefined : { y: -1 }} className={cn(isActive ? 'text-primary' : 'text-muted-foreground')}>
-                      <Icon className="h-4 w-4" />
+                    <motion.span
+                      whileHover={prefersReducedMotion ? undefined : { y: -1 }}
+                      className={cn(isActive ? 'text-[var(--ll-accent)]' : 'text-[var(--ll-muted)]')}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                     </motion.span>
                     <span>{item.label}</span>
-                    {isActive && <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-foreground" />}
+                    {isActive && <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-[var(--ll-accent)]" aria-hidden="true" />}
                   </Link>
                 );
               })}
@@ -250,20 +299,27 @@ export default function NavSidebar() {
         ))}
       </nav>
 
-      <div className="px-3 pb-3 pt-2">
-        <ThemeToggle className="mb-3 w-full justify-start text-muted-foreground hover:text-foreground" />
-        <div className="flex items-center justify-between gap-2 overflow-hidden rounded-md border border-border/70 bg-card/70 px-2.5 py-2">
-          <Link href="/profile" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-2 text-sm font-medium hover:text-primary">
-            <UserCircle2 className="h-4 w-4 shrink-0" />
+      <div
+        className="ledger-reveal border-t border-[var(--ll-line)] px-3 pb-1 pt-3"
+        style={{ '--ledger-delay': '0.26s' } as React.CSSProperties}
+      >
+        <ThemeToggle className="mb-2 w-full justify-start rounded-xl text-[var(--ll-muted)] hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]" />
+        <div className="flex items-center justify-between gap-2 overflow-hidden rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-2.5 py-2">
+          <Link
+            href="/profile"
+            onClick={() => setMobileOpen(false)}
+            className="flex min-w-0 items-center gap-2 rounded-lg text-sm font-medium text-[var(--ll-ink)] transition-colors hover:text-[var(--ll-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+          >
+            <UserCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate" title={username || 'Admin'}>{username || 'Admin'}</span>
             <span className="sr-only">Profil</span>
           </Link>
           <Button
             variant="ghost"
             onClick={handleLogout}
-            className="shrink-0 justify-start gap-2 px-2 text-muted-foreground hover:text-destructive"
+            className="shrink-0 justify-start gap-2 px-2 text-[var(--ll-muted)] hover:bg-transparent hover:text-destructive"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4" aria-hidden="true" />
             <span className="hidden xl:inline">Keluar</span>
           </Button>
         </div>
@@ -443,65 +499,184 @@ export default function NavSidebar() {
         </motion.div>
       </header>
 
-      <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center border-b border-border/70 bg-background px-4 min-[60rem]:hidden">
-        <Link href="/dashboard" className="flex min-w-0 items-center gap-2" onClick={() => setMobileOpen(false)}>
-          <Wifi className="h-4 w-4 shrink-0 text-primary" />
-          <span className="truncate text-sm font-semibold">{activeItem?.label || 'Tagihan WiFi'}</span>
-        </Link>
+      <header
+        className={cn(
+          'fixed inset-x-0 top-0 z-40 border-b border-[var(--ll-line)] bg-[var(--ll-sheet)] transition-shadow duration-300 min-[60rem]:hidden',
+          isScrolling ? 'shadow-[0_10px_30px_-24px_var(--ll-sheet-shadow)]' : 'shadow-none'
+        )}
+      >
+        <div className="flex h-14 items-center justify-between gap-3 px-3">
+          <Link
+            href="/dashboard"
+            className="flex min-w-0 items-center gap-2.5 rounded-xl pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Tagihan WiFi, Dashboard"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]">
+              <Wifi className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="ledger-mono block truncate text-[var(--ll-muted)]">Tagihan WiFi</span>
+              <span className="relative block h-4 overflow-hidden">
+                <AnimatePresence initial={false} mode="popLayout">
+                  <motion.span
+                    key={activeItem?.href || 'fallback'}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    className="block truncate text-[13px] font-medium leading-4 text-[var(--ll-ink)]"
+                  >
+                    {activeItem?.label || 'Tagihan WiFi'}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            </span>
+          </Link>
+          <ThemeToggle
+            showLabel={false}
+            size="icon"
+            className="h-11 w-11 shrink-0 rounded-full text-[var(--ll-ink)] hover:bg-[var(--ll-chip)] dark:text-[var(--ll-ink)] dark:hover:bg-[var(--ll-chip)]"
+          />
+        </div>
       </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-[calc(4rem+env(safe-area-inset-bottom))] grid-cols-5 border-t border-border/70 bg-background pb-[env(safe-area-inset-bottom)] min-[60rem]:hidden" aria-label="Navigasi cepat">
-        {mobileNav.map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => setMobileOpen(false)}
-              className={cn(
-                'flex min-w-0 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-[color,transform] duration-150 motion-safe:active:scale-[0.97]',
-                isActive ? 'text-primary' : 'text-muted-foreground'
-              )}
-            >
-              <span className="relative flex h-8 w-11 items-center justify-center rounded-md">
-                {isActive && (
-                  <motion.span
-                    layoutId="mobile-nav-active-pill"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-md bg-primary/10"
-                    transition={prefersReducedMotion
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 560, damping: 38, mass: 0.5 }}
-                  />
-                )}
-                <Icon className="relative h-4.5 w-4.5" />
-              </span>
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
-        <Button
-          type="button"
-          variant="ghost"
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-navigation"
-          onClick={toggleMobileMenu}
+      <nav
+        className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 flex justify-center min-[60rem]:hidden"
+        aria-label="Navigasi cepat"
+        onFocusCapture={(event) => {
+          const target = event.target as HTMLElement | null;
+          if (target?.matches(':focus-visible')) setIsMobileNavFocused(true);
+        }}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setIsMobileNavFocused(false);
+          }
+        }}
+      >
+        <div
           className={cn(
-            'h-full flex-col gap-1 rounded-none px-1 text-[10px] font-medium transition-[color,transform] duration-150 motion-safe:active:scale-[0.97]',
-            mobileOpen ? 'text-primary' : 'text-muted-foreground'
+            'relative flex items-stretch gap-0.5 overflow-hidden border border-[var(--ll-line)] p-1 transition-[width,background-color,box-shadow,border-color] duration-200 ease-out will-change-transform',
+            compactMobileNav
+              ? 'ledger-glass mx-auto h-[3.25rem] w-[13.5rem] rounded-[18px] shadow-[0_14px_35px_-18px_var(--ll-sheet-shadow)]'
+              : 'h-[4.25rem] w-full rounded-[20px] bg-[var(--ll-sheet)] shadow-[0_18px_45px_-20px_var(--ll-sheet-shadow)]'
           )}
         >
-          <motion.span
-            animate={{ rotate: mobileOpen ? 90 : 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="flex h-8 w-11 items-center justify-center"
+          {compactMobileNav && !hasCompactActive && (
+            <div className="min-w-0 shrink-0 overflow-hidden transition-[width,opacity] duration-200 ease-out">
+              <Link
+                href={compactActiveItem.href}
+                aria-current="page"
+                onClick={() => setMobileOpen(false)}
+                className="flex h-full items-center gap-2 rounded-[12px] px-2 text-[11px] font-semibold text-[var(--ll-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--ll-chip)] text-[var(--ll-accent)]">
+                  <CompactActiveIcon className="h-[18px] w-[18px]" aria-hidden="true" />
+                </span>
+                <span className="max-w-[6.5rem] truncate">{compactActiveItem.label}</span>
+              </Link>
+            </div>
+          )}
+          {mobileNav.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const hidden = compactMobileNav && !isActive;
+            return (
+              <div
+                key={item.href}
+                className={cn(
+                  'min-w-0 overflow-hidden transition-[width,opacity] duration-200 ease-out',
+                  hidden ? 'w-0 opacity-0 pointer-events-none' : 'opacity-100',
+                  compactMobileNav ? 'shrink-0' : 'flex-1'
+                )}
+                aria-hidden={hidden || undefined}
+              >
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  tabIndex={hidden ? -1 : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    'relative flex h-full w-full min-w-0 items-center justify-center rounded-[14px] text-[10px] font-medium transition-[color,transform,background-color] duration-150 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+                    compactMobileNav
+                      ? 'gap-2 px-2 text-[11px] font-semibold'
+                      : 'flex-col gap-0.5 px-1 pb-1',
+                    isActive ? 'text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
+                  )}
+                >
+                  {compactMobileNav ? (
+                    <>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--ll-chip)] text-[var(--ll-accent)]">
+                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                      </span>
+                      <span className="max-w-[6.5rem] truncate">{item.label}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="relative flex h-7 w-11 items-center justify-center">
+                        {isActive && (
+                          <motion.span
+                            layoutId="mobile-nav-active-pill"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-[10px] bg-[var(--ll-chip)]"
+                            transition={prefersReducedMotion
+                              ? { duration: 0 }
+                              : { type: 'spring', stiffness: 560, damping: 38, mass: 0.5 }}
+                          />
+                        )}
+                        <motion.span
+                          animate={isActive ? { y: -1, scale: 1.06 } : { y: 0, scale: 1 }}
+                          transition={prefersReducedMotion
+                            ? { duration: 0 }
+                            : { type: 'spring', stiffness: 520, damping: 26, mass: 0.5 }}
+                          className={cn('relative flex items-center justify-center', isActive && 'text-[var(--ll-accent)]')}
+                        >
+                          <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                        </motion.span>
+                      </span>
+                      <span className={cn('truncate leading-none', isActive && 'font-semibold')}>{item.label}</span>
+                      {isActive && (
+                        <motion.span
+                          layoutId="mobile-nav-active-bar"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute bottom-1 h-[2px] w-4 rounded-full bg-[var(--ll-accent)]"
+                          transition={prefersReducedMotion
+                            ? { duration: 0 }
+                            : { type: 'spring', stiffness: 560, damping: 38, mass: 0.5 }}
+                        />
+                      )}
+                    </>
+                  )}
+                </Link>
+              </div>
+            );
+          })}
+          <Button
+            type="button"
+            variant="ghost"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation"
+            onClick={toggleMobileMenu}
+            className={cn(
+              'relative flex h-full items-center justify-center rounded-[14px] text-[10px] font-medium transition-[color,transform,background-color] duration-150 hover:bg-transparent motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+              compactMobileNav ? 'shrink-0 flex-row gap-1.5 px-2.5 text-[11px]' : 'flex-1 flex-col gap-0.5 px-1 pb-1',
+              mobileOpen ? 'bg-[var(--ll-chip)] text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
+            )}
           >
-            <MoreHorizontal className="h-4.5 w-4.5" />
-          </motion.span>
-          Menu
-        </Button>
+            <motion.span
+              animate={{ rotate: mobileOpen ? 90 : 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className={cn(
+                'flex items-center justify-center',
+                compactMobileNav ? 'h-7 w-7' : 'h-7 w-11',
+                mobileOpen && 'text-[var(--ll-accent)]'
+              )}
+            >
+              <MoreHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
+            </motion.span>
+            <span className="leading-none">{mobileOpen ? 'Tutup' : 'Menu'}</span>
+          </Button>
+        </div>
       </nav>
 
       <AnimatePresence initial={false}>
@@ -525,7 +700,7 @@ export default function NavSidebar() {
               role="dialog"
               aria-modal="true"
               aria-label="Semua menu"
-              className="pointer-events-auto fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] flex max-h-[75dvh] flex-col overflow-hidden overscroll-contain rounded-t-lg bg-background pb-3 shadow-xl"
+              className="pointer-events-auto fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] flex max-h-[72dvh] flex-col overflow-hidden overscroll-contain rounded-[26px] border border-[var(--ll-line)] bg-[var(--ll-sheet)] pb-3 shadow-[0_28px_70px_-24px_var(--ll-sheet-shadow)]"
               style={prefersReducedMotion ? undefined : { y: sheetDragY }}
               drag={prefersReducedMotion ? false : 'y'}
               dragControls={dragControls}
@@ -562,10 +737,10 @@ export default function NavSidebar() {
               <button
                 type="button"
                 aria-label="Geser menu"
-                className="flex w-full shrink-0 touch-none select-none justify-center py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring cursor-grab active:cursor-grabbing"
+                className="flex w-full shrink-0 cursor-grab touch-none select-none justify-center py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ll-accent)] active:cursor-grabbing"
                 onPointerDown={(event) => dragControls.start(event)}
               >
-                <span className="h-1.5 w-12 rounded-full bg-muted-foreground/40 transition-colors" />
+                <span className="h-1.5 w-12 rounded-full bg-[var(--ll-line)] transition-colors" />
               </button>
               {NavContent()}
             </motion.aside>

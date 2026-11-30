@@ -110,7 +110,8 @@
   }
 
   .ledger-page,
-  .ledger-page * {
+  .ledger-page *,
+  .ledger-reveal {
     animation: none !important;
     transition: none !important;
   }
@@ -178,7 +179,8 @@
 }
 
 @layer utilities {
-  .ledger-page {
+  .ledger-page,
+  .ledger-chrome {
     --ll-ground-top: #d8eae1;
     --ll-ground-bottom: #eef1e4;
     --ll-ink: #102e2e;
@@ -200,16 +202,10 @@
     --ll-arc: rgba(16, 46, 46, 0.26);
     --ll-arc-soft: rgba(16, 46, 46, 0.1);
     --ll-rules: rgba(16, 46, 46, 0.075);
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    color: var(--ll-ink);
-    background:
-      radial-gradient(120% 70% at 8% 0%, rgba(255, 255, 255, 0.5) 0%, transparent 60%),
-      linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
   }
 
-  .dark .ledger-page {
+  .dark .ledger-page,
+  .dark .ledger-chrome {
     --ll-ground-top: #07191a;
     --ll-ground-bottom: #0c2323;
     --ll-ink: #eef4ec;
@@ -231,9 +227,28 @@
     --ll-arc: rgba(127, 227, 210, 0.34);
     --ll-arc-soft: rgba(127, 227, 210, 0.12);
     --ll-rules: rgba(238, 244, 236, 0.06);
+  }
+
+  .ledger-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--ll-ink);
+    background:
+      radial-gradient(120% 70% at 8% 0%, rgba(255, 255, 255, 0.5) 0%, transparent 60%),
+      linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
+  }
+
+  .dark .ledger-page {
     background:
       radial-gradient(120% 70% at 8% 0%, rgba(69, 190, 227, 0.1) 0%, transparent 60%),
       linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
+  }
+
+  .ledger-glass {
+    background: color-mix(in srgb, var(--ll-sheet) 40%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
   }
 
   .ledger-grain {
@@ -379,6 +394,38 @@
     animation: ledger-error-in 0.22s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
 
+  .ledger-details > summary {
+    list-style: none;
+  }
+
+  .ledger-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ledger-details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+
+  .ledger-details:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ledger-details::details-content {
+      transition: block-size 0.28s cubic-bezier(0.16, 1, 0.3, 1), content-visibility 0.28s allow-discrete, display 0.28s allow-discrete;
+    }
+
+    .ledger-details > summary .ledger-chevron {
+      transition: rotate 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+
+  .ledger-details[open] > summary .ledger-chevron {
+    rotate: 180deg;
+  }
+
   .ledger-cta {
     background: var(--ll-cta);
     color: var(--ll-cta-ink);
@@ -443,7 +490,7 @@
     overflow: hidden;
   }
   .app-page:has([data-chat-page="true"]) {
-    height: calc(100dvh - 8rem - env(safe-area-inset-bottom));
+    height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom));
     min-height: 0;
     overflow: hidden;
   }

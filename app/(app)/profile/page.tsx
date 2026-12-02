@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Eye, EyeOff, KeyRound, Loader2, Pencil, Shield } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -119,14 +119,29 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="space-y-5">
-        <header>
-          <h1 className="text-2xl font-semibold">Profil</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Pengaturan akun</p>
-        </header>
-        <div className="flex min-h-28 items-center gap-2 text-sm text-muted-foreground" role="status">
-          <Loader2 className="h-4 w-4 animate-spin" /> Memuat data profil...
-        </div>
+      <div className="ledger-page min-h-dvh flex flex-col justify-between">
+        <div className="ledger-grain" aria-hidden="true" />
+        <div className="ledger-rules" aria-hidden="true" />
+
+        <main className="relative z-10 mx-auto w-full max-w-[520px] px-5 pt-8 pb-16">
+          <header className="ledger-reveal space-y-1.5 pb-6 border-b border-[var(--ll-line)]">
+            <span className="ledger-mono text-[var(--ll-muted)]">Pengaturan Akun</span>
+            <h1 className="ledger-title text-[clamp(2.2rem,8vw,2.75rem)] font-medium leading-[1] tracking-[-0.045em]">
+              Profil Petugas
+            </h1>
+          </header>
+
+          <div className="ledger-sheet ledger-reveal mt-6 p-6 rounded-[26px] flex items-center justify-center gap-3 text-[var(--ll-muted)] min-h-[200px]" role="status">
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--ll-accent)]" />
+            <span className="ledger-mono">Memuat Data...</span>
+          </div>
+        </main>
+
+        <svg className="ledger-signal" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
+          <circle className="ledger-arc ledger-arc-far" cx="0" cy="640" r="580" />
+          <circle className="ledger-arc ledger-arc-soft" cx="0" cy="640" r="440" />
+          <circle className="ledger-arc" cx="0" cy="640" r="300" />
+        </svg>
       </div>
     );
   }
@@ -138,93 +153,81 @@ export default function ProfilePage() {
   const isAdmin = currentUser.roles.some((role) => role === 'admin' || role === 'superadmin');
 
   return (
-    <div className="mx-auto max-w-6xl space-y-7 sm:space-y-9">
-      <header>
-        <h1 className="text-2xl font-semibold">Profil akun</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Identitas dan akses akun admin</p>
-      </header>
+    <div className="ledger-page min-h-dvh flex flex-col justify-between">
+      <div className="ledger-grain" aria-hidden="true" />
+      <div className="ledger-rules" aria-hidden="true" />
 
-      <div className="grid items-start gap-8 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-12">
-        <aside className="space-y-5 lg:sticky lg:top-16">
-          {isAdmin ? (
-            <ProfileImageEditor
-              username={currentUser.username}
-              profileImage={currentUser.profileImage}
-              hasOriginalPhoto={currentUser.hasOriginalProfileImage}
-              onUpdated={(profileImage, hasOriginalPhoto) => setCurrentUser((user) => user ? {
-                ...user,
-                profileImage,
-                hasOriginalProfileImage: Boolean(hasOriginalPhoto),
-              } : user)}
-            />
-          ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              {currentUser.profileImage
-                ? <Image src={currentUser.profileImage} alt={`Foto profil ${currentUser.username}`} width={80} height={80} unoptimized className="h-20 w-20 rounded-full object-cover" />
-                : <span className="text-2xl font-semibold">{currentUser.username.slice(0, 1).toUpperCase()}</span>}
-            </div>
-          )}
-          <div className="space-y-2">
-            <p className="break-all text-lg font-semibold">{currentUser.username}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {currentUser.roles.map((role) => (
-                <Badge key={role} variant={role === 'admin' ? 'default' : 'secondary'}>
-                  {role === 'superadmin' ? 'Superadmin' : 'Admin'}
-                </Badge>
-              ))}
+      <main className="relative z-10 mx-auto w-full max-w-[520px] px-5 pt-8 pb-16">
+        <header className="ledger-reveal space-y-1.5 pb-6 border-b border-[var(--ll-line)]" style={{ '--ledger-delay': '0s' } as React.CSSProperties}>
+          <span className="ledger-mono text-[var(--ll-muted)]">Pengaturan Akun</span>
+          <h1 className="ledger-title text-[clamp(2.2rem,8vw,2.75rem)] font-medium leading-[1] tracking-[-0.045em]">
+            Profil
+          </h1>
+        </header>
+
+        <div className="ledger-sheet ledger-reveal mt-6 space-y-8 rounded-[26px] p-6 shadow-xl" style={{ '--ledger-delay': '0.08s' } as React.CSSProperties}>
+          <div className="flex items-center gap-4 p-4 rounded-2xl bg-[var(--ll-field)] border border-[var(--ll-line)]">
+            {isAdmin ? (
+              <ProfileImageEditor
+                username={currentUser.username}
+                profileImage={currentUser.profileImage}
+                hasOriginalPhoto={currentUser.hasOriginalProfileImage}
+                onUpdated={(profileImage, hasOriginalPhoto) => setCurrentUser((user) => user ? {
+                  ...user,
+                  profileImage,
+                  hasOriginalProfileImage: Boolean(hasOriginalPhoto),
+                } : user)}
+              />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ll-accent)] text-[var(--ll-cta-ink)] shrink-0 font-medium">
+                {currentUser.profileImage
+                  ? <Image src={currentUser.profileImage} alt="" width={56} height={56} unoptimized className="h-14 w-14 rounded-full object-cover" />
+                  : <span className="text-lg font-medium">{currentUser.username.slice(0, 1).toUpperCase()}</span>}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-medium tracking-[-0.02em] text-[var(--ll-ink)]">{currentUser.username}</p>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">Akun ini digunakan untuk masuk dan mengelola operasional Tagihan WiFi.</p>
-        </aside>
 
-        <div className="min-w-0 space-y-9">
           {isAdmin && (
-            <section id="account-details" className="space-y-6" aria-labelledby="profile-details-heading">
-              <header>
-                <h2 id="profile-details-heading" className="text-lg font-semibold">Informasi akun</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Perbarui username yang digunakan untuk masuk.</p>
-              </header>
+            <section id="account-details" className="space-y-4" aria-labelledby="profile-details-heading">
+              <h2 id="profile-details-heading" className="ledger-mono text-[var(--ll-muted)]">Ubah Username</h2>
 
-              <form onSubmit={handleChangeUsername} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                <div className="space-y-2">
-                  <Label htmlFor="profile-username">Username</Label>
+              <form onSubmit={handleChangeUsername} className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="profile-username" className="text-[13px] font-medium text-[var(--ll-muted)]">Username</Label>
                   <Input
                     id="profile-username"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
                     autoComplete="username"
-                    minLength={3}
-                    maxLength={32}
-                    pattern="[a-zA-Z0-9._-]+"
-                    title="Gunakan 3-32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung."
-                    className="h-11"
+                    className="ledger-field text-[16px]"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">3-32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.</p>
                 </div>
-                <Button type="submit" disabled={changingUsername || username === currentUser.username} className="sm:min-w-40">
-                  {changingUsername ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Pencil className="mr-2 h-4 w-4" />}
-                  Simpan username
-                </Button>
+                <button type="submit" disabled={changingUsername || username === currentUser.username} className="ledger-cta h-[52px] w-full rounded-full font-medium text-sm tracking-[-0.01em]">
+                  {changingUsername ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : 'Simpan Username'}
+                </button>
               </form>
-
             </section>
           )}
 
-          <section id="security-settings" className="space-y-5 border-t border-border/70 pt-6" aria-labelledby="security-heading">
-            <header>
-              <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4 text-primary" />
-                <h2 id="security-heading" className="text-lg font-semibold">Keamanan akun</h2>
+          <section id="security-settings" className="space-y-4 border-t border-[var(--ll-line)] pt-6" aria-labelledby="security-heading">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-[var(--ll-accent)]" />
+              <h2 id="security-heading" className="ledger-mono text-[var(--ll-muted)]">Keamanan & Sandi</h2>
+            </div>
+
+            {error && (
+              <div className="ledger-error flex items-center gap-2 rounded-xl bg-[var(--ll-error-bg)] p-3 text-[13px] text-[var(--ll-error-ink)] font-medium" role="alert">
+                <p>{error}</p>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">Gunakan password baru yang berbeda dari password saat ini.</p>
-            </header>
+            )}
 
-            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-
-            <form onSubmit={handleChangePassword} className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="current-password">Password saat ini</Label>
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="current-password" className="text-[13px] font-medium text-[var(--ll-muted)]">Password saat ini</Label>
                 <div className="relative">
                   <Input
                     id="current-password"
@@ -232,18 +235,17 @@ export default function ProfilePage() {
                     value={currentPassword}
                     onChange={(event) => setCurrentPassword(event.target.value)}
                     autoComplete="current-password"
-                    className="h-11 pr-10"
-                    placeholder="Masukkan password lama"
+                    className="ledger-field pr-12 text-[16px]"
                     required
                   />
-                  <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} aria-label={showCurrentPassword ? 'Sembunyikan password saat ini' : 'Tampilkan password saat ini'} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors duration-150 hover:text-foreground">
+                  <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
                     {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="new-password">Password baru</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-password" className="text-[13px] font-medium text-[var(--ll-muted)]">Password baru</Label>
                 <div className="relative">
                   <Input
                     id="new-password"
@@ -251,49 +253,46 @@ export default function ProfilePage() {
                     value={newPassword}
                     onChange={(event) => setNewPassword(event.target.value)}
                     autoComplete="new-password"
-                    minLength={10}
-                    maxLength={72}
-                    className="h-11 pr-10"
-                    placeholder="Minimal 10 karakter"
+                    className="ledger-field pr-12 text-[16px]"
                     required
                   />
-                  <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} aria-label={showNewPassword ? 'Sembunyikan password baru' : 'Tampilkan password baru'} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors duration-150 hover:text-foreground">
+                  <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
                     {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="confirm-password">Konfirmasi password baru</Label>
-                <div className="relative sm:max-w-[calc(50%-0.5rem)]">
+              <div className="space-y-1.5">
+                <Label htmlFor="confirm-password" className="text-[13px] font-medium text-[var(--ll-muted)]">Ulangi password baru</Label>
+                <div className="relative">
                   <Input
                     id="confirm-password"
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     autoComplete="new-password"
-                    minLength={10}
-                    maxLength={72}
-                    className="h-11 pr-10"
-                    placeholder="Ulangi password baru"
+                    className="ledger-field pr-12 text-[16px]"
                     required
                   />
-                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password baru' : 'Tampilkan konfirmasi password baru'} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors duration-150 hover:text-foreground">
+                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
                     {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="sm:col-span-2">
-                <Button type="submit" disabled={changingPassword}>
-                  {changingPassword ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
-                  Simpan password
-                </Button>
-              </div>
+              <button type="submit" disabled={changingPassword} className="ledger-cta h-[52px] w-full rounded-full font-medium text-sm tracking-[-0.01em] mt-2">
+                {changingPassword ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : 'Simpan Password Baru'}
+              </button>
             </form>
           </section>
         </div>
-      </div>
+      </main>
+
+      <svg className="ledger-signal" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
+        <circle className="ledger-arc ledger-arc-far" cx="0" cy="640" r="580" />
+        <circle className="ledger-arc ledger-arc-soft" cx="0" cy="640" r="440" />
+        <circle className="ledger-arc" cx="0" cy="640" r="300" />
+      </svg>
     </div>
   );
 }

@@ -24,11 +24,19 @@ function formatRupiah(amount: number) {
 export default function CekNotaPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
     let active = true;
@@ -59,10 +67,10 @@ export default function CekNotaPage() {
   }, [reloadKey]);
 
   const visibleCustomers = useMemo(() => {
-    const villageSearch = search.trim().toLocaleLowerCase('id-ID');
+    const villageSearch = debouncedSearch.trim().toLocaleLowerCase('id-ID');
     if (!villageSearch) return [];
     return customers.filter((customer) => (customer.address || '').toLocaleLowerCase('id-ID').includes(villageSearch));
-  }, [customers, search]);
+  }, [customers, debouncedSearch]);
 
   const orderedCustomers = useMemo(() => {
     const selectionOrder = new Map(Array.from(selectedIds, (customerId, index) => [customerId, index]));
@@ -148,7 +156,7 @@ export default function CekNotaPage() {
           </p>
         </section>
 
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+9rem)] pt-6 md:mb-10 md:mt-8 md:rounded-[26px] md:pb-7">
+        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-6 pt-6 md:mb-10 md:mt-8 md:rounded-[26px] md:pb-7">
           <div className="space-y-5">
             <div className="group">
               <label

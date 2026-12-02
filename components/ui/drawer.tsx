@@ -4,7 +4,6 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   AnimatePresence,
-  animate,
   motion,
   useDragControls,
   useMotionValue,
@@ -69,7 +68,6 @@ const DrawerContent = React.forwardRef<
   const dragY = useMotionValue(0);
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
   const resizeObserverRef = React.useRef<ResizeObserver | null>(null);
-  const animationRef = React.useRef<{ stop: () => void } | null>(null);
   const draggedRef = React.useRef(false);
   const [sheetHeight, setSheetHeight] = React.useState(0);
   const backdropOpacity = useTransform(dragY, [0, BACKDROP_DIM_DISTANCE], [1, 0.2]);
@@ -88,14 +86,8 @@ const DrawerContent = React.forwardRef<
 
   React.useEffect(() => {
     if (!open) return;
-    animationRef.current?.stop();
-    animationRef.current = null;
     draggedRef.current = false;
     dragY.set(0);
-    return () => {
-      animationRef.current?.stop();
-      animationRef.current = null;
-    };
   }, [open, dragY]);
 
   const close = React.useCallback(() => setOpen(false), [setOpen]);
@@ -141,13 +133,11 @@ const DrawerContent = React.forwardRef<
                 drag={prefersReducedMotion ? false : 'y'}
                 dragControls={dragControls}
                 dragListener={false}
-                dragConstraints={{ top: 0, bottom: sheetHeight || 1 }}
+                dragConstraints={{ top: 0, bottom: Math.max(sheetHeight - 56, 1) }}
                 dragElastic={0.06}
                 dragMomentum={false}
                 onDragStart={() => {
                   draggedRef.current = false;
-                  animationRef.current?.stop();
-                  animationRef.current = null;
                 }}
                 onDrag={(_event, info) => {
                   if (Math.abs(info.offset.y) > 4 || Math.abs(info.offset.x) > 4) {
@@ -157,9 +147,7 @@ const DrawerContent = React.forwardRef<
                 onDragEnd={(_event, info) => {
                   if (info.velocity.y > CLOSE_VELOCITY) {
                     close();
-                    return;
                   }
-                  animationRef.current = animate(dragY, 0, SHEET_SPRING);
                 }}
               >
                 <button

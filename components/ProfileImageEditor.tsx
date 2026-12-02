@@ -235,13 +235,13 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={() => void handleViewOriginalPhoto()}
+          onClick={() => profileImage ? void handleViewOriginalPhoto() : inputRef.current?.click()}
           disabled={isSaving}
-          className="group relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-primary text-primary-foreground outline-offset-2 transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 motion-safe:active:scale-95"
-          aria-label={profileImage ? `Lihat foto profil ${username}` : `Pilih foto profil ${username}`}
-          title={profileImage ? 'Lihat foto profil' : 'Pilih foto profil'}
+          className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-primary text-primary-foreground outline-offset-2 transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 motion-safe:active:scale-95"
+          aria-label={profileImage ? `Ganti foto profil ${username}` : `Upload foto profil ${username}`}
+          title={profileImage ? 'Ketuk untuk ganti foto' : 'Ketuk untuk upload foto'}
         >
-          {profileImage ? <Image src={profileImage} alt="" width={48} height={48} unoptimized className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-semibold">{username.slice(0, 1).toUpperCase()}</span>}
+          {profileImage ? <Image src={profileImage} alt="" width={56} height={56} unoptimized className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-semibold">{username.slice(0, 1).toUpperCase()}</span>}
           <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Camera className="h-5 w-5" /></span>
         </button>
         <p className="truncate text-base font-semibold">{username}</p>

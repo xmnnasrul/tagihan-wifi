@@ -2,12 +2,12 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Check, Loader2, NotebookPen, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
 interface Note {
   _id: string;
@@ -24,7 +24,7 @@ export default function NotesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
-  const prefersReducedMotion = useReducedMotion();
+  const reduced = useReducedMotion();
 
   const loadNotes = useCallback(async () => {
     try {
@@ -105,7 +105,6 @@ export default function NotesPage() {
   const openCount = notes.filter((note) => !note.completed).length;
   const doneCount = notes.filter((note) => note.completed).length;
   const totalCount = notes.length;
-  const progress = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   const visibleNotes = useMemo(() => {
     if (filter === 'open') return notes.filter((note) => !note.completed);
@@ -119,82 +118,110 @@ export default function NotesPage() {
     { key: 'done', label: 'Selesai', count: doneCount },
   ];
 
-  const motionTransition = prefersReducedMotion ? { duration: 0 } : { duration: 0.22, ease: 'easeOut' as const };
+  const transition = reduced ? { duration: 0 } : { duration: 0.22, ease: 'easeOut' as const };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <motion.header
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={motionTransition}
+    <div className="ledger-page flex min-h-dvh flex-col">
+      <div aria-hidden="true" className="ledger-rules" />
+      <div aria-hidden="true" className="ledger-grain" />
+
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        className="ledger-signal"
+        viewBox="0 0 640 640"
+        fill="none"
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Catatan</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Pengingat operasional pelanggan, tersimpan untuk akun admin ini.
-            </p>
+        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
+        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
+        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
+      </svg>
+
+      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+        <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
+          <NotebookPen aria-hidden="true" className="h-3.5 w-3.5 strokeWidth={2.2}" />
+          Catatan
+        </p>
+      </header>
+
+      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
+        <section aria-labelledby="notes-title" className="px-5 pb-8 pt-6 sm:px-0">
+          <h1
+            id="notes-title"
+            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
+            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
+          >
+            Catatan.
+          </h1>
+          <p
+            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
+            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
+          >
+            Pengingat operasional pelanggan WiFi, tersimpan untuk akun admin ini.
+          </p>
+          <p
+            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
+            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
+          >
+            <span>Pengingat</span>
+            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
+            <span>Pelanggan</span>
+            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
+            <span>Lapangan</span>
+          </p>
+        </section>
+
+        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
+          <div className="space-y-6">
+            <CardForm />
+            <NotesList />
           </div>
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="tabular-nums">{doneCount}/{totalCount} selesai</span>
-          </div>
-        </div>
-        <div
-          className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted"
-          role="progressbar"
-          aria-label="Progres catatan selesai"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-        >
-          <motion.div
-            className="h-full origin-left rounded-full bg-primary"
-            initial={prefersReducedMotion ? false : { scaleX: 0 }}
-            animate={{ scaleX: progress / 100 }}
-            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
+        </section>
+      </main>
+    </div>
+  );
+
+  function CardForm() {
+    return (
+      <Card className="border-[var(--ll-line)] bg-[var(--ll-sheet)]">
+        <CardContent className="p-4 sm:p-5">
+          <div className="space-y-3">
+          <form onSubmit={addNote} className="space-y-3">
+            <label htmlFor="note-text" className="block text-[13px] font-medium text-[var(--ll-ink)]">
+              Tulis catatan
+            </label>
+            <textarea
+            id="note-text"
+            value={text}
+            onChange={(event) => setText(event.target.value.slice(0, 500))}
+            maxLength={500}
+            rows={3}
+            required
+            aria-describedby="note-text-counter"
+            className={cn('ledger-textarea ledger-field focus-visible:outline-none', reduced ? '' : 'transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]')}
           />
+          <div className="flex items-center justify-between gap-3">
+            <span id="note-text-counter" className="text-[11px] text-[var(--ll-muted)] tabular-nums">
+              {text.length}/500 karakter
+            </span>
+            <Button type="submit" disabled={!text.trim() || saving} className="min-h-auto h-10 px-3 text-[13px]">
+              {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1.5 h-3.5 w-3.5" />}
+              Simpan
+            </Button>
+          </div>
+          </form>
         </div>
-      </motion.header>
+        </CardContent>
+      </Card>
+    );
+  }
 
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.22, ease: 'easeOut', delay: 0.05 }}
-      >
-        <Card className="border-border/70">
-          <CardContent className="p-4 sm:p-5">
-            <form onSubmit={addNote} className="space-y-3">
-              <label htmlFor="note-text" className="text-sm font-medium">Tulis catatan</label>
-              <Textarea
-                id="note-text"
-                value={text}
-                onChange={(event) => setText(event.target.value.slice(0, 500))}
-                maxLength={500}
-                rows={3}
-                required
-                aria-describedby="note-text-counter"
-                className="resize-none"
-              />
-              <div className="flex items-center justify-between gap-3">
-                <span id="note-text-counter" className="text-xs text-muted-foreground tabular-nums">
-                  {text.length}/500 karakter
-                </span>
-                <motion.div whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}>
-                  <Button type="submit" disabled={!text.trim() || saving}>
-                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-                    Tambah catatan
-                  </Button>
-                </motion.div>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      </motion.div>
-
-      <section aria-labelledby="notes-list-title">
+  function NotesList() {
+    return (
+      <>
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 id="notes-list-title" className="text-base font-medium">Daftar catatan</h2>
-          <div className="inline-flex w-fit items-center gap-1 rounded-md border border-border bg-muted/40 p-1" role="tablist" aria-label="Filter catatan">
+          <h2 id="notes-list-title" className="text-base font-medium text-[var(--ll-ink)]">Daftar catatan</h2>
+          <div className="inline-flex w-fit items-center gap-1 rounded-md border border-[var(--ll-line)] bg-[var(--ll-field)]/60 p-1" role="tablist" aria-label="Filter catatan">
             {filterOptions.map((option) => {
               const isActive = filter === option.key;
               return (
@@ -204,20 +231,12 @@ export default function NotesPage() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setFilter(option.key)}
-                  className={`relative rounded-sm px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    isActive ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                  className={`relative rounded-sm px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] ${
+                    isActive ? 'text-[var(--ll-cta-ink)] bg-[var(--ll-cta)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)] hover:bg-[var(--ll-field)]'
                   }`}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="notes-filter-pill"
-                      className="absolute inset-0 rounded-[inherit] bg-primary"
-                      transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
-                      aria-hidden="true"
-                    />
-                  )}
                   <span className="relative z-10">{option.label}</span>
-                  <span className={`relative z-10 ml-1.5 tabular-nums ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground/70'}`}>
+                  <span className={`relative z-10 ml-1.5 tabular-nums ${isActive ? 'text-[var(--ll-cta-ink)]/90' : 'text-[var(--ll-muted)]/70'}`}>
                     {option.count}
                   </span>
                 </button>
@@ -227,14 +246,15 @@ export default function NotesPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 py-10 text-sm text-[var(--ll-muted)]">
             <Loader2 className="h-4 w-4 animate-spin" /> Memuat catatan…
           </div>
         ) : visibleNotes.length === 0 ? (
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="rounded-md border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground"
+            transition={transition}
+            className="rounded-xl border border-dashed border-[var(--ll-line)] px-4 py-10 text-center text-sm text-[var(--ll-muted)]"
           >
             {filter === 'all'
               ? 'Belum ada catatan. Tulis satu di atas untuk mulai.'
@@ -243,66 +263,81 @@ export default function NotesPage() {
                 : 'Belum ada catatan yang selesai.'}
           </motion.div>
         ) : (
-          <ul className="divide-y divide-border">
-            <AnimatePresence initial={false}>
+          <ul className="relative divide-y divide-[var(--ll-line)] rounded-xl border border-[var(--ll-line)]/40">
+              <AnimatePresence initial={false}>
               {visibleNotes.map((note) => (
                 <motion.li
                   key={note._id}
                   layout
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                  initial={reduced ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
-                  transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.22, ease: 'easeOut' }}
-                  className="flex items-start gap-3 py-4"
-                >
-                  <motion.div
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}
-                    className="mt-0.5"
-                  >
-                    <Checkbox
-                      id={`note-${note._id}`}
-                      checked={note.completed}
-                      onCheckedChange={(checked) => void toggleNote(note, checked === true)}
-                      aria-label={`Tandai catatan ${note.completed ? 'belum selesai' : 'selesai'}`}
-                    />
-                  </motion.div>
-                  <label
-                    htmlFor={`note-${note._id}`}
-                    className={`min-w-0 flex-1 cursor-pointer whitespace-pre-wrap break-words text-sm leading-6 transition-colors ${
-                      note.completed ? 'text-muted-foreground line-through' : 'text-foreground'
-                    }`}
-                  >
-                    {note.text}
-                  </label>
-                  {note.completed && (
-                    <motion.span
-                      initial={prefersReducedMotion ? false : { scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 20 }}
-                      className="mt-1 shrink-0"
-                      aria-hidden="true"
-                    >
-                      <Check className="h-4 w-4 text-primary" />
-                    </motion.span>
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, x: -12 }}
+                  transition={transition}
+                  className={cn(
+                    'group relative flex items-start gap-3 px-3 py-3.5 rounded-xl border border-transparent transition-colors duration-150',
+                    note.completed
+                      ? 'bg-[var(--ll-field)]/40'
+                      : 'hover:bg-[var(--ll-field)]/50 focus-within:border-[var(--ll-line)] focus-within:outline-none'
                   )}
-                  <motion.div whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => void deleteNote(note)}
-                      aria-label="Hapus catatan"
-                      className="-mt-1 shrink-0 text-muted-foreground hover:text-destructive"
+                >
+                  <div className="mt-0.5 shrink-0">
+                    <motion.div
+                      whileTap={reduced ? undefined : { scale: 0.92 }}
+                      className="flex items-center justify-center h-5 w-5"
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </motion.div>
+                      <Checkbox
+                        id={`note-${note._id}`}
+                        checked={note.completed}
+                        onCheckedChange={(checked) => void toggleNote(note, checked === true)}
+                        aria-label={`Tandai catatan ${note.completed ? 'belum selesai' : 'selesai'}`}
+                        className="h-5 w-5"
+                      />
+                    </motion.div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor={`note-${note._id}`}
+                      className={`block cursor-pointer whitespace-pre-wrap break-words text-sm leading-6 transition-colors duration-150 ${
+                        note.completed
+                          ? 'text-[var(--ll-muted)] line-through'
+                          : 'font-medium text-[var(--ll-ink)] group-hover:text-[var(--ll-accent)]'
+                      }`}
+                    >
+                      {note.text}
+                    </label>
+                    {note.completed && (
+                      <motion.span
+                        initial={reduced ? false : { opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={reduced ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
+                        className="mt-1.5 flex items-center gap-1 shrink-0 text-[10px] font-medium text-[var(--ll-accent)]"
+                        aria-hidden="true"
+                      >
+                        <Check className="h-3 w-3 shrink-0" />
+                        Selesai
+                      </motion.span>
+                    )}
+                  </div>
+                  <div className="shrink-0 flex items-start">
+                    <motion.div whileTap={reduced ? undefined : { scale: 0.92 }}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => void deleteNote(note)}
+                        aria-label="Hapus catatan"
+                        className="text-[var(--ll-muted)] group-hover:text-destructive transition-colors duration-150"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </motion.div>
+                  </div>
                 </motion.li>
               ))}
             </AnimatePresence>
           </ul>
         )}
-      </section>
-    </div>
-  );
+      </>
+    );
+  }
 }

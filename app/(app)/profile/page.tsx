@@ -2,13 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { Eye, EyeOff, Loader2, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ProfileImageEditor from '@/components/ProfileImageEditor';
@@ -167,27 +163,16 @@ export default function ProfilePage() {
 
         <div className="ledger-sheet ledger-reveal mt-6 space-y-8 rounded-[26px] p-6 shadow-xl" style={{ '--ledger-delay': '0.08s' } as React.CSSProperties}>
           <div className="flex items-center gap-4 p-4 rounded-2xl bg-[var(--ll-field)] border border-[var(--ll-line)]">
-            {isAdmin ? (
-              <ProfileImageEditor
-                username={currentUser.username}
-                profileImage={currentUser.profileImage}
-                hasOriginalPhoto={currentUser.hasOriginalProfileImage}
-                onUpdated={(profileImage, hasOriginalPhoto) => setCurrentUser((user) => user ? {
-                  ...user,
-                  profileImage,
-                  hasOriginalProfileImage: Boolean(hasOriginalPhoto),
-                } : user)}
-              />
-            ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ll-accent)] text-[var(--ll-cta-ink)] shrink-0 font-medium">
-                {currentUser.profileImage
-                  ? <Image src={currentUser.profileImage} alt="" width={56} height={56} unoptimized className="h-14 w-14 rounded-full object-cover" />
-                  : <span className="text-lg font-medium">{currentUser.username.slice(0, 1).toUpperCase()}</span>}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-medium tracking-[-0.02em] text-[var(--ll-ink)]">{currentUser.username}</p>
-            </div>
+            <ProfileImageEditor
+              username={currentUser.username}
+              profileImage={currentUser.profileImage}
+              hasOriginalPhoto={currentUser.hasOriginalProfileImage}
+              onUpdated={(profileImage, hasOriginalPhoto) => setCurrentUser((user) => user ? {
+                ...user,
+                profileImage,
+                hasOriginalProfileImage: Boolean(hasOriginalPhoto),
+              } : user)}
+            />
           </div>
 
           {isAdmin && (

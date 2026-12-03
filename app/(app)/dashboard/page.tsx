@@ -172,303 +172,235 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="space-y-7 sm:space-y-8">
-      <motion.header
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.36, ease: 'easeOut' }}
-        className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between"
-      >
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">Dashboard</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">Ringkasan tagihan, pembayaran, dan pelanggan.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-w-0 flex-1 justify-between font-normal sm:w-35.5 sm:flex-none"
-            aria-label="Pilih bulan periode keuangan"
-            onClick={() => setStatsMonthPickerOpen(true)}
-          >
-            {statsMonth ?? 'Memuat...'}
-          </Button>
-          <Select value={statsYear ?? ''} onValueChange={setStatsYear}>
-            <SelectTrigger className="w-23.5" aria-label="Tahun periode keuangan">
-              <SelectValue placeholder="..." />
-            </SelectTrigger>
-            <SelectContent>
-              {Array.from({ length: 5 }, (_, index) => 2026 + index).map((year) => (
-                <SelectItem key={year} value={String(year)}>{year}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Muat ulang dashboard"
-            title="Muat ulang dashboard"
-            disabled={dashboardRefreshing}
-            onClick={refreshDashboard}
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button asChild aria-label="Tambah pelanggan" title="Tambah pelanggan" className="h-10 w-10 p-0 sm:h-9 sm:w-auto sm:gap-2 sm:px-4">
-            <Link href="/billing/add">
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Tambah pelanggan</span>
-            </Link>
-          </Button>
-        </div>
-      </motion.header>
+    <div className="ledger-page min-h-dvh">
+      <div className="ledger-grain" aria-hidden="true" />
+      <div className="ledger-rules" aria-hidden="true" />
+      <svg className="ledger-signal" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
+        <circle className="ledger-arc" cx="0" cy="640" r="180" />
+        <circle className="ledger-arc ledger-arc-soft" cx="0" cy="640" r="320" />
+        <circle className="ledger-arc ledger-arc-far" cx="0" cy="640" r="500" />
+      </svg>
 
-      <Dialog open={statsMonthPickerOpen} onOpenChange={setStatsMonthPickerOpen}>
-        <DialogContent className="md:rounded-2xl md:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Pilih Bulan</DialogTitle>
-            <DialogDescription>Pilih bulan untuk ringkasan keuangan.</DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-3 gap-3">
-            {months.map((month, index) => (
+      <div className="relative z-10 mx-auto max-w-[520px] px-5 py-8 pb-32">
+        <motion.header
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col gap-6"
+        >
+          <div className="flex items-start justify-between">
+            <div className="ledger-reveal" style={{ '--ledger-delay': '0.05s' } as any}>
+              <p className="ledger-mono text-[#0c6d66] dark:text-[#62d8c9]">Ringkasan</p>
+              <h1 className="ledger-title mt-2 text-[clamp(2.2rem,10vw,2.8rem)] font-medium leading-[0.98] tracking-[-0.045em]">
+                Buku<br />Tagihan
+              </h1>
+            </div>
+            <div className="flex items-center gap-2">
               <Button
-                key={month}
                 type="button"
-                variant={statsMonth === month ? 'default' : 'outline'}
-                aria-label={month}
-                onClick={() => {
-                  setStatsMonth(month);
-                  setStatsMonthPickerOpen(false);
-                }}
+                variant="ghost"
+                size="icon"
+                className="h-11 w-11 rounded-full border border-primary/10"
+                aria-label="Muat ulang dashboard"
+                disabled={dashboardRefreshing}
+                onClick={refreshDashboard}
               >
-                {monthShortNames[index]}
+                <RefreshCw className={`h-4 w-4 ${dashboardRefreshing ? 'animate-spin' : ''}`} />
               </Button>
-            ))}
+              <Button asChild className="h-11 w-11 rounded-full p-0">
+                <Link href="/billing/add" aria-label="Tambah pelanggan">
+                  <UserPlus className="h-5 w-5" />
+                </Link>
+              </Button>
+            </div>
           </div>
-        </DialogContent>
-      </Dialog>
 
-      <motion.section
-        initial={revealInitial}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.12 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(270px,.8fr)]"
-        aria-label="Ringkasan keuangan"
-        aria-busy={statsLoading}
-      >
-        <div className="min-w-0 space-y-3">
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="ledger-reveal flex flex-wrap items-center gap-2" style={{ '--ledger-delay': '0.12s' } as any}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-full bg-background/50 px-4 text-xs font-medium backdrop-blur-sm"
+              onClick={() => setStatsMonthPickerOpen(true)}
+            >
+              {statsMonth} {statsYear}
+            </Button>
+          </div>
+        </motion.header>
+
+        <Dialog open={statsMonthPickerOpen} onOpenChange={setStatsMonthPickerOpen}>
+          <DialogContent className="ledger-sheet md:max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="ledger-title text-xl">Pilih Periode</DialogTitle>
+              <DialogDescription>Pilih bulan dan tahun ringkasan.</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-3 gap-2 py-4">
+              {months.map((month, index) => (
+                <Button
+                  key={month}
+                  variant={statsMonth === month ? 'default' : 'outline'}
+                  className="h-11 rounded-xl text-xs"
+                  onClick={() => {
+                    setStatsMonth(month);
+                    setStatsMonthPickerOpen(false);
+                  }}
+                >
+                  {monthShortNames[index]}
+                </Button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-4">
+              {Array.from({ length: 3 }, (_, i) => 2026 + i).map((year) => (
+                <Button
+                  key={year}
+                  variant={statsYear === String(year) ? 'default' : 'outline'}
+                  className="h-11 rounded-xl text-xs"
+                  onClick={() => setStatsYear(String(year))}
+                >
+                  {year}
+                </Button>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 32 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
+          className="mt-8 space-y-6"
+        >
           <Link
             href={recapHref}
-            aria-label={`Uang terkumpul, buka rekap bulanan ${statsMonth ?? ''} ${statsYear ?? ''}`}
-            className="group block rounded-xl border border-border/80 bg-background p-5 transition-colors hover:border-primary/30 hover:bg-muted/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-7"
+            className="group block overflow-hidden rounded-[26px] border border-[#102e2e]/10 bg-[#f8f8f0] p-6 shadow-sm transition-all hover:shadow-md dark:border-[#eef4ec]/10 dark:bg-[#102728] sm:p-8"
           >
-          <div className="flex flex-wrap items-start justify-between gap-5">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Uang terkumpul</p>
-              <p aria-live="polite" className="mt-2 text-3xl font-semibold leading-tight tracking-tight tabular-nums group-hover:text-primary sm:text-[38px]">
-                {statsLoading ? 'Memuat...' : stats ? formatRupiah(stats.totalRevenue) : '-'}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">{statsMonth ?? '...'} {statsYear ?? ''}</p>
-            </div>
-            <div className="min-w-18 text-right">
-              <p className="text-3xl font-medium tabular-nums text-primary">
-                {statsLoading ? '...' : stats ? `${collectedPercent}%` : '-'}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">tertagih</p>
-            </div>
-          </div>
-
-          <div
-            role="progressbar"
-            aria-label="Progres pembayaran tagihan"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={stats ? collectedPercent : 0}
-            className="mt-6 h-2 overflow-hidden rounded-full bg-primary/10"
-          >
-            <motion.div
-              className="h-full origin-left rounded-full bg-primary"
-              initial={prefersReducedMotion ? false : { scaleX: 0 }}
-              animate={{ scaleX: collectedPercent / 100 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.55, ease: 'easeOut' }}
-            />
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-border/70 pt-5 sm:grid-cols-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Nilai seluruh tagihan</p>
-              <p className="mt-1.5 text-sm font-medium tabular-nums">
-                {statsLoading ? 'Memuat...' : stats ? formatRupiah(stats.totalDue) : '-'}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Tagihan lunas</p>
-              <p className="mt-1.5 text-sm font-medium tabular-nums">
-                {statsLoading ? '-' : stats?.paidBillings ?? '-'}
-              </p>
-            </div>
-            <div className="col-span-2 sm:col-span-1">
-              <p className="text-xs text-muted-foreground">Tagihan dicicil</p>
-              <p className="mt-1.5 text-sm font-medium tabular-nums">
-                {statsLoading ? '-' : stats?.installmentBillings ?? '-'}
-              </p>
-            </div>
-          </div>
-          </Link>
-        </div>
-
-        <aside className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/4.5 p-4 sm:p-5 xl:flex-col xl:items-start xl:justify-start" aria-labelledby="follow-up-heading">
-          <div className="min-w-0">
-            <h2 id="follow-up-heading" className="text-sm font-medium">Sisa yang perlu dikumpulkan</h2>
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <p className="text-xl font-semibold tracking-tight tabular-nums">
-                {statsLoading ? 'Memuat...' : stats ? formatRupiah(stats.outstandingAmount) : '-'}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {statsLoading ? 'Menghitung tagihan' : stats ? `${stats.unpaidBillings} belum lunas` : 'Data tidak tersedia'}
-              </p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-3">
-            <Link
-              href={unpaidHref}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-primary/25 bg-background px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
-            >
-              Tinjau tagihan
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/collector" className="hidden items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline-flex">
-              <WalletCards className="h-4 w-4" aria-hidden="true" />
-              Setoran
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-        </aside>
-      </motion.section>
-
-      <motion.section
-        initial={revealInitial}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.38, ease: 'easeOut' }}
-        aria-label="Angka operasional"
-        aria-busy={statsLoading}
-      >
-        <div className="grid grid-cols-2 gap-x-5 gap-y-5 border-y border-border/70 py-5 sm:grid-cols-4">
-          <Link href="/customers/all" className="group min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <p className="text-xs text-muted-foreground">Pelanggan aktif</p>
-            <p className="mt-1.5 text-2xl font-medium tabular-nums group-hover:text-primary">
-              {statsLoading ? '-' : stats?.totalCustomers ?? '-'}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">saat ini</p>
-          </Link>
-          <Link href="/archived" className="group min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <p className="text-xs text-muted-foreground">Pelanggan arsip</p>
-            <p className="mt-1.5 text-2xl font-medium tabular-nums group-hover:text-primary">
-              {statsLoading ? '-' : stats?.archivedCustomers ?? '-'}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">tidak aktif</p>
-          </Link>
-          <Link href={recapHref} className="group min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <p className="text-xs text-muted-foreground">Sudah bayar</p>
-            <p className="mt-1.5 text-2xl font-medium tabular-nums group-hover:text-primary">
-              {statsLoading ? '-' : stats?.paidBillings ?? '-'}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">tagihan lunas periode ini</p>
-          </Link>
-          <Link href={unpaidCustomersHref} className="group min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <p className="text-xs text-muted-foreground">Belum bayar</p>
-            <p className="mt-1.5 text-2xl font-medium tabular-nums group-hover:text-primary">
-              {statsLoading ? '-' : stats?.unpaidCustomers ?? '-'}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">pelanggan periode ini</p>
-          </Link>
-        </div>
-      </motion.section>
-
-      <motion.section
-        initial={revealInitial}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.08 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="space-y-4"
-        aria-labelledby="customer-list-heading"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 id="customer-list-heading" className="text-lg font-semibold">Pelanggan</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Buka profil atau cari berdasarkan nama dan alamat.</p>
-          </div>
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              type="search"
-              value={customerSearch}
-              onChange={(event) => setCustomerSearch(event.target.value)}
-              placeholder="Cari nama atau alamat..."
-              aria-label="Cari pelanggan berdasarkan nama atau alamat"
-              className="pl-9"
-            />
-          </div>
-        </div>
-
-        {customersError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border/70 py-5">
-            <p role="alert" className="text-sm text-destructive">{customersError}</p>
-            <Button type="button" variant="outline" size="sm" onClick={refreshDashboard}>Coba lagi</Button>
-          </div>
-        ) : customersLoading ? (
-          <div className="flex items-center justify-center gap-2 border-y border-border/70 py-8 text-sm text-muted-foreground" aria-live="polite">
-            <Loader2 className="h-4 w-4" aria-hidden="true" /> Memuat pelanggan...
-          </div>
-        ) : visibleCustomers.length === 0 ? (
-          <p className="border-y border-border/70 py-8 text-center text-sm text-muted-foreground">
-            {normalizedCustomerSearch ? 'Tidak ada pelanggan yang cocok.' : 'Belum ada pelanggan aktif.'}
-          </p>
-        ) : (
-          <>
-            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-              <p aria-live="polite">
-                {normalizedCustomerSearch
-                  ? `${matchingCustomers.length} hasil pencarian`
-                  : `${Math.min(customers.length, 6)} dari ${customers.length} pelanggan aktif`}
-              </p>
-              {!normalizedCustomerSearch && (
-                <Link href="/customers/all" className="inline-flex items-center gap-1 font-medium text-foreground hover:text-primary">
-                  Semua pelanggan <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              )}
-            </div>
-            <ul className="space-y-2">
-              {visibleCustomers.map((customer) => {
-                const billingStatus = billingStatusByCustomer.get(customer._id);
-                const isPaid = ['TF', 'Cash', 'Lunas'].includes(billingStatus ?? '');
-                const statusLabel = !stats ? null : billingStatus
-                  ? isPaid ? 'Lunas' : billingStatus === 'Nyicil' ? 'Nyicil' : billingStatus === 'Belum Bayar' ? 'Belum bayar' : billingStatus
-                  : 'Baru';
-                const statusClass = isPaid
-                  ? 'border-emerald-700/15 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300'
-                  : billingStatus === 'Nyicil'
-                    ? 'border-amber-700/15 bg-amber-600/10 text-amber-800 dark:text-amber-300'
-                    : billingStatus === 'Belum Bayar'
-                      ? 'border-destructive/15 bg-destructive/10 text-destructive'
-                      : 'border-border text-muted-foreground';
-
-                return (
-                  <CustomerCard
-                    key={customer._id}
-                    customer={customer}
-                    href={`/customers/${customer._id}?name=${encodeURIComponent(customer.name)}`}
-                    status={statusLabel ? { label: statusLabel, className: statusClass } : undefined}
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="ledger-mono text-muted-foreground">Terkumpul</p>
+                <h2 className="mt-2 text-4xl font-medium tracking-tight tabular-nums">
+                  {statsLoading ? '...' : stats ? formatRupiah(stats.totalRevenue).replace('Rp', '').trim() : '0'}
+                </h2>
+              </div>
+              <div className="text-right">
+                <p className="ledger-mono text-primary">{collectedPercent}%</p>
+                <div className="mt-2 h-1.5 w-16 overflow-hidden rounded-full bg-primary/10">
+                  <motion.div
+                    className="h-full bg-primary"
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: collectedPercent / 100 }}
+                    transition={{ duration: 1, ease: 'easeOut' }}
+                    style={{ originX: 0 }}
                   />
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </motion.section>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[#102e2e]/5 pt-6 dark:border-[#eef4ec]/5">
+              <div>
+                <p className="ledger-mono text-[10px] text-muted-foreground">Target</p>
+                <p className="mt-1 font-medium tabular-nums">
+                  {statsLoading ? '...' : stats ? formatRupiah(stats.totalDue) : '-'}
+                </p>
+              </div>
+              <div>
+                <p className="ledger-mono text-[10px] text-muted-foreground">Belum bayar</p>
+                <p className="mt-1 font-medium tabular-nums text-destructive">
+                  {statsLoading ? '...' : stats ? stats.unpaidBillings : '-'}
+                </p>
+              </div>
+            </div>
+          </Link>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href="/customers/all"
+              className="flex flex-col rounded-[22px] border border-border/50 bg-background/40 p-5 backdrop-blur-sm transition-colors hover:bg-background/60"
+            >
+              <p className="ledger-mono text-[10px] text-muted-foreground">Aktif</p>
+              <p className="mt-2 text-2xl font-medium">{statsLoading ? '-' : stats?.totalCustomers ?? '0'}</p>
+            </Link>
+            <Link
+              href={unpaidCustomersHref}
+              className="flex flex-col rounded-[22px] border border-border/50 bg-background/40 p-5 backdrop-blur-sm transition-colors hover:bg-background/60"
+            >
+              <p className="ledger-mono text-[10px] text-muted-foreground">Nunggak</p>
+              <p className="mt-2 text-2xl font-medium">{statsLoading ? '-' : stats?.unpaidCustomers ?? '0'}</p>
+            </Link>
+          </div>
+
+          <div className="flex justify-end px-1">
+            <Link
+              href="/monthly-recap"
+              className="ledger-mono inline-flex items-center gap-1.5 text-xs text-primary transition-colors hover:underline"
+            >
+              Lihat Rekap Bulanan <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <section className="space-y-5 pt-4">
+            <div className="flex items-end justify-between px-1">
+              <div>
+                <h3 className="ledger-title text-xl font-medium">Pelanggan</h3>
+                <p className="text-xs text-muted-foreground">Cari atau pilih profil</p>
+              </div>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="search"
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  placeholder="Cari..."
+                  className="h-9 w-32 rounded-full border-none bg-muted/50 pl-8 text-xs focus-visible:ring-1 focus-visible:ring-primary sm:w-48"
+                />
+              </div>
+            </div>
+
+            {customersLoading ? (
+              <div className="flex py-12 justify-center">
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : visibleCustomers.length === 0 ? (
+              <div className="rounded-[22px] border border-dashed border-border/60 py-12 text-center text-xs text-muted-foreground">
+                Tidak ada data
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {visibleCustomers.map((customer) => {
+                  const billingStatus = billingStatusByCustomer.get(customer._id);
+                  const isPaid = ['TF', 'Cash', 'Lunas'].includes(billingStatus ?? '');
+                  const statusLabel = !stats ? null : billingStatus
+                    ? isPaid ? 'Lunas' : billingStatus === 'Nyicil' ? 'Nyicil' : 'Belum bayar'
+                    : 'Baru';
+
+                  return (
+                    <li key={customer._id} className="ledger-reveal">
+                      <CustomerCard
+                        customer={customer}
+                        href={`/customers/${customer._id}?name=${encodeURIComponent(customer.name)}`}
+                        status={statusLabel ? {
+                          label: statusLabel,
+                          className: isPaid
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-none'
+                            : billingStatus === 'Nyicil'
+                              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-none'
+                              : 'bg-destructive/10 text-destructive border-none'
+                        } : undefined}
+                      />
+                    </li>
+                  );
+                })}
+                {!normalizedCustomerSearch && customers.length > 6 && (
+                  <Link
+                    href="/customers/all"
+                    className="flex h-12 items-center justify-center rounded-[18px] border border-border/40 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/30"
+                  >
+                    Lihat semua ({customers.length})
+                  </Link>
+                )}
+              </ul>
+            )}
+          </section>
+        </motion.div>
+      </div>
     </div>
   );
 }

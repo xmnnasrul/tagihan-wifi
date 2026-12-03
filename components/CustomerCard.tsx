@@ -2,10 +2,8 @@
 
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
-import { CalendarDays, ChevronRight, MapPin, UserRound } from 'lucide-react';
+import { ChevronRight, MapPin } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { getPackageColorTextClass } from '@/lib/package-colors.mjs';
 
 export interface CustomerCardData {
@@ -40,48 +38,44 @@ export function CustomerCard({ customer, href, status, className, style }: Custo
   const packageTextClass = getPackageColorTextClass(customer.packageId?.color);
 
   return (
-    <motion.li
-      whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-      whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
-      transition={{ duration: 0.16, ease: 'easeOut' }}
+    <motion.div
+      whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.01 }}
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
     >
       <Link
         href={href}
-        className={`group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${className ?? ''}`}
+        className={`group block overflow-hidden rounded-[22px] border border-border/40 bg-card/60 p-4 shadow-sm backdrop-blur-md transition-all hover:border-primary/40 hover:bg-card/90 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className ?? ''}`}
         style={style}
       >
-        <Card className="cursor-pointer border-border/60 transition-colors duration-150 hover:border-primary/40 hover:bg-accent/30">
-          <CardContent className="py-4">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 flex-1 items-start gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-semibold text-primary">
-                  {customer.name.charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-semibold">{customer.name}</p>
-                  <div className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
-                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="wrap-break-word">{customer.address || 'Alamat belum diisi'}</span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-3 w-3" aria-hidden="true" /> {createdAt}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <UserRound className="h-3 w-3" aria-hidden="true" /> {customer.createdBy || 'Admin'}
-                    </span>
-                    <span className={packageTextClass}>{packageDetails}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-                {status && <Badge variant="outline" className={status.className}>{status.label}</Badge>}
-                <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+        <div className="flex items-start gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-primary/10 text-sm font-semibold text-primary shadow-inner dark:bg-primary/20">
+            {customer.name.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-[15px] font-medium tracking-tight text-foreground transition-colors group-hover:text-primary">{customer.name}</p>
+              {status && (
+                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ${status.className}`}>
+                  {status.label}
+                </span>
+              )}
+            </div>
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <MapPin className="h-3 w-3 shrink-0 text-primary/60" aria-hidden="true" />
+              <span className="truncate">{customer.address || 'Alamat tidak ada'}</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/30 pt-2.5">
+              <p className={`ledger-mono truncate text-[10px] font-medium ${packageTextClass}`}>
+                {customer.packageId ? `${customer.packageId.name} · ${customer.packageId.speed} · ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(customer.packageId.price)}` : 'Belum ada paket'}
+              </p>
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/5 text-primary transition-all group-hover:bg-primary group-hover:text-primary-foreground">
+                <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </Link>
-    </motion.li>
+    </motion.div>
   );
 }

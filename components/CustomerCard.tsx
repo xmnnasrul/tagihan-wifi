@@ -25,16 +25,6 @@ interface CustomerCardProps {
 
 export function CustomerCard({ customer, href, status, className, style }: CustomerCardProps) {
   const prefersReducedMotion = useReducedMotion();
-  const createdAt = customer.createdAt
-    ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(customer.createdAt))
-    : '-';
-  const packageDetails = customer.packageId
-    ? `${customer.packageId.name} · ${customer.packageId.speed} · ${new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-      }).format(customer.packageId.price)}`
-    : 'Belum ada paket';
   const packageTextClass = getPackageColorTextClass(customer.packageId?.color);
 
   return (

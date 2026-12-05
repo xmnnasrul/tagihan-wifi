@@ -83,8 +83,21 @@ export async function GET(request: Request) {
       })));
     }
 
-    const billings = await Billing.find(query).sort({ year: -1, createdAt: -1 });
-    return NextResponse.json(billings);
+    const billings = await Billing.find(query).populate({
+      path: 'customerId',
+      select: 'name address packageId status',
+      populate: { path: 'packageId', select: 'name price speed color' },
+    }).sort({ year: -1, createdAt: -1 });
+    
+    // Format agar membawa data paket dengan aman ke frontend
+    const formatted = billings.map((b: any) => {
+      const obj = b.toObject();
+      if (obj.customerId && typeof obj.customerId === 'object') {
+        obj.packageId = obj.customerId.packageId || null;
+      }
+      return obj;
+    });
+    return NextResponse.json(formatted);
   } catch (error) {
     logError('GET /api/billings failed:', error);
     return NextResponse.json({ error: 'Gagal mengambil data tagihan' }, { status: 500 });

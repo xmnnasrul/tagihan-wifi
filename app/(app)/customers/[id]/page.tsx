@@ -1,22 +1,13 @@
 'use client';
 
-import { Fragment, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, MapPin, Wifi, Loader2, Trash2, Pencil, AlertCircle, Archive, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import ThemeToggle from '@/components/ThemeToggle';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,7 +24,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/responsive-dialog';
 import {
   Select,
@@ -42,9 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import PageSkeleton from '@/components/PageSkeleton';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { getBillingOutstandingAmount, getBillingPaidAmount, getBillingTotalDue } from '@/lib/billing-amounts';
@@ -112,7 +100,6 @@ export default function CustomerDetailPage() {
   const [billingNote, setBillingNote] = useState('');
   const [savingBilling, setSavingBilling] = useState(false);
   const [showBillingForm, setShowBillingForm] = useState(false);
-  const [canDismissBillingForm, setCanDismissBillingForm] = useState(true);
   const [editingCustomer, setEditingCustomer] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editBilling, setEditBilling] = useState<Billing | null>(null);
@@ -158,7 +145,6 @@ export default function CustomerDetailPage() {
       setBillings(Array.isArray(data) ? data.filter(Boolean) : []);
       if (Array.isArray(data) && data.length > 0) {
         setShowBillingForm(true);
-        setCanDismissBillingForm(false);
       }
     } catch {
       toast.error('Gagal mengambil riwayat tagihan');
@@ -251,12 +237,13 @@ export default function CustomerDetailPage() {
     }
   };
 
-  const handleCancelBilling = () => {
+  const cancelBilling = () => {
     setBillingStatus('');
     setBillingAmount('');
     setBillingNote('');
-    if (canDismissBillingForm) setShowBillingForm(false);
+    setShowBillingForm(false);
   };
+  void cancelBilling;
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -694,7 +681,7 @@ export default function CustomerDetailPage() {
                                 <span className="text-[var(--ll-accent)]">{formatRupiah(payment.amount)}</span>
                               </div>
                               <p className="mt-1 text-[var(--ll-muted)]">{formatDateTime(payment.addedAt)} oleh {payment.addedBy || 'Admin'}</p>
-                              {payment.note && <p className="mt-1 italic text-[var(--ll-muted)]">"{payment.note}"</p>}
+                              {payment.note && <p className="mt-1 italic text-[var(--ll-muted)]">&quot;{payment.note}&quot;</p>}
 
                               {!isArchived && canManageData && (
                                 <div className="mt-3 flex justify-end gap-2">

@@ -72,7 +72,12 @@ Kontras minimal: teks/latar >= 4.5:1.
 - Semua ornamen `pointer-events: none`, di bawah konten.
 - Reduced motion: matikan animasi/transisi, isi busur penuh, nonaktifkan breathe.
 
-## 7. Motion (anti-slop)
+## 6.5. Custom Dropdown & Listbox (Design System)
+
+- **Trigger Button**: Tinggi 40 px, radius 12 px (`rounded-xl`), border tipis `--ll-line`, latar belakang `--ll-field`, teks font medium/semibold, dilengkapi ikon panah berotasi halus (`transition-transform duration-200`).
+- **Popover Menu**: Posisi absolut di bawah trigger, lebar menyesuaikan, sudut radius 16 px (`rounded-2xl`), border tipis `--ll-line`, latar belakang `--ll-sheet` dengan efek blur (`backdrop-blur-xl`), shadow tebal.
+- **Item Option**: Padding vertikal/horizontal nyaman, radius 12 px (`rounded-xl`), item aktif menggunakan latar belakang aksen `--ll-accent` dan teks `--ll-cta-ink` dengan indikator titik kecil. Item hover menggunakan transisi warna halus tanpa merusak kontras.
+- **Motion**: Menggunakan `framer-motion` durasi 0.16s ease-out dengan animasi scale (0.96 -> 1) dan fade-in. Handle klik di luar (`mousedown listener`) untuk menutup otomatis.
 
 | Elemen | Durasi/Easing | Catatan |
 |---|---|---|

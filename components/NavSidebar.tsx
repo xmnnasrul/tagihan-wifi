@@ -55,6 +55,8 @@ const desktopNav = [
 ];
 
 export default function NavSidebar() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -428,7 +430,7 @@ export default function NavSidebar() {
               })}
             </nav>
 
-            {desktopMoreGroups.length > 0 && (
+            {desktopMoreGroups.length > 0 && mounted && (
               <Popover>
                 <PopoverTrigger asChild>
                   <Button

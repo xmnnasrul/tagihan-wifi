@@ -3,17 +3,9 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Loader2, Search, ChevronRight, ArrowUpRight, UserPlus, WalletCards, RefreshCw } from 'lucide-react';
+import { Loader2, Search, ChevronRight, UserPlus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CustomerCard } from '@/components/CustomerCard';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/responsive-dialog';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames } from '@/lib/months';
@@ -47,7 +39,7 @@ export default function DashboardPage() {
   const currentUser = useCurrentUser();
   const prefersReducedMotion = useReducedMotion();
   const [stats, setStats] = useState<Stats | null>(null);
-  const [error, setError] = useState('');
+  const [_error, setError] = useState('');
   const [statsMonth, setStatsMonth] = useState<string | null>(null);
   const [statsMonthPickerOpen, setStatsMonthPickerOpen] = useState(false);
   const [statsYear, setStatsYear] = useState<string | null>(null);
@@ -56,7 +48,6 @@ export default function DashboardPage() {
   const [customers, setCustomers] = useState<DashboardCustomer[]>([]);
   const [customerSearch, setCustomerSearch] = useState('');
   const [customersLoading, setCustomersLoading] = useState(true);
-  const [customersError, setCustomersError] = useState('');
   const [customersRefreshVersion, setCustomersRefreshVersion] = useState(0);
 
   useEffect(() => {
@@ -119,7 +110,6 @@ export default function DashboardPage() {
     let isCurrentRequest = true;
     async function fetchCustomers() {
       setCustomersLoading(true);
-      setCustomersError('');
       try {
         const response = await fetch('/api/customers');
         const data = await response.json();
@@ -127,8 +117,8 @@ export default function DashboardPage() {
           throw new Error(data.error || 'Gagal memuat data pelanggan');
         }
         if (isCurrentRequest) setCustomers(data);
-      } catch (err) {
-        if (isCurrentRequest) setCustomersError(err instanceof Error ? err.message : 'Gagal memuat data pelanggan');
+      } catch {
+        // silent fail, keep previous list
       } finally {
         if (isCurrentRequest) setCustomersLoading(false);
       }
@@ -157,14 +147,12 @@ export default function DashboardPage() {
     month: statsMonth ?? '',
     year: statsYear ?? '',
   }).toString();
-  const unpaidHref = `/dashboard/billings/unpaid?${periodQuery}`;
   const unpaidCustomersHref = `/dashboard/billings/belum-bayar?${periodQuery}`;
   const recapHref = `/monthly-recap?${periodQuery}`;
   const billingStatusByCustomer = new Map(
     (stats?.billingStatuses ?? []).map((billing) => [billing.customerId, billing.status])
   );
   const dashboardRefreshing = statsLoading || customersLoading;
-  const revealInitial = prefersReducedMotion ? false : { opacity: 0, y: 12 };
 
   const refreshDashboard = () => {
     setStatsRefreshVersion((version) => version + 1);
@@ -344,10 +332,10 @@ export default function DashboardPage() {
               </div>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
+                <input
                   type="search"
                   value={customerSearch}
-                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomerSearch(e.target.value)}
                   placeholder="Cari..."
                   className="h-9 w-32 rounded-full border-none bg-muted/50 pl-8 text-xs focus-visible:ring-1 focus-visible:ring-primary sm:w-48"
                 />

@@ -1,29 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ArrowLeft, CalendarDays, ChevronRight, Loader2, MapPin } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { motion, useReducedMotion } from 'framer-motion';
+import { CustomerCard } from '@/components/CustomerCard';
+import { ArrowLeft, Loader2, Search } from 'lucide-react';
 import { getBillingPaidAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { MONTH_NAMES as months } from '@/lib/months';
 import type { PaymentStatus } from '@/lib/models/Billing';
 
 interface BillingListItem {
-  _id: string;
-  customerId: string;
-  customerName: string;
-  address: string;
-  month: string;
-  year: number;
-  status: PaymentStatus;
-  totalDue: number;
-  packagePrice: number;
-  carriedAmount: number;
-  paidAmount: number;
-  installmentAmount: number;
+  _id: string; customerId: string; customerName: string; address: string;
+  month: string; year: number; status: PaymentStatus; totalDue: number;
+  packagePrice: number; carriedAmount: number; paidAmount: number; installmentAmount: number;
   paymentHistory?: Array<{ amount: number; method?: string; status?: string }>;
+  packageId?: { name: string; price: number; speed: string; color?: string } | null;
 }
 
 function getMethodAmount(billing: BillingListItem, method: 'TF' | 'Cash') {
@@ -34,38 +26,41 @@ function getMethodAmount(billing: BillingListItem, method: 'TF' | 'Cash') {
   return billing.status === method ? getBillingPaidAmount(billing) : 0;
 }
 
+const Signal = () => (
+  <svg viewBox="0 0 640 640" className="ledger-signal" aria-hidden="true" focusable="false">
+    <circle cx="0" cy="640" r="540" className="ledger-arc ledger-arc-far" />
+    <circle cx="0" cy="640" r="420" className="ledger-arc ledger-arc-soft" />
+    <circle cx="0" cy="640" r="300" className="ledger-arc" />
+  </svg>
+);
+
 export default function BillingListPage() {
   const params = useParams<{ type: string }>();
   const searchParams = useSearchParams();
   const monthlyRecapTitles: Record<string, string> = {
-    pelanggan: 'Pelanggan Ditagih',
-    'total-tagihan': 'Total Tagihan',
-    'total-dibayar': 'Total Pembayaran',
+    pelanggan: 'Daftar Pelanggan',
+    'total-tagihan': 'Target Pendapatan',
+    'total-dibayar': 'Uang Terkumpul',
     transfer: 'Pembayaran Transfer',
     tunai: 'Pembayaran Tunai',
-    'sisa-tagihan': 'Sisa Tagihan',
-    'pelanggan-belum-bayar': 'Pelanggan Belum Lunas',
+    'sisa-tagihan': 'Belum Bayar (Piutang)',
+    'pelanggan-belum-bayar': 'Belum Lunas',
   };
-  const monthlyRecapTypes = Object.keys(monthlyRecapTitles);
-  const type = params.type === 'paid' || params.type === 'unpaid' || params.type === 'belum-bayar'
-    || monthlyRecapTypes.includes(params.type)
-    ? params.type
-    : null;
-  const currentMonth = new Date().toLocaleString('id-ID', { month: 'long' });
+  
+  const type = params.type;
+  const currentMonth = new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(new Date());
   const requestedMonth = searchParams.get('month');
   const requestedYear = searchParams.get('year');
   const month = requestedMonth && months.includes(requestedMonth) ? requestedMonth : currentMonth;
   const year = requestedYear && /^\d{4}$/.test(requestedYear) ? requestedYear : String(new Date().getFullYear());
+  
   const [billings, setBillings] = useState<BillingListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (!type) {
-      setLoading(false);
-      return;
-    }
-
     let isCurrentRequest = true;
     async function fetchBillings() {
       setLoading(true);
@@ -74,145 +69,121 @@ export default function BillingListPage() {
         const query = new URLSearchParams({ month, year, activeOnly: 'true' });
         const response = await fetch(`/api/billings?${query.toString()}`);
         const data = await response.json();
-        if (!response.ok || !Array.isArray(data)) {
-          throw new Error(data.error || 'Gagal mengambil daftar tagihan');
-        }
+        if (!response.ok || !Array.isArray(data)) throw new Error(data.error || 'Gagal mengambil data');
 
-        const matchingBillings = (data as BillingListItem[]).filter((billing) => {
+        const filtered = (data as BillingListItem[]).filter((billing) => {
           if (type === 'belum-bayar') return billing.status === 'Belum Bayar';
           if (type === 'transfer') return getMethodAmount(billing, 'TF') > 0;
           if (type === 'tunai') return getMethodAmount(billing, 'Cash') > 0;
           if (type === 'total-dibayar') return getBillingPaidAmount(billing) > 0;
-          if (type === 'sisa-tagihan' || type === 'pelanggan-belum-bayar') {
-            return getBillingPaidAmount(billing) < getBillingTotalDue(billing);
-          }
-          if (type === 'pelanggan' || type === 'total-tagihan') return true;
-          const isPaid = getBillingPaidAmount(billing) >= getBillingTotalDue(billing);
-          return type === 'paid' ? isPaid : !isPaid;
+          if (type === 'sisa-tagihan' || type === 'pelanggan-belum-bayar') return getBillingPaidAmount(billing) < getBillingTotalDue(billing);
+          return true;
         });
-        if (isCurrentRequest) setBillings(matchingBillings);
+        if (isCurrentRequest) setBillings(filtered);
       } catch (err) {
-        if (isCurrentRequest) setError(err instanceof Error ? err.message : 'Gagal mengambil daftar tagihan');
+        if (isCurrentRequest) setError(err instanceof Error ? err.message : 'Gagal mengambil data');
       } finally {
         if (isCurrentRequest) setLoading(false);
       }
     }
-
     void fetchBillings();
-    return () => {
-      isCurrentRequest = false;
-    };
+    return () => { isCurrentRequest = false; };
   }, [type, month, year]);
 
-  const formatRupiah = (amount: number) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-  }).format(amount);
+  const filteredBillings = useMemo(() => {
+    if (!searchQuery) return billings;
+    const q = searchQuery.toLowerCase();
+    return billings.filter(b => b.customerName.toLowerCase().includes(q) || b.address?.toLowerCase().includes(q));
+  }, [billings, searchQuery]);
 
-  const isMonthlyRecapCategory = Boolean(type && type in monthlyRecapTitles);
-  const title = type && monthlyRecapTitles[type]
-    ? monthlyRecapTitles[type]
-    : type === 'paid'
-    ? 'Pelanggan Sudah Lunas'
-    : type === 'belum-bayar'
-      ? 'Pelanggan Belum Bayar'
-      : 'Pelanggan Belum Lunas';
+// formatRupiah kept for type compatibility if needed
+// no unused formatRupiah needed
+
+  const title = monthlyRecapTitles[type as string] || 'Daftar Pelanggan';
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{type ? title : 'Daftar Tagihan Tidak Ditemukan'}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Periode {month} {year}</p>
-        </div>
-        <Link href={isMonthlyRecapCategory ? '/monthly-recap' : '/dashboard'} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" />
-          {isMonthlyRecapCategory ? 'Kembali ke Rekap Bulanan' : 'Kembali ke Dashboard'}
-        </Link>
-      </div>
+    <div className="ledger-page min-h-dvh theme-transition">
+      <div className="ledger-grain" />
+      <div className="ledger-rules" />
+      <Signal />
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground" aria-live="polite">
-          <Loader2 className="h-4 w-4 animate-spin" /> Memuat daftar pelanggan...
-        </div>
-      ) : error ? (
-        <p role="alert" className="py-6 text-sm text-destructive">{error}</p>
-      ) : !type ? (
-        <p className="text-sm text-muted-foreground">Kategori tagihan tidak tersedia.</p>
-      ) : billings.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Tidak ada pelanggan pada kategori ini untuk periode tersebut.</p>
-      ) : (
-        <>
-          <p className="text-xs text-muted-foreground">
-            {new Set(billings.map(({ customerId }) => customerId)).size} pelanggan · {billings.length} tagihan
-          </p>
-          <ul className="space-y-2">
-            {billings.map((billing) => {
-              const totalDue = getBillingTotalDue(billing);
-              const paidAmount = getBillingPaidAmount(billing);
-              const recapAmount = type === 'total-tagihan' ? totalDue
-                : type === 'total-dibayar' ? paidAmount
-                  : type === 'transfer' ? getMethodAmount(billing, 'TF')
-                    : type === 'tunai' ? getMethodAmount(billing, 'Cash')
-                      : type === 'sisa-tagihan' || type === 'pelanggan-belum-bayar'
-                        ? Math.max(0, totalDue - paidAmount)
-                        : null;
-              return (
-                <li key={billing._id}>
-                  <Link
-                    href={`/customers/${billing.customerId}?name=${encodeURIComponent(billing.customerName)}`}
-                    className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      <main className="relative z-10 mx-auto flex max-w-[520px] flex-col p-5 pb-24">
+        <header className="ledger-reveal pt-8" style={{ '--ledger-delay': '0s' } as any}>
+          <Link href="/monthly-recap" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity">
+            <ArrowLeft className="h-3 w-3" /> Kembali ke Rekap
+          </Link>
+          <h1 className="ledger-title mt-4 text-[clamp(2rem,8vw,2.6rem)] font-medium leading-[0.98] tracking-[-0.045em]">
+            {title}
+          </h1>
+          <p className="mt-2 text-sm opacity-60">Periode {month} {year}</p>
+
+          <div className="mt-8 relative">
+            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 opacity-30" />
+            <input
+              type="text"
+              placeholder="Cari nama atau alamat..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="ledger-field pl-11"
+            />
+          </div>
+        </header>
+
+        <section className="ledger-reveal mt-8" style={{ '--ledger-delay': '.12s' } as any}>
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-12 text-sm opacity-40">
+              <Loader2 className="h-6 w-6 animate-spin" />
+              <p className="mt-4">Memuat daftar...</p>
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl bg-[var(--ll-error-bg)] p-6 text-center text-[var(--ll-error-ink)]">
+              <p className="text-sm font-medium">{error}</p>
+            </div>
+          ) : filteredBillings.length === 0 ? (
+            <div className="py-12 text-center opacity-40">
+              <p className="text-sm">Tidak ada data ditemukan.</p>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {filteredBillings.map((billing, i) => {
+                const totalDue = getBillingTotalDue(billing);
+                const paidAmount = getBillingPaidAmount(billing);
+                const isPaid = paidAmount >= totalDue && totalDue > 0;
+                
+                const statusLabel = isPaid ? 'Lunas' : billing.status === 'Nyicil' ? 'Nyicil' : 'Belum Lunas';
+                const statusClassName = isPaid
+                  ? 'bg-emerald-500/10 text-emerald-500 dark:bg-emerald-500/20'
+                  : billing.status === 'Nyicil'
+                    ? 'bg-amber-500/10 text-amber-500 dark:bg-amber-500/20'
+                    : 'bg-red-500/10 text-red-500 dark:bg-red-500/20';
+
+                return (
+                  <motion.li
+                    key={billing._id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.03 }}
                   >
-                    <Card className="cursor-pointer border-border/60 transition-colors duration-150 hover:border-primary/40 hover:bg-accent/30">
-                      <CardContent className="py-4">
-                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex min-w-0 flex-1 items-start gap-4">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-semibold text-primary">
-                              {billing.customerName.charAt(0).toUpperCase()}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-base font-semibold">{billing.customerName}</p>
-                              <div className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
-                                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{billing.address || 'Alamat belum diisi'}</span>
-                              </div>
-                              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                                <span className="inline-flex items-center gap-1">
-                                  <CalendarDays className="h-3 w-3" /> {billing.month} {billing.year}
-                                </span>
-                                {recapAmount !== null
-                                  ? <span>{formatRupiah(recapAmount)} · Dibayar {formatRupiah(paidAmount)} dari {formatRupiah(totalDue)}</span>
-                                  : <span>Dibayar {formatRupiah(paidAmount)} dari {formatRupiah(totalDue)}</span>}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-                            <Badge className={type === 'paid'
-                              ? 'border-emerald-500/20 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/15'
-                              : type === 'belum-bayar'
-                                ? 'border-red-500/20 bg-red-500/15 text-red-400 hover:bg-red-500/15'
-                                : billing.status === 'Nyicil'
-                                ? 'border-amber-500/20 bg-amber-500/15 text-amber-400 hover:bg-amber-500/15'
-                                : 'border-red-500/20 bg-red-500/15 text-red-400 hover:bg-red-500/15'}>
-                              {type === 'paid'
-                                ? 'Lunas'
-                                : type === 'belum-bayar'
-                                  ? 'Belum Bayar'
-                                  : billing.status === 'Nyicil' ? 'Nyicil' : 'Belum Lunas'}
-                            </Badge>
-                            <ChevronRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" />
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
+                    <CustomerCard
+                      customer={{
+                        _id: billing.customerId,
+                        name: billing.customerName,
+                        address: billing.address,
+                        packageId: billing.packageId ?? null,
+                      }}
+                      href={`/customers/${billing.customerId}?name=${encodeURIComponent(billing.customerName)}`}
+                      status={{
+                        label: statusLabel,
+                        className: statusClassName,
+                      }}
+                    />
+                  </motion.li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </main>
     </div>
   );
 }

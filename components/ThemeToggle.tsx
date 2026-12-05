@@ -177,7 +177,7 @@ export default function ThemeToggle({
             }}
             initial={{ scale: 0 }}
             animate={{ scale: (wipe.radius * 2) / 24 }}
-            transition={{ duration: 0.9, ease: [0.5, 0.05, 0.8, 0.25] }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
             onAnimationComplete={() => {
               // Lingkaran sudah menutup seluruh layar: ganti tema di balik overlay
               // dan hilangkan overlay pada frame yang sama supaya tidak ada flash.

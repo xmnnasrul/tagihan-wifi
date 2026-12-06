@@ -18,7 +18,6 @@ import {
   readResponseData,
   renderChatMessage,
 } from '@/components/chat/chat-message-content';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,8 +28,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import {
   AI_CONFIG_STORAGE_KEY,
   buildChatRequestBody,
@@ -68,7 +65,7 @@ type ChatAIModelConfig = Pick<ChatAISettings, 'provider' | 'baseURL' | 'model'> 
 const ChatSignal = dynamic(() => import('@/components/ChatSignal'), {
   ssr: false,
   loading: () => (
-    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-sm font-semibold text-primary">
+    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--ll-line)] text-sm font-semibold text-[var(--ll-accent)]">
       A
     </span>
   ),
@@ -77,7 +74,7 @@ const ChatSignal = dynamic(() => import('@/components/ChatSignal'), {
 function RexxaaMark({ className }: { className: string }) {
   return (
     <span
-      className={`${className} inline-flex items-center justify-center font-bold leading-none text-primary`}
+      className={`${className} inline-flex items-center justify-center font-bold leading-none text-[var(--ll-accent)]`}
       aria-hidden="true"
     >
       A
@@ -627,7 +624,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
     if (!trimmed || sending || pageLoadingIndex !== null || historyLoading || !configLoaded || !config) return;
     const activeConfig = config;
     const lastMessage = messages.at(-1);
-    const previousQuestion = [...messages].reverse().find((message) => message.role === 'user')?.content || '';
+    const previousQuestion = messages.findLast((message) => message.role === 'user')?.content || '';
     const newCustomerQuestion = getChatNewCustomerFollowUpQuestion(trimmed, previousQuestion);
     const questionForProcessing = getChatBillingFollowUpQuestion(newCustomerQuestion, previousQuestion);
     const contextQuestion = getChatContextFollowUpQuestion(trimmed, messages);
@@ -794,21 +791,21 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
   return (
     <main
       data-chat-page="true"
-      className="app-page mx-auto flex h-full min-h-0 max-w-6xl flex-col gap-4 overflow-hidden"
+      className="ledger-page app-page mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col gap-3 overflow-hidden px-5 pt-3 sm:px-8 sm:pt-4"
     >
-      <header className="flex min-h-12 shrink-0 items-center justify-between gap-4">
+      <div aria-hidden="true" className="ledger-grain" />
+      <header className="relative z-10 flex min-h-12 shrink-0 items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <ChatSignal active={sending} className="size-10" />
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-semibold leading-6">Rexxaa</h1>
+            <p className="ledger-mono text-[var(--ll-muted)]">Asisten Tagihan</p>
+            <h1 className="truncate text-lg font-medium leading-6 text-[var(--ll-ink)]">Rexxaa</h1>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
             type="button"
-            variant="ghost"
-            size="icon"
-            className="h-10 w-10 gap-2 sm:w-auto sm:px-3"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--ll-line)] bg-[var(--ll-sheet)]/60 px-3 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50"
             aria-label="Hapus percakapan"
             title="Hapus percakapan"
             disabled={messages.length === 0 || historyLoading || sending || pageLoadingIndex !== null || clearingHistory}
@@ -816,20 +813,18 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Hapus</span>
-          </Button>
+          </button>
           {canManageSettings && (
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 gap-2 sm:w-auto sm:px-3"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--ll-line)] bg-[var(--ll-sheet)]/60 px-3 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
               aria-label="Buka pengaturan AI"
               title="Pengaturan AI"
               onClick={() => setSettingsOpen(true)}
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Pengaturan</span>
-            </Button>
+            </button>
           )}
         </div>
       </header>
@@ -862,14 +857,16 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
         />
       )}
 
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
+      <section className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[26px] border border-[var(--ll-line)] bg-[var(--ll-sheet)]/75 backdrop-blur-sm">
         <div className="relative flex min-h-0 flex-1">
           <section
             ref={messagesContainerRef}
             onScroll={handleMessagesScroll}
-            className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8 sm:py-7"
+            className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
             aria-label="Percakapan"
+            role="log"
             aria-live="polite"
+            aria-relevant="additions"
           >
             <AnimatePresence initial={false}>
                   {messages.map((message, index) => (
@@ -887,10 +884,10 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
                 >
                   {message.role === 'assistant' ? (
                     <>
-                      <RexxaaMark className="mt-1 size-7 shrink-0 rounded-full border border-border text-xs" />
+                      <RexxaaMark className="mt-1 size-7 shrink-0 rounded-full border border-[var(--ll-line)] bg-[var(--ll-chip)] text-xs" />
                       <div className="min-w-0 max-w-[min(90%,48rem)] space-y-1">
-                        <p className="px-1 text-xs font-medium text-muted-foreground">Rexxaa</p>
-                        <div className="min-w-0 rounded-md bg-muted px-4 py-3 text-sm leading-6 text-foreground">
+                        <p className="px-1 text-xs font-medium text-[var(--ll-muted)]">Rexxaa</p>
+                        <div className="min-w-0 rounded-[18px] rounded-tl-md bg-[var(--ll-field)] px-4 py-3 text-sm leading-6 text-[var(--ll-ink)]">
                           {renderChatMessage(
                             message.content,
                             (page) => {
@@ -903,7 +900,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
                       </div>
                     </>
                   ) : (
-                    <div className="max-w-[min(88%,42rem)] rounded-md bg-primary px-4 py-3 text-sm leading-6 text-primary-foreground">
+                    <div className="max-w-[min(88%,42rem)] rounded-[18px] rounded-tr-md bg-[var(--ll-cta)] px-4 py-3 text-sm leading-6 text-[var(--ll-cta-ink)]">
                       <p className="whitespace-pre-wrap">{message.content}</p>
                     </div>
                   )}
@@ -912,28 +909,28 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
             </AnimatePresence>
 
             {historyLoading && messages.length === 0 && (
-              <div className="mx-auto my-auto flex items-center gap-2 text-sm text-muted-foreground" role="status">
+              <div className="mx-auto my-auto flex items-center gap-2 text-sm text-[var(--ll-muted)]" role="status">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Memuat riwayat chat…
               </div>
             )}
 
             {historyError && (
-              <Alert variant="destructive" role="alert">
-                <CircleAlert className="h-4 w-4" aria-hidden="true" />
-                <AlertDescription>{historyError}</AlertDescription>
-              </Alert>
+              <div role="alert" className="ledger-error flex items-start gap-2.5 rounded-xl bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]">
+                <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{historyError}</span>
+              </div>
             )}
 
             {sending && !streamingResponse && (
-              <div className="flex items-center gap-3 text-sm text-muted-foreground" role="status">
-                <RexxaaMark className="size-7 shrink-0 rounded-full border border-border text-xs" />
+              <div className="flex items-center gap-3 text-sm text-[var(--ll-muted)]" role="status">
+                <RexxaaMark className="size-7 shrink-0 rounded-full border border-[var(--ll-line)] bg-[var(--ll-chip)] text-xs" />
                 <span>{searchingWeb ? 'Mencari di internet…' : 'bentarrr yaaawww'}</span>
                 <span className="flex items-center gap-1" aria-hidden="true">
                   {[0, 1, 2].map((dot) => (
                     <motion.span
                       key={dot}
-                      className="size-1 rounded-full bg-primary"
+                      className="size-1 rounded-full bg-[var(--ll-accent)]"
                       animate={prefersReducedMotion ? undefined : { opacity: [0.35, 1, 0.35] }}
                       transition={{ duration: 1.1, repeat: Infinity, delay: dot * 0.16 }}
                     />
@@ -942,17 +939,17 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
               </div>
             )}
             {chatError && (
-              <Alert variant="destructive" role="alert">
-                <CircleAlert className="h-4 w-4" aria-hidden="true" />
-                <AlertDescription>{chatError}</AlertDescription>
-              </Alert>
+              <div role="alert" className="ledger-error flex items-start gap-2.5 rounded-xl bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]">
+                <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{chatError}</span>
+              </div>
             )}
           </section>
           {showScrollDown && (
             <button
               type="button"
               onClick={scrollToLatest}
-              className="absolute bottom-3 left-1/2 z-10 flex size-10 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm transition-all duration-150 hover:bg-muted motion-safe:active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute bottom-3 left-1/2 z-10 flex size-10 -translate-x-1/2 items-center justify-center rounded-full border border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] shadow-sm transition-all duration-150 hover:bg-[var(--ll-chip)] motion-safe:active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
               aria-label="Gulir ke pesan terbaru"
               title="Gulir ke pesan terbaru"
             >
@@ -961,9 +958,9 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="shrink-0 border-t border-border bg-card p-3 sm:p-4">
-          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-md border border-input bg-background p-2 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
-            <Textarea
+        <form onSubmit={handleSubmit} className="shrink-0 border-t border-[var(--ll-line)] bg-[var(--ll-sheet)]/80 p-3 sm:p-4">
+          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-[20px] border border-[var(--ll-line)] bg-[var(--ll-field)] p-2 transition-shadow focus-within:ring-2 focus-within:ring-[var(--ll-accent)]/40">
+            <textarea
               ref={textareaRef}
               value={input}
               onChange={(event) => {
@@ -974,6 +971,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey) {
                   event.preventDefault();
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                   void submitQuestion(input);
                 }
               }}
@@ -983,24 +981,24 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
               maxLength={500}
               required
               disabled={sending || historyLoading || !configLoaded || !config}
-              className="min-w-0 max-h-32 min-h-10 flex-1 resize-none border-0 px-2 py-2 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+              className="min-w-0 max-h-32 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-sm text-[var(--ll-ink)] outline-none placeholder:text-[var(--ll-placeholder)] disabled:opacity-60"
             />
-            <Button
+            <button
               type="submit"
-              size="icon"
               aria-label="Kirim pertanyaan"
+              aria-busy={sending}
               disabled={!canSend}
-              className="size-10 shrink-0 bg-foreground text-background hover:bg-foreground/90"
+              className="ledger-cta flex size-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            </button>
           </div>
-          <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between gap-3 px-1">
-            <p className="text-xs leading-5 text-muted-foreground">
+          <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 px-1">
+            <p className="text-xs leading-5 text-[var(--ll-muted)]">
               Pertanyaan informasi umum otomatis dicari di internet dan disertai sumber.
             </p>
             {configLoaded && !config && (
-              <p className="text-xs leading-5 text-muted-foreground">
+              <p className="text-xs leading-5 text-[var(--ll-muted)]">
                 Pengaturan AI belum tersedia. Hubungi superadmin.
               </p>
             )}
@@ -1008,23 +1006,24 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
         </form>
       </section>
       <AlertDialog open={clearHistoryOpen} onOpenChange={setClearHistoryOpen}>
-        <AlertDialogContent className="chat-clear-dialog rounded-2xl">
+        <AlertDialogContent className="chat-clear-dialog ledger-sheet rounded-[26px] border-0">
           <AlertDialogHeader>
-            <AlertDialogTitle>Hapus percakapan?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="ledger-mono text-[var(--ll-muted)]">Hapus Percakapan?</AlertDialogTitle>
+            <AlertDialogDescription className="text-[var(--ll-ink)]">
               Semua riwayat chat di akun ini akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {historyError && <p className="text-sm text-destructive" role="alert">{historyError}</p>}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={clearingHistory}>Batal</AlertDialogCancel>
+          {historyError && <p className="text-sm text-[var(--ll-error-ink)]" role="alert">{historyError}</p>}
+          <AlertDialogFooter className="pt-4">
+            <AlertDialogCancel disabled={clearingHistory} className="rounded-full border-[var(--ll-line)] bg-transparent text-[var(--ll-ink)] hover:bg-[var(--ll-field)]">Batal</AlertDialogCancel>
             <AlertDialogAction
               disabled={clearingHistory || sending || historyLoading}
+              aria-busy={clearingHistory}
               onClick={(event) => {
                 event.preventDefault();
                 void clearChatHistory();
               }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {clearingHistory && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
               Hapus chat

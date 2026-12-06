@@ -343,7 +343,7 @@ export default function CustomerDetailPage() {
     openBillingDetails(billingId);
   };
 
-  const sortedBillings = [...billings].sort((a, b) => getMonthPeriodIndex(b.month, b.year) - getMonthPeriodIndex(a.month, a.year));
+  const sortedBillings = billings.toSorted((a, b) => getMonthPeriodIndex(b.month, b.year) - getMonthPeriodIndex(a.month, a.year));
   const visibleBillings = selectedBillingId
     ? sortedBillings.filter((billing) => billing._id === selectedBillingId)
     : sortedBillings;
@@ -410,7 +410,7 @@ export default function CustomerDetailPage() {
           href={isArchived ? '/archived' : '/dashboard'}
           className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] rounded-lg p-1 -ml-1"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.5} />
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.5} />
           {isArchived ? 'Arsip' : 'Kembali'}
         </Link>
         <ThemeToggle
@@ -433,11 +433,12 @@ export default function CustomerDetailPage() {
               <Button
                 variant="outline"
                 size="icon"
+                aria-label="Arsipkan pelanggan"
                 className="ledger-reveal h-11 w-11 rounded-full border-[var(--ll-line)] bg-transparent text-destructive hover:bg-destructive/10"
                 onClick={handleArchiveCustomer}
                 style={{ '--ledger-delay': '0.1s' } as React.CSSProperties}
               >
-                <Archive className="h-4 w-4" />
+                <Archive aria-hidden="true" className="h-4 w-4" />
               </Button>
             )}
           </div>
@@ -448,13 +449,13 @@ export default function CustomerDetailPage() {
           >
             {customer?.address && (
               <span className="flex items-center gap-1.5 text-sm text-[var(--ll-muted)]">
-                <MapPin className="h-3.5 w-3.5" />
+                <MapPin aria-hidden="true" className="h-3.5 w-3.5" />
                 {customer.address}
               </span>
             )}
             {currentPackage?.name && (
               <span className="flex items-center gap-1.5 text-sm text-[var(--ll-muted)]">
-                <Wifi className="h-3.5 w-3.5" />
+                <Wifi aria-hidden="true" className="h-3.5 w-3.5" />
                 {currentPackage.name}
               </span>
             )}
@@ -519,9 +520,10 @@ export default function CustomerDetailPage() {
                 <button
                   type="submit"
                   disabled={savingCustomer}
+                  aria-busy={savingCustomer}
                   className="ledger-cta flex h-14 w-full items-center justify-center rounded-full font-medium"
                 >
-                  {savingCustomer ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : 'Simpan Perubahan'}
+                  {savingCustomer ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin mr-2" /> : 'Simpan Perubahan'}
                 </button>
               </form>
             ) : (
@@ -548,14 +550,15 @@ export default function CustomerDetailPage() {
               <form onSubmit={handleAddBilling} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="group">
-                    <Label className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Bulan</Label>
+                    <Label htmlFor="billing-month" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Bulan</Label>
                     <button
+                      id="billing-month"
                       type="button"
                       onClick={() => setMonthPickerOpen(true)}
                       className="ledger-field flex items-center justify-between"
                     >
                       {billingMonth}
-                      <ChevronDown className="h-4 w-4 text-[var(--ll-muted)]" />
+                      <ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--ll-muted)]" />
                     </button>
                   </div>
                   <div className="group">
@@ -586,6 +589,7 @@ export default function CustomerDetailPage() {
                         <button
                           key={item.id}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => {
                             const nextStatus = item.id as any;
                             setBillingStatus(nextStatus);
@@ -634,9 +638,10 @@ export default function CustomerDetailPage() {
                 <button
                   type="submit"
                   disabled={savingBilling || !currentPackage}
+                  aria-busy={savingBilling}
                   className="ledger-cta mt-2 flex h-14 w-full items-center justify-center rounded-full font-medium"
                 >
-                  {savingBilling ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : 'Simpan Tagihan'}
+                  {savingBilling ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin mr-2" /> : 'Simpan Tagihan'}
                 </button>
               </form>
             </section>
@@ -647,7 +652,7 @@ export default function CustomerDetailPage() {
 
             {sortedBillings.length === 0 ? (
               <div className="py-10 text-center">
-                <AlertCircle className="mx-auto h-8 w-8 text-[var(--ll-line)] mb-2" />
+                <AlertCircle aria-hidden="true" className="mx-auto h-8 w-8 text-[var(--ll-line)] mb-2" />
                 <p className="text-sm text-[var(--ll-muted)]">Belum ada riwayat tagihan.</p>
               </div>
             ) : (
@@ -659,6 +664,9 @@ export default function CustomerDetailPage() {
                   return (
                     <div key={billing._id} className="overflow-hidden">
                       <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        aria-controls={`billing-details-${billing._id}`}
                         onClick={() => handleBillingRowClick(billing._id)}
                         className="flex w-full items-center justify-between rounded-2xl bg-[var(--ll-field)] p-4 text-left outline-none transition-colors hover:bg-[var(--ll-field-active)] focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
                       >
@@ -668,12 +676,12 @@ export default function CustomerDetailPage() {
                         </div>
                         <div className="flex items-center gap-3">
                           {getStatusBadge(billing.status)}
-                          <ChevronDown className={`h-4 w-4 text-[var(--ll-muted)] transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                          <ChevronDown aria-hidden="true" className={`h-4 w-4 text-[var(--ll-muted)] transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                         </div>
                       </button>
 
                       {isExpanded && (
-                        <div className="animate-fade-in mt-2 space-y-2 pl-4">
+                        <div id={`billing-details-${billing._id}`} className="animate-fade-in mt-2 space-y-2 pl-4">
                           {paymentHistory.map((payment, idx) => (
                             <div key={idx} className="relative rounded-xl border border-[var(--ll-line)] p-3 text-xs">
                               <div className="flex justify-between font-medium">
@@ -685,8 +693,8 @@ export default function CustomerDetailPage() {
 
                               {!isArchived && canManageData && (
                                 <div className="mt-3 flex justify-end gap-2">
-                                  <button onClick={(e) => { e.stopPropagation(); openEdit(billing); }} className="p-1 text-[var(--ll-muted)] hover:text-[var(--ll-accent)]"><Pencil className="h-3.5 w-3.5" /></button>
-                                  <button onClick={(e) => { e.stopPropagation(); setDeleteId(billing._id); }} className="p-1 text-[var(--ll-muted)] hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                                  <button type="button" aria-label={`Edit tagihan ${billing.month} ${billing.year}`} onClick={(e) => { e.stopPropagation(); openEdit(billing); }} className="p-1 text-[var(--ll-muted)] hover:text-[var(--ll-accent)]"><Pencil aria-hidden="true" className="h-3.5 w-3.5" /></button>
+                                  <button type="button" aria-label={`Hapus tagihan ${billing.month} ${billing.year}`} onClick={(e) => { e.stopPropagation(); setDeleteId(billing._id); }} className="p-1 text-[var(--ll-muted)] hover:text-destructive"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button>
                                 </div>
                               )}
                             </div>
@@ -714,6 +722,7 @@ export default function CustomerDetailPage() {
                 <button
                   key={month}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     setBillingMonth(month);
                     setMonthPickerOpen(false);
@@ -777,6 +786,7 @@ export default function CustomerDetailPage() {
                     <button
                       key={item.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setEditStatus(item.id)}
                       className={`flex h-12 items-center justify-center rounded-xl text-sm font-medium transition-colors ${
                         active
@@ -820,9 +830,10 @@ export default function CustomerDetailPage() {
               <button
                 type="submit"
                 disabled={saving}
+                aria-busy={saving}
                 className="ledger-cta flex h-14 w-full items-center justify-center rounded-full font-medium"
               >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : 'Simpan Perubahan'}
+                {saving ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin mr-2" /> : 'Simpan Perubahan'}
               </button>
               <button
                 type="button"

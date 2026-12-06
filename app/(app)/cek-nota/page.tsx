@@ -240,7 +240,7 @@ export default function CekNotaPage() {
                     <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat pelanggan...
                   </div>
                 ) : error ? (
-                  <div className="flex min-h-36 flex-col items-center justify-center gap-3 px-4 text-center">
+                  <div role="alert" className="flex min-h-36 flex-col items-center justify-center gap-3 px-4 text-center">
                     <p className="text-sm text-[var(--ll-error-ink)]">{error}</p>
                     <button
                       type="button"

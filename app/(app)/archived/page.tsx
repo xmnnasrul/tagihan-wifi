@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   AlertCircle,
   Archive,
-  ArrowLeft,
   Eye,
   Loader2,
   MapPin,
@@ -21,7 +20,6 @@ import {
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import {
   AlertDialog,
@@ -135,19 +133,19 @@ function ArchivedListSkeleton() {
         {[0, 1].map((group) => (
           <div key={group}>
             <div className="mb-2 flex items-center gap-3 px-1">
-              <div className="h-3 w-24 animate-pulse rounded-sm bg-muted" />
-              <div className="h-px flex-1 bg-border/60" />
+              <div className="h-3 w-24 motion-safe:animate-pulse rounded-sm bg-[var(--ll-muted)]/20" />
+              <div className="h-px flex-1 bg-[var(--ll-line)]" />
             </div>
-            <div className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70">
+            <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="flex items-start gap-3 px-3.5 py-3.5">
-                  <div className="h-9 w-9 shrink-0 animate-pulse rounded-lg bg-muted" />
+                  <div className="h-9 w-9 shrink-0 motion-safe:animate-pulse rounded-[14px] bg-[var(--ll-muted)]/15" />
                   <div className="min-w-0 flex-1 space-y-2 pt-0.5">
-                    <div className="h-3.5 w-32 max-w-[55%] animate-pulse rounded-sm bg-muted" />
-                    <div className="h-3 w-48 max-w-[80%] animate-pulse rounded-sm bg-muted/70" />
-                    <div className="h-3 w-36 max-w-[65%] animate-pulse rounded-sm bg-muted/60" />
+                    <div className="h-3.5 w-32 max-w-[55%] motion-safe:animate-pulse rounded-sm bg-[var(--ll-muted)]/20" />
+                    <div className="h-3 w-48 max-w-[80%] motion-safe:animate-pulse rounded-sm bg-[var(--ll-muted)]/15" />
+                    <div className="h-3 w-36 max-w-[65%] motion-safe:animate-pulse rounded-sm bg-[var(--ll-muted)]/10" />
                   </div>
-                  <div className="h-9 w-9 shrink-0 animate-pulse rounded-md bg-muted/70" />
+                  <div className="h-9 w-9 shrink-0 motion-safe:animate-pulse rounded-full bg-[var(--ll-muted)]/10" />
                 </div>
               ))}
             </div>
@@ -244,7 +242,7 @@ export default function ArchivedCustomersPage() {
       .sort((a, b) => b.timestamp - a.timestamp)
       .map((group) => ({
         ...group,
-        items: [...group.items].sort((a, b) => a.name.localeCompare(b.name, 'id-ID')),
+        items: group.items.toSorted((a, b) => a.name.localeCompare(b.name, 'id-ID')),
       }));
   }, [filteredCustomers]);
 
@@ -303,299 +301,329 @@ export default function ArchivedCustomersPage() {
       ? `Menampilkan ${filteredCustomers.length} dari ${customers.length} pelanggan`
       : `${customers.length} pelanggan di arsip`;
 
+  const outlineButton =
+    'inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-[13px] font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]';
+
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl">
-      <motion.header
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: prefersReducedMotion ? 0 : DURATION.entrance, ease: EASE_OUT }}
+    <div className="ledger-page flex min-h-dvh flex-col">
+      <div aria-hidden="true" className="ledger-rules" />
+      <div aria-hidden="true" className="ledger-grain" />
+
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        className="ledger-signal"
+        viewBox="0 0 640 640"
+        fill="none"
       >
-        <Link
-          href="/dashboard"
-          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Dashboard
-        </Link>
+        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
+        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
+        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
+      </svg>
 
-        <div className="mt-2 flex items-end justify-between gap-5">
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              Data pelanggan
-            </p>
-            <h1 className="mt-1 leading-none">
-              <span className="text-[1.75rem] font-semibold tracking-[-0.035em]">Arsip pelanggan</span>
-            </h1>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="text-[1.75rem] font-semibold leading-none tabular-nums" aria-hidden="true">
-              {loading ? '—' : customers.length}
-            </p>
-            <p className="mt-1 text-[11px] text-muted-foreground">pelanggan</p>
-          </div>
-        </div>
-
-        <p className="mt-3 max-w-[52ch] text-sm leading-6 text-muted-foreground">
-          Pelanggan yang sudah berhenti berlangganan, dikelompokkan per bulan arsip.
+      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+        <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
+          <Archive aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+          Arsip Pelanggan
         </p>
-      </motion.header>
+      </header>
 
-      {!loading && !error && customers.length > 0 && (
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: prefersReducedMotion ? 0 : DURATION.base, ease: EASE_OUT }}
-          className="sticky top-14 z-20 -mx-3 mt-5 bg-background px-3 pb-2 pt-2 sm:-mx-5 sm:px-5 min-[60rem]:static min-[60rem]:mx-0 min-[60rem]:mt-6 min-[60rem]:px-0 min-[60rem]:pb-0 min-[60rem]:pt-0"
-        >
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari nama, alamat, atau paket"
-              aria-label="Cari pelanggan arsip berdasarkan nama, alamat, atau paket"
-              className="h-12 rounded-lg border-border/70 bg-card pl-9 pr-12 text-sm [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
-            />
-            <AnimatePresence initial={false}>
-              {search.length > 0 && (
-                <motion.button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
-                  transition={{ duration: prefersReducedMotion ? 0 : DURATION.micro, ease: EASE_STANDARD }}
-                  className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Hapus pencarian"
+      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
+        <section aria-labelledby="archived-title" className="px-5 pb-8 pt-6 sm:px-0">
+          <h1
+            id="archived-title"
+            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
+            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
+          >
+            Arsip Pelanggan.
+          </h1>
+          <p
+            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
+            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
+          >
+            Pelanggan yang sudah berhenti berlangganan, dikelompokkan per bulan arsip.
+          </p>
+          <p
+            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
+            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
+          >
+            <span>Nama</span>
+            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
+            <span>Paket</span>
+            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
+            <span>Bulan</span>
+          </p>
+        </section>
+
+        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
+          <div className="mx-auto w-full max-w-3xl space-y-5">
+            {!loading && !error && customers.length > 0 && (
+              <motion.div
+                initial={prefersReducedMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: prefersReducedMotion ? 0 : DURATION.base, ease: EASE_OUT }}
+              >
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Cari nama, alamat, atau paket"
+                    aria-label="Cari pelanggan arsip berdasarkan nama, alamat, atau paket"
+                    className="ledger-field ledger-field-with-icon pr-12 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                  />
+                  <AnimatePresence initial={false}>
+                    {search.length > 0 && (
+                      <motion.button
+                        type="button"
+                        onClick={() => setSearch('')}
+                        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : DURATION.micro, ease: EASE_STANDARD }}
+                        className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                        aria-label="Hapus pencarian"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
+                </div>
+                <p className="mt-2 min-h-4 text-xs text-[var(--ll-muted)]" aria-live="polite" aria-atomic="true">
+                  {resultSummary}
+                </p>
+              </motion.div>
+            )}
+
+            <AnimatePresence mode="wait" initial={false}>
+              {loading ? (
+                <motion.div
+                  key="loading"
+                  initial={prefersReducedMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </motion.button>
+                  <ArchivedListSkeleton />
+                </motion.div>
+              ) : error ? (
+                <motion.div
+                  key="error"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
+                  role="alert"
+                  className="rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-5 py-8 text-center"
+                >
+                  <AlertCircle className="mx-auto h-7 w-7 text-[var(--ll-error-ink)]" aria-hidden="true" />
+                  <h2 className="mt-3 text-sm font-semibold text-[var(--ll-error-ink)]">Gagal memuat arsip</h2>
+                  <p className="mx-auto mt-1 max-w-[38ch] text-sm leading-6 text-[var(--ll-error-ink)]/80">{error}</p>
+                  <button
+                    type="button"
+                    className="ledger-cta mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[13px] font-medium"
+                    onClick={() => setReloadKey((value) => value + 1)}
+                  >
+                    Coba lagi
+                  </button>
+                </motion.div>
+              ) : customers.length === 0 ? (
+                <motion.div
+                  key="empty"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
+                  className="rounded-[22px] border border-dashed border-[var(--ll-line)] px-6 py-12 text-center"
+                >
+                  <UserX className="mx-auto h-8 w-8 text-[var(--ll-muted)]/60" aria-hidden="true" />
+                  <h2 className="mt-3 text-sm font-semibold text-[var(--ll-ink)]">Arsip masih kosong</h2>
+                  <p className="mx-auto mt-1 max-w-[40ch] text-sm leading-6 text-[var(--ll-muted)]">
+                    Pelanggan yang berhenti berlangganan akan muncul di sini, lengkap dengan riwayat tagihannya.
+                  </p>
+                  <Link href="/customers/all" className={`mt-5 ${outlineButton}`}>
+                    Lihat pelanggan aktif
+                  </Link>
+                </motion.div>
+              ) : filteredCustomers.length === 0 ? (
+                <motion.div
+                  key="no-results"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
+                  className="rounded-[22px] border border-[var(--ll-line)] px-6 py-12 text-center"
+                >
+                  <SearchX className="mx-auto h-8 w-8 text-[var(--ll-muted)]/60" aria-hidden="true" />
+                  <h2 className="mt-3 text-sm font-semibold text-[var(--ll-ink)]">Arsip tidak ditemukan</h2>
+                  <p className="mx-auto mt-1 max-w-[42ch] text-sm leading-6 text-[var(--ll-muted)]">
+                    Tidak ada pelanggan yang cocok dengan “{search.trim()}”. Coba nama, alamat, atau paket lain.
+                  </p>
+                  <button type="button" className={`mt-5 ${outlineButton}`} onClick={() => setSearch('')}>
+                    Hapus pencarian
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="list"
+                  initial={prefersReducedMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
+                  className="space-y-5"
+                >
+                  <AnimatePresence>
+                    {archiveGroups.map((group) => (
+                      <motion.section
+                        key={group.key}
+                        layout
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick, ease: EASE_OUT }}
+                        aria-labelledby={`archive-month-${group.key}`}
+                      >
+                        <div className="mb-2 flex items-center gap-3 px-1">
+                          <h2
+                            id={`archive-month-${group.key}`}
+                            className="ledger-mono text-[var(--ll-muted)]"
+                          >
+                            {group.label}
+                          </h2>
+                          <span className="text-[11px] tabular-nums text-[var(--ll-muted)]/70">
+                            {group.items.length} pelanggan
+                          </span>
+                          <span className="h-px flex-1 bg-[var(--ll-line)]" aria-hidden="true" />
+                        </div>
+
+                        <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40">
+                          <AnimatePresence>
+                            {group.items.map((customer, index) => {
+                              const archivedDate = formatArchiveDate(customer.archivedAt);
+                              const archivedDateTitle = formatArchiveDateTitle(customer.archivedAt);
+                              return (
+                                <motion.article
+                                  key={customer._id}
+                                  layout
+                                  variants={cardVariants}
+                                  initial={prefersReducedMotion ? false : 'hidden'}
+                                  animate={prefersReducedMotion ? undefined : 'visible'}
+                                  exit={prefersReducedMotion
+                                    ? { opacity: 0 }
+                                    : { opacity: 0, scale: 0.985, transition: { duration: DURATION.micro, ease: EASE_STANDARD } }}
+                                  custom={index}
+                                  transition={{ layout: { duration: prefersReducedMotion ? 0 : DURATION.base, ease: EASE_OUT } }}
+                                  className="group relative flex items-start gap-3 px-3.5 py-3.5 transition-colors hover:bg-[var(--ll-chip)] focus-within:bg-[var(--ll-chip)] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-[var(--ll-accent)] sm:px-4"
+                                >
+                                  <div
+                                    aria-hidden="true"
+                                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] bg-[var(--ll-chip)] text-sm font-semibold text-[var(--ll-accent)]"
+                                  >
+                                    {customer.name.charAt(0).toUpperCase()}
+                                  </div>
+
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className="truncate text-sm font-semibold leading-5 text-[var(--ll-ink)]">
+                                      <Link
+                                        href={`/customers/${customer._id}?name=${encodeURIComponent(customer.name)}&archived=true`}
+                                        className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                                      >
+                                        {customer.name}
+                                      </Link>
+                                    </h3>
+                                    <p className="mt-0.5 flex items-start gap-1 text-xs leading-5 text-[var(--ll-muted)]">
+                                      <MapPin className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                                      <span className="line-clamp-1">{customer.address || 'Alamat belum diisi'}</span>
+                                    </p>
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-[var(--ll-muted)]">
+                                      <span className="inline-flex min-w-0 items-center gap-1">
+                                        <Wifi className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                        <span className="truncate">{formatPackage(customer.packageId)}</span>
+                                      </span>
+                                      {archivedDate && (
+                                        <span
+                                          className="inline-flex items-center gap-1 font-medium"
+                                          title={archivedDateTitle ? `Diarsipkan ${archivedDateTitle}` : undefined}
+                                        >
+                                          <Archive
+                                            className="h-3 w-3 shrink-0 text-[var(--ll-accent)]"
+                                            aria-hidden="true"
+                                          />
+                                          Diarsipkan {archivedDate}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="relative z-10 -mr-1 -mt-1 h-11 w-11 shrink-0 rounded-full text-[var(--ll-muted)] hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]"
+                                        aria-label={`Aksi untuk ${customer.name}`}
+                                      >
+                                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent
+                                      align="end"
+                                      className="w-52 rounded-2xl border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)]"
+                                    >
+                                      <DropdownMenuItem asChild className="min-h-11 cursor-pointer gap-2.5 px-2">
+                                        <Link
+                                          href={`/customers/${customer._id}?name=${encodeURIComponent(customer.name)}&archived=true`}
+                                        >
+                                          <Eye className="h-4 w-4" aria-hidden="true" />
+                                          Lihat riwayat
+                                        </Link>
+                                      </DropdownMenuItem>
+                                      {canManageData && (
+                                        <>
+                                          <DropdownMenuItem
+                                            className="min-h-11 cursor-pointer gap-2.5 px-2"
+                                            disabled={restoringId !== null}
+                                            onSelect={() => {
+                                              void handleRestore(customer);
+                                            }}
+                                          >
+                                            {restoringId === customer._id ? (
+                                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                            ) : (
+                                              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                                            )}
+                                            {restoringId === customer._id ? 'Memulihkan...' : 'Pulihkan'}
+                                          </DropdownMenuItem>
+                                          <DropdownMenuSeparator className="bg-[var(--ll-line)]" />
+                                          <DropdownMenuItem
+                                            className="min-h-11 cursor-pointer gap-2.5 px-2 text-[var(--ll-error-ink)] focus:text-[var(--ll-error-ink)]"
+                                            onSelect={() => setCustomerToDelete(customer)}
+                                          >
+                                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                            Hapus permanen
+                                          </DropdownMenuItem>
+                                        </>
+                                      )}
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </motion.article>
+                              );
+                            })}
+                          </AnimatePresence>
+                        </div>
+                      </motion.section>
+                    ))}
+                  </AnimatePresence>
+                </motion.div>
               )}
             </AnimatePresence>
           </div>
-          <p className="mt-2 min-h-4 text-[11px] text-muted-foreground" aria-live="polite" aria-atomic="true">
-            {resultSummary}
-          </p>
-        </motion.div>
-      )}
-
-      <AnimatePresence mode="wait" initial={false}>
-        {loading ? (
-          <motion.div
-            key="loading"
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
-            className="mt-5"
-          >
-            <ArchivedListSkeleton />
-          </motion.div>
-        ) : error ? (
-          <motion.div
-            key="error"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
-            className="mt-5 rounded-xl border border-destructive/25 bg-destructive/5 px-5 py-8 text-center"
-          >
-            <AlertCircle className="mx-auto h-7 w-7 text-destructive" aria-hidden="true" />
-            <h2 className="mt-3 text-sm font-semibold">Gagal memuat arsip</h2>
-            <p className="mx-auto mt-1 max-w-[38ch] text-sm leading-6 text-muted-foreground">{error}</p>
-            <Button variant="outline" className="mt-4" onClick={() => setReloadKey((value) => value + 1)}>
-              Coba lagi
-            </Button>
-          </motion.div>
-        ) : customers.length === 0 ? (
-          <motion.div
-            key="empty"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
-            className="mt-5 rounded-xl border border-dashed border-border bg-card/40 px-6 py-12 text-center"
-          >
-            <UserX className="mx-auto h-8 w-8 text-muted-foreground/60" aria-hidden="true" />
-            <h2 className="mt-3 text-sm font-semibold">Arsip masih kosong</h2>
-            <p className="mx-auto mt-1 max-w-[40ch] text-sm leading-6 text-muted-foreground">
-              Pelanggan yang berhenti berlangganan akan muncul di sini, lengkap dengan riwayat tagihannya.
-            </p>
-            <Button variant="outline" asChild className="mt-5">
-              <Link href="/customers/all">Lihat pelanggan aktif</Link>
-            </Button>
-          </motion.div>
-        ) : filteredCustomers.length === 0 ? (
-          <motion.div
-            key="no-results"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
-            className="mt-5 rounded-xl border border-border/70 bg-card/40 px-6 py-12 text-center"
-          >
-            <SearchX className="mx-auto h-8 w-8 text-muted-foreground/60" aria-hidden="true" />
-            <h2 className="mt-3 text-sm font-semibold">Arsip tidak ditemukan</h2>
-            <p className="mx-auto mt-1 max-w-[42ch] text-sm leading-6 text-muted-foreground">
-              Tidak ada pelanggan yang cocok dengan “{search.trim()}”. Coba nama, alamat, atau paket lain.
-            </p>
-            <Button variant="outline" className="mt-5" onClick={() => setSearch('')}>
-              Hapus pencarian
-            </Button>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="list"
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
-            className="mt-4 space-y-5"
-          >
-            <AnimatePresence>
-              {archiveGroups.map((group) => (
-                <motion.section
-                  key={group.key}
-                  layout
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick, ease: EASE_OUT }}
-                  aria-labelledby={`archive-month-${group.key}`}
-                >
-                  <div className="mb-2 flex items-center gap-3 px-1">
-                    <h2
-                      id={`archive-month-${group.key}`}
-                      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
-                    >
-                      {group.label}
-                    </h2>
-                    <span className="text-[11px] tabular-nums text-muted-foreground/70">{group.items.length} pelanggan</span>
-                    <span className="h-px flex-1 bg-border/60" aria-hidden="true" />
-                  </div>
-
-                  <div className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70 bg-card/50">
-                    <AnimatePresence>
-                      {group.items.map((customer, index) => {
-                        const archivedDate = formatArchiveDate(customer.archivedAt);
-                        const archivedDateTitle = formatArchiveDateTitle(customer.archivedAt);
-                        return (
-                          <motion.article
-                            key={customer._id}
-                            layout
-                            variants={cardVariants}
-                            initial={prefersReducedMotion ? false : 'hidden'}
-                            animate={prefersReducedMotion ? undefined : 'visible'}
-                            exit={prefersReducedMotion
-                              ? { opacity: 0 }
-                              : { opacity: 0, scale: 0.985, transition: { duration: DURATION.micro, ease: EASE_STANDARD } }}
-                            custom={index}
-                            transition={{ layout: { duration: prefersReducedMotion ? 0 : DURATION.base, ease: EASE_OUT } }}
-                            className="group relative flex items-start gap-3 px-3.5 py-3.5 transition-colors hover:bg-accent/25 focus-within:bg-accent/20 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-ring sm:px-4"
-                          >
-                            <div
-                              aria-hidden="true"
-                              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-secondary/50 text-sm font-semibold text-primary"
-                            >
-                              {customer.name.charAt(0).toUpperCase()}
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <h3 className="truncate text-sm font-semibold leading-5">
-                                <Link
-                                  href={`/customers/${customer._id}?name=${encodeURIComponent(customer.name)}&archived=true`}
-                                  className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-                                >
-                                  {customer.name}
-                                </Link>
-                              </h3>
-                              <p className="mt-0.5 flex items-start gap-1 text-xs leading-5 text-muted-foreground">
-                                <MapPin className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-                                <span className="line-clamp-1">{customer.address || 'Alamat belum diisi'}</span>
-                              </p>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-muted-foreground">
-                                <span className="inline-flex min-w-0 items-center gap-1">
-                                  <Wifi className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                  <span className="truncate">{formatPackage(customer.packageId)}</span>
-                                </span>
-                                {archivedDate && (
-                                  <span
-                                    className="inline-flex items-center gap-1 font-medium"
-                                    title={archivedDateTitle ? `Diarsipkan ${archivedDateTitle}` : undefined}
-                                  >
-                                    <Archive
-                                      className="h-3 w-3 shrink-0 text-amber-500 dark:text-amber-400"
-                                      aria-hidden="true"
-                                    />
-                                    Diarsipkan {archivedDate}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="relative z-10 -mr-1 -mt-1 h-11 w-11 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
-                                  aria-label={`Aksi untuk ${customer.name}`}
-                                >
-                                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-52">
-                                <DropdownMenuItem asChild className="min-h-11 cursor-pointer gap-2.5 px-2">
-                                  <Link
-                                    href={`/customers/${customer._id}?name=${encodeURIComponent(customer.name)}&archived=true`}
-                                  >
-                                    <Eye className="h-4 w-4" aria-hidden="true" />
-                                    Lihat riwayat
-                                  </Link>
-                                </DropdownMenuItem>
-                                {canManageData && (
-                                  <>
-                                    <DropdownMenuItem
-                                      className="min-h-11 cursor-pointer gap-2.5 px-2"
-                                      disabled={restoringId !== null}
-                                      onSelect={() => {
-                                        void handleRestore(customer);
-                                      }}
-                                    >
-                                      {restoringId === customer._id ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                                      ) : (
-                                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                                      )}
-                                      {restoringId === customer._id ? 'Memulihkan...' : 'Pulihkan'}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                      className="min-h-11 cursor-pointer gap-2.5 px-2 text-destructive focus:text-destructive"
-                                      onSelect={() => setCustomerToDelete(customer)}
-                                    >
-                                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                      Hapus permanen
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </motion.article>
-                        );
-                      })}
-                    </AnimatePresence>
-                  </div>
-                </motion.section>
-              ))}
-            </AnimatePresence>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </section>
+      </main>
 
       {canManageData && (
         <AlertDialog
@@ -604,17 +632,22 @@ export default function ArchivedCustomersPage() {
             if (!open && !deleting) setCustomerToDelete(null);
           }}
         >
-          <AlertDialogContent>
+          <AlertDialogContent className="ledger-sheet rounded-[26px] border-0">
             <AlertDialogHeader>
-              <AlertDialogTitle>Hapus pelanggan permanen?</AlertDialogTitle>
-              <AlertDialogDescription>
+              <AlertDialogTitle className="ledger-mono text-[var(--ll-muted)]">Hapus Pelanggan Permanen?</AlertDialogTitle>
+              <AlertDialogDescription className="text-[var(--ll-ink)]">
                 Data pelanggan {customerToDelete?.name} beserta seluruh riwayat tagihannya akan dihapus permanen dan tidak dapat dipulihkan.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleting}>Batal</AlertDialogCancel>
+            <AlertDialogFooter className="pt-4">
+              <AlertDialogCancel
+                disabled={deleting}
+                className="rounded-full border-[var(--ll-line)] bg-transparent text-[var(--ll-ink)] hover:bg-[var(--ll-field)]"
+              >
+                Batal
+              </AlertDialogCancel>
               <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={(event) => {
                   event.preventDefault();
                   void handleDelete();

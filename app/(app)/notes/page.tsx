@@ -82,8 +82,7 @@ export default function NotesPage() {
       });
       if (!response.ok) throw new Error('Gagal memperbarui checklist');
       setNotes((current) => current
-        .slice()
-        .sort((a, b) => Number(a.completed) - Number(b.completed) || Date.parse(b.createdAt) - Date.parse(a.createdAt)));
+        .toSorted((a, b) => Number(a.completed) - Number(b.completed) || Date.parse(b.createdAt) - Date.parse(a.createdAt)));
     } catch {
       setNotes((current) => current.map((item) => item._id === note._id ? { ...item, completed: note.completed } : item));
       toast.error('Gagal memperbarui checklist');
@@ -204,8 +203,8 @@ export default function NotesPage() {
             <span id="note-text-counter" className="text-[11px] text-[var(--ll-muted)] tabular-nums">
               {text.length}/500 karakter
             </span>
-            <Button type="submit" disabled={!text.trim() || saving} className="min-h-auto h-10 px-3 text-[13px]">
-              {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1.5 h-3.5 w-3.5" />}
+            <Button type="submit" disabled={!text.trim() || saving} aria-busy={saving} className="min-h-auto h-10 px-3 text-[13px]">
+              {saving ? <Loader2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Plus aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />}
               Simpan
             </Button>
           </div>
@@ -221,15 +220,14 @@ export default function NotesPage() {
       <>
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between">
           <h2 id="notes-list-title" className="text-base font-medium text-[var(--ll-ink)]">Daftar catatan</h2>
-          <div className="inline-flex w-fit items-center gap-1 rounded-md border border-[var(--ll-line)] bg-[var(--ll-field)]/60 p-1" role="tablist" aria-label="Filter catatan">
+          <div className="inline-flex w-fit items-center gap-1 rounded-md border border-[var(--ll-line)] bg-[var(--ll-field)]/60 p-1" role="group" aria-label="Filter catatan">
             {filterOptions.map((option) => {
               const isActive = filter === option.key;
               return (
                 <button
                   key={option.key}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-pressed={isActive}
                   onClick={() => setFilter(option.key)}
                   className={`relative rounded-sm px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] ${
                     isActive ? 'text-[var(--ll-cta-ink)] bg-[var(--ll-cta)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)] hover:bg-[var(--ll-field)]'
@@ -246,8 +244,8 @@ export default function NotesPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center gap-2 py-10 text-sm text-[var(--ll-muted)]">
-            <Loader2 className="h-4 w-4 animate-spin" /> Memuat catatan…
+          <div role="status" className="flex items-center gap-2 py-10 text-sm text-[var(--ll-muted)]">
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat catatan…
           </div>
         ) : visibleNotes.length === 0 ? (
           <motion.div
@@ -328,7 +326,7 @@ export default function NotesPage() {
                         aria-label="Hapus catatan"
                         className="text-[var(--ll-muted)] group-hover:text-destructive transition-colors duration-150"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
                       </Button>
                     </motion.div>
                   </div>

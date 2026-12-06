@@ -63,6 +63,7 @@ export default function NavSidebar() {
   const [backdropInteractive, setBackdropInteractive] = useState(true);
   const [sheetHeight, setSheetHeight] = useState(600);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sheetDragY = useMotionValue(0);
   const sheetAnimationRef = useRef<{ stop: () => void } | null>(null);
   const backdropInteractiveRef = useRef(true);
@@ -160,6 +161,40 @@ export default function NavSidebar() {
     window.addEventListener('keydown', closeOnEscape);
     return () => {
       window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const sheet = sheetRef.current;
+    const menuButton = menuButtonRef.current;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const focusables = () => Array.from(
+      sheet?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ) ?? [],
+    ).filter((element) => element.offsetParent !== null);
+
+    focusables()[0]?.focus();
+
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', trapFocus);
+    return () => {
+      document.removeEventListener('keydown', trapFocus);
+      (previouslyFocused && previouslyFocused !== document.body ? previouslyFocused : menuButton)?.focus();
     };
   }, [mobileOpen]);
 
@@ -654,6 +689,7 @@ export default function NavSidebar() {
             );
           })}
           <Button
+            ref={menuButtonRef}
             type="button"
             variant="ghost"
             aria-expanded={mobileOpen}

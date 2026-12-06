@@ -140,8 +140,8 @@ export default function MonthlyRecapPage() {
 
   return (
     <div className="ledger-page min-h-dvh theme-transition">
-      <div className="ledger-grain" />
-      <div className="ledger-rules" />
+      <div className="ledger-grain" aria-hidden="true" />
+      <div className="ledger-rules" aria-hidden="true" />
       <Signal />
 
       <main className="relative z-10 mx-auto flex max-w-[520px] flex-col p-5 pb-24">
@@ -154,21 +154,24 @@ export default function MonthlyRecapPage() {
           </div>
           
           <div className="flex items-center gap-2" ref={dropdownRef}>
-            {loading && <Loader2 className="h-4 w-4 animate-spin opacity-40" />}
+            {loading && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin opacity-40" />}
             <div className="relative">
               <button
                 type="button"
+                aria-expanded={yearDropdownOpen}
+                aria-controls="year-dropdown"
                 onClick={() => setYearDropdownOpen((prev) => !prev)}
                 className="flex h-10 items-center gap-2 rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-sm font-semibold tracking-wide backdrop-blur-md focus:ring-2 focus:ring-[var(--ll-accent)] outline-none transition-colors hover:bg-[var(--ll-field-active)]"
               >
                 <span>{selectedYear ?? 'Pilih Tahun'}</span>
-                <ChevronDown className={`h-4 w-4 opacity-50 transition-transform duration-200 ${yearDropdownOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown aria-hidden="true" className={`h-4 w-4 opacity-50 transition-transform duration-200 ${yearDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
               <AnimatePresence>
                 {yearDropdownOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    id="year-dropdown"
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.96 }}
                     transition={{ duration: 0.16, ease: 'easeOut' }}
@@ -180,6 +183,7 @@ export default function MonthlyRecapPage() {
                         <button
                           key={year}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => {
                             setSelectedYear(year);
                             setYearDropdownOpen(false);
@@ -202,12 +206,15 @@ export default function MonthlyRecapPage() {
           </div>
         </header>
 
-        <nav className="ledger-reveal mt-8 flex gap-2 overflow-x-auto pb-4 scrollbar-hidden" style={{ '--ledger-delay': '.12s' } as any}>
+        <nav aria-label="Pilih bulan" className="ledger-reveal mt-8 flex gap-2 overflow-x-auto pb-4 scrollbar-hidden" style={{ '--ledger-delay': '.12s' } as any}>
           {visibleMonths.map((row, idx) => {
             const isSelected = row.month === selectedMonth;
             return (
               <button
                 key={row.month}
+                type="button"
+                aria-pressed={isSelected}
+                aria-label={`${row.month} ${row.year}: ${row.customerCount} pelanggan`}
                 onClick={() => setSelectedMonth(row.month)}
                 className={`relative min-w-[72px] shrink-0 rounded-2xl border px-3 py-4 text-left transition-all ${
                   isSelected ? 'border-[var(--ll-accent)] bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]' : 'border-[var(--ll-line)] bg-white/5 hover:bg-white/10'
@@ -254,12 +261,19 @@ export default function MonthlyRecapPage() {
               </div>
               
               <div className="mt-6 space-y-2">
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/5 dark:bg-white/5">
+                <div
+                  role="progressbar"
+                  aria-label="Persentase uang terkumpul"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.min(100, Math.round((selectedRecap.totalPaid / (selectedRecap.totalDue || 1)) * 100))}
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-black/5 dark:bg-white/5"
+                >
                   <motion.div
                     className="h-full bg-[var(--ll-accent)] rounded-full"
-                    initial={{ width: 0 }}
+                    initial={prefersReducedMotion ? false : { width: 0 }}
                     animate={{ width: `${Math.min(100, (selectedRecap.totalPaid / (selectedRecap.totalDue || 1)) * 100)}%` }}
-                    transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                    transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                   />
                 </div>
                 <div className="flex justify-between text-xs font-medium opacity-70">
@@ -286,7 +300,7 @@ export default function MonthlyRecapPage() {
                   >
                     <div className="flex items-center gap-4">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-black/5 dark:bg-white/5">
-                        <cat.icon className="h-5 w-5 opacity-60" />
+                        <cat.icon aria-hidden="true" className="h-5 w-5 opacity-60" />
                       </div>
                       <div>
                         <div className="text-sm font-bold">{cat.label}</div>
@@ -296,7 +310,7 @@ export default function MonthlyRecapPage() {
                       <div className="text-base font-bold tabular-nums">
                         {formatRupiah(cat.value(selectedRecap))}
                       </div>
-                      <ArrowUpRight className="ml-auto mt-1 h-4 w-4 opacity-30" />
+                      <ArrowUpRight aria-hidden="true" className="ml-auto mt-1 h-4 w-4 opacity-30" />
                     </div>
                   </Link>
                 ))}
@@ -314,7 +328,7 @@ export default function MonthlyRecapPage() {
                 >
                   <div className="flex items-center gap-4">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--ll-accent)]/10 text-[var(--ll-accent)]">
-                      <Users className="h-5 w-5" />
+                      <Users aria-hidden="true" className="h-5 w-5" />
                     </div>
                     <div className="text-sm font-bold">Sudah Lunas</div>
                   </div>
@@ -324,7 +338,7 @@ export default function MonthlyRecapPage() {
                         {selectedRecap.customerCount - selectedRecap.unpaidCustomers} <span className="text-xs font-normal opacity-50">org</span>
                       </div>
                     </div>
-                    <ArrowUpRight className="h-5 w-5 opacity-30" />
+                    <ArrowUpRight aria-hidden="true" className="h-5 w-5 opacity-30" />
                   </div>
                 </Link>
 
@@ -335,7 +349,7 @@ export default function MonthlyRecapPage() {
                 >
                   <div className="flex items-center gap-4">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
-                      <Users className="h-5 w-5" />
+                      <Users aria-hidden="true" className="h-5 w-5" />
                     </div>
                     <div className="text-sm font-bold">Belum Lunas</div>
                   </div>
@@ -345,7 +359,7 @@ export default function MonthlyRecapPage() {
                         {selectedRecap.unpaidCustomers} <span className="text-xs font-normal opacity-50">org</span>
                       </div>
                     </div>
-                    <ArrowUpRight className="h-5 w-5 opacity-30" />
+                    <ArrowUpRight aria-hidden="true" className="h-5 w-5 opacity-30" />
                   </div>
                 </Link>
               </div>
@@ -354,7 +368,7 @@ export default function MonthlyRecapPage() {
         </AnimatePresence>
 
         {error && (
-          <div className="ledger-error mt-6 rounded-2xl bg-[var(--ll-error-bg)] p-4 text-center text-[var(--ll-error-ink)]">
+          <div role="alert" className="ledger-error mt-6 rounded-2xl bg-[var(--ll-error-bg)] p-4 text-center text-[var(--ll-error-ink)]">
             <p className="text-sm font-medium">{error}</p>
             <button onClick={() => void fetchRecaps()} className="mt-2 text-xs underline underline-offset-4">Coba lagi</button>
           </div>

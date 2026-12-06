@@ -69,9 +69,10 @@ export default function ThemeToggle({
     const root = document.documentElement;
     const target = nextTheme;
     window.localStorage.setItem(THEME_PREFERENCE_KEY, target);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (wipe) {
-      // Ditekan saat wipe masih jalan: langsung terapkan tanpa animasi.
+    if (wipe || reduceMotion) {
+      // Ditekan saat wipe masih jalan / pengguna minta minim animasi: langsung terapkan.
       setWipe(null);
       root.classList.toggle('dark', target === 'dark');
       setTheme(target);

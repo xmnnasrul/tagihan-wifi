@@ -2,7 +2,6 @@
 
 import { type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/responsive-dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   CHAT_AI_PROVIDERS,
@@ -75,28 +73,28 @@ export default function ChatSettingsDialog({
 }: ChatSettingsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="chat-settings-dialog gap-5 md:max-h-[min(85dvh,52rem)] md:overflow-y-auto md:rounded-2xl md:p-6">
+      <DialogContent className="chat-settings-dialog ledger-sheet gap-5 rounded-[26px] border-0 p-6 md:max-h-[min(85dvh,52rem)] md:overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Pengaturan koneksi AI</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Pengaturan Koneksi AI</DialogTitle>
+          <DialogDescription className="text-[var(--ll-ink)]">
             Atur penyedia, API key, dan model untuk chat ini.
           </DialogDescription>
         </DialogHeader>
           <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-2 md:col-span-2">
-              <p className="text-sm font-medium leading-none">Penyedia AI</p>
+              <p className="text-[13px] font-medium leading-none text-[var(--ll-ink)]">Penyedia AI</p>
               <div className="-mx-1 overflow-x-auto px-1 scrollbar-hidden">
-                <div className="flex min-w-max border-b border-border" role="group" aria-label="Pilih penyedia AI">
+                <div className="flex min-w-max border-b border-[var(--ll-line)]" role="group" aria-label="Pilih penyedia AI">
                   {CHAT_AI_PROVIDERS.map((provider) => (
                     <button
                       key={provider.id}
                       type="button"
                       aria-pressed={selectedProvider === provider.id}
                       onClick={() => chooseProvider(provider.id)}
-                      className={`min-h-10 shrink-0 border-b-2 px-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`min-h-10 shrink-0 border-b-2 px-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] ${
                         selectedProvider === provider.id
-                          ? 'border-foreground font-medium text-foreground'
-                          : 'border-transparent text-muted-foreground hover:text-foreground'
+                          ? 'border-[var(--ll-accent)] font-medium text-[var(--ll-accent)]'
+                          : 'border-transparent text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
                       }`}
                     >
                       {provider.label}
@@ -107,10 +105,11 @@ export default function ChatSettingsDialog({
             </div>
             {selectedProvider === 'cloudflare' && (
               <div className="grid gap-2">
-                <Label htmlFor="chat-ai-cloudflare-account-id">Cloudflare Account ID</Label>
-                <Input
+                <Label htmlFor="chat-ai-cloudflare-account-id" className="text-[13px] font-medium text-[var(--ll-ink)]">Cloudflare Account ID</Label>
+                <input
                   id="chat-ai-cloudflare-account-id"
                   type="text"
+                  className="ledger-field"
                   value={cloudflareAccountID}
                   onChange={(event) => {
                     const nextAccountID = event.target.value;
@@ -127,16 +126,17 @@ export default function ChatSettingsDialog({
                   aria-describedby="chat-ai-cloudflare-account-hint"
                   required
                 />
-                <p id="chat-ai-cloudflare-account-hint" className="text-xs text-muted-foreground">
+                <p id="chat-ai-cloudflare-account-hint" className="text-xs leading-5 text-[var(--ll-muted)]">
                   Salin Account ID 32 karakter dari dashboard Cloudflare. Endpoint akan terisi otomatis.
                 </p>
               </div>
             )}
             <div className="grid gap-2">
-              <Label htmlFor="chat-ai-base-url">Base URL</Label>
-              <Input
+              <Label htmlFor="chat-ai-base-url" className="text-[13px] font-medium text-[var(--ll-ink)]">Base URL</Label>
+              <input
                 id="chat-ai-base-url"
                 type="url"
+                className="ledger-field read-only:opacity-70"
                 value={baseURL}
                 onChange={(event) => {
                   if (selectedProvider !== 'custom') return;
@@ -150,18 +150,19 @@ export default function ChatSettingsDialog({
                 required={selectedProvider !== 'cloudflare'}
               />
               {selectedProvider === 'custom' && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs leading-5 text-[var(--ll-muted)]">
                   Custom API harus memakai HTTPS.
                 </p>
               )}
             </div>
             <div className="grid gap-2 md:col-span-2">
-              <Label htmlFor="chat-ai-api-key">
+              <Label htmlFor="chat-ai-api-key" className="text-[13px] font-medium text-[var(--ll-ink)]">
                 {selectedProvider === 'cloudflare' ? 'Cloudflare API Token' : 'API Key'}
               </Label>
-              <Input
+              <input
                 id="chat-ai-api-key"
                 type="password"
+                className="ledger-field"
                 value={apiKeyInput}
                 onBlur={(event) => {
                   const nextTarget = event.relatedTarget;
@@ -186,17 +187,18 @@ export default function ChatSettingsDialog({
                 aria-describedby={selectedProvider === 'cloudflare' ? 'chat-ai-key-hint' : undefined}
               />
               {selectedProvider === 'cloudflare' && (
-                <p id="chat-ai-key-hint" className="text-xs text-muted-foreground">
+                <p id="chat-ai-key-hint" className="text-xs leading-5 text-[var(--ll-muted)]">
                   Gunakan API Token dengan izin Account &gt; Workers AI &gt; Read.
                 </p>
               )}
             </div>
             <div className="grid gap-2 md:col-span-2">
-              <Label htmlFor="chat-ai-model">Model AI</Label>
+              <Label htmlFor="chat-ai-model" className="text-[13px] font-medium text-[var(--ll-ink)]">Model AI</Label>
               {selectedProvider === 'cloudflare' ? (
-                <Input
+                <input
                   id="chat-ai-model"
                   type="text"
+                  className="ledger-field"
                   value={model}
                   onChange={(event) => {
                     setModel(event.target.value);
@@ -224,7 +226,7 @@ export default function ChatSettingsDialog({
                     setSettingsSaved(false);
                   }}
                   required
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-14 w-full rounded-[14px] border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-base text-[var(--ll-ink)] outline-none transition-shadow focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"
                 >
                   <option value="" disabled>
                     {loadingModels
@@ -239,45 +241,47 @@ export default function ChatSettingsDialog({
                 </select>
               )}
               {selectedProvider === 'cloudflare' && (
-                <p id="chat-ai-model-hint" className="text-xs text-muted-foreground">
+                <p id="chat-ai-model-hint" className="text-xs leading-5 text-[var(--ll-muted)]">
                   Gunakan ID dari katalog Cloudflare: @cf/meta/llama-3.1-8b-instruct atau google/gemini-4-argon.
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-3">
                 {loadingModels && (
-                  <span className="inline-flex items-center gap-2 text-sm text-muted-foreground" role="status">
+                  <span className="inline-flex items-center gap-2 text-sm text-[var(--ll-muted)]" role="status">
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     Memuat model…
                   </span>
                 )}
                 {availableModels.length > 0 && (
-                  <span className="text-sm text-muted-foreground" role="status">
+                  <span className="text-sm text-[var(--ll-muted)]" role="status">
                     {availableModels.length} model tersedia
                   </span>
                 )}
               </div>
-              {modelsError && <p className="text-sm text-destructive" role="alert">{modelsError}</p>}
+              {modelsError && <p className="text-sm text-[var(--ll-error-ink)]" role="alert">{modelsError}</p>}
             </div>
             {settingsError && (
-              <p className="text-sm text-destructive md:col-span-2" role="alert">{settingsError}</p>
+              <p className="text-sm text-[var(--ll-error-ink)] md:col-span-2" role="alert">{settingsError}</p>
             )}
             {settingsSaved && (
-              <p className="text-sm text-muted-foreground md:col-span-2" role="status">Pengaturan AI tersimpan.</p>
+              <p className="text-sm text-[var(--ll-muted)] md:col-span-2" role="status">Pengaturan AI tersimpan.</p>
             )}
-            <div className="flex items-center justify-end gap-2 md:col-span-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
               {config && (
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  className="mr-auto px-2 text-xs sm:px-4 sm:text-sm"
+                  className="mr-auto inline-flex min-h-11 items-center rounded-full border border-[var(--ll-line)] px-4 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] sm:text-sm"
                   onClick={clearSettings}
                 >
                   Hapus konfigurasi
-                </Button>
+                </button>
               )}
-              <Button type="submit" className="px-2 text-xs sm:px-4 sm:text-sm">
+              <button
+                type="submit"
+                className="ledger-cta inline-flex min-h-11 items-center rounded-full px-5 text-xs font-medium sm:text-sm"
+              >
                 Simpan pengaturan
-              </Button>
+              </button>
             </div>
           </form>
       </DialogContent>

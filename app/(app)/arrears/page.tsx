@@ -505,7 +505,7 @@ export default function ArrearsPage() {
                           </div>
                         </div>
 
-                        <details open={isExpanded} className="ledger-details border-t border-[var(--ll-line)] bg-[var(--ll-field)]/60">
+                        <details id={detailsId} open={isExpanded} className="ledger-details border-t border-[var(--ll-line)] bg-[var(--ll-field)]/60">
                           <summary className="sr-only">Rincian periode {customer.customerName}</summary>
                           <div className="p-4 sm:p-5">
                             <PeriodList periods={customer.outstandingPeriods} />

@@ -103,14 +103,14 @@ export default function BillingListPage() {
 
   return (
     <div className="ledger-page min-h-dvh theme-transition">
-      <div className="ledger-grain" />
-      <div className="ledger-rules" />
+      <div className="ledger-grain" aria-hidden="true" />
+      <div className="ledger-rules" aria-hidden="true" />
       <Signal />
 
       <main className="relative z-10 mx-auto flex max-w-[520px] flex-col p-5 pb-24">
         <header className="ledger-reveal pt-8" style={{ '--ledger-delay': '0s' } as any}>
           <Link href="/monthly-recap" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity">
-            <ArrowLeft className="h-3 w-3" /> Kembali ke Rekap
+            <ArrowLeft aria-hidden="true" className="h-3 w-3" /> Kembali ke Rekap
           </Link>
           <h1 className="ledger-title mt-4 text-[clamp(2rem,8vw,2.6rem)] font-medium leading-[0.98] tracking-[-0.045em]">
             {title}
@@ -118,9 +118,10 @@ export default function BillingListPage() {
           <p className="mt-2 text-sm opacity-60">Periode {month} {year}</p>
 
           <div className="mt-8 relative">
-            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 opacity-30" />
+            <Search aria-hidden="true" className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 opacity-30" />
             <input
               type="text"
+              aria-label="Cari nama atau alamat"
               placeholder="Cari nama atau alamat..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -131,12 +132,12 @@ export default function BillingListPage() {
 
         <section className="ledger-reveal mt-8" style={{ '--ledger-delay': '.12s' } as any}>
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-12 text-sm opacity-40">
-              <Loader2 className="h-6 w-6 animate-spin" />
+            <div role="status" className="flex flex-col items-center justify-center py-12 text-sm opacity-40">
+              <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin" />
               <p className="mt-4">Memuat daftar...</p>
             </div>
           ) : error ? (
-            <div className="rounded-2xl bg-[var(--ll-error-bg)] p-6 text-center text-[var(--ll-error-ink)]">
+            <div role="alert" className="rounded-2xl bg-[var(--ll-error-bg)] p-6 text-center text-[var(--ll-error-ink)]">
               <p className="text-sm font-medium">{error}</p>
             </div>
           ) : filteredBillings.length === 0 ? (

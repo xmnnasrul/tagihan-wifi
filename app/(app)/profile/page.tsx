@@ -191,8 +191,13 @@ export default function ProfilePage() {
                     required
                   />
                 </div>
-                <button type="submit" disabled={changingUsername || username === currentUser.username} className="ledger-cta h-[52px] w-full rounded-full font-medium text-sm tracking-[-0.01em]">
-                  {changingUsername ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : 'Simpan Username'}
+                <button type="submit" disabled={changingUsername || username === currentUser.username} aria-busy={changingUsername} className="ledger-cta h-[52px] w-full rounded-full font-medium text-sm tracking-[-0.01em]">
+                  {changingUsername ? (
+                    <>
+                      <Loader2 aria-hidden="true" className="mx-auto h-5 w-5 animate-spin" />
+                      <span className="sr-only">Menyimpan username</span>
+                    </>
+                  ) : 'Simpan Username'}
                 </button>
               </form>
             </section>
@@ -200,7 +205,7 @@ export default function ProfilePage() {
 
           <section id="security-settings" className="space-y-4 border-t border-[var(--ll-line)] pt-6" aria-labelledby="security-heading">
             <div className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-[var(--ll-accent)]" />
+              <Shield aria-hidden="true" className="h-4 w-4 text-[var(--ll-accent)]" />
               <h2 id="security-heading" className="ledger-mono text-[var(--ll-muted)]">Keamanan & Sandi</h2>
             </div>
 
@@ -223,8 +228,8 @@ export default function ProfilePage() {
                     className="ledger-field pr-12 text-[16px]"
                     required
                   />
-                  <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
-                    {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} aria-label={showCurrentPassword ? 'Sembunyikan password saat ini' : 'Tampilkan password saat ini'} aria-pressed={showCurrentPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
+                    {showCurrentPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
@@ -241,8 +246,8 @@ export default function ProfilePage() {
                     className="ledger-field pr-12 text-[16px]"
                     required
                   />
-                  <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
-                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} aria-label={showNewPassword ? 'Sembunyikan password baru' : 'Tampilkan password baru'} aria-pressed={showNewPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
+                    {showNewPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
@@ -259,14 +264,19 @@ export default function ProfilePage() {
                     className="ledger-field pr-12 text-[16px]"
                     required
                   />
-                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
-                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'} aria-pressed={showConfirmPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
+                    {showConfirmPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
-              <button type="submit" disabled={changingPassword} className="ledger-cta h-[52px] w-full rounded-full font-medium text-sm tracking-[-0.01em] mt-2">
-                {changingPassword ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : 'Simpan Password Baru'}
+              <button type="submit" disabled={changingPassword} aria-busy={changingPassword} className="ledger-cta h-[52px] w-full rounded-full font-medium text-sm tracking-[-0.01em] mt-2">
+                {changingPassword ? (
+                  <>
+                    <Loader2 aria-hidden="true" className="mx-auto h-5 w-5 animate-spin" />
+                    <span className="sr-only">Menyimpan password</span>
+                  </>
+                ) : 'Simpan Password Baru'}
               </button>
             </form>
           </section>

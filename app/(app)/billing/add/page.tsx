@@ -41,8 +41,11 @@ export default function AddCustomerPage() {
 
   useEffect(() => {
     fetch('/api/packages')
-      .then((response) => response.json())
-      .then(setPackages)
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data)) throw new Error(data?.error || 'Gagal mengambil daftar paket');
+        setPackages(data as Package[]);
+      })
       .catch(() => toast.error('Gagal mengambil daftar paket'))
       .finally(() => setPackagesLoaded(true));
   }, []);
@@ -283,7 +286,7 @@ export default function AddCustomerPage() {
               <div className="space-y-2">
                 {!packagesLoaded ? (
                   Array.from({ length: 3 }).map((_, index) => (
-                    <div key={index} className="h-[58px] animate-pulse rounded-2xl bg-[var(--ll-field)]" aria-hidden="true" />
+                    <div key={index} className="h-[58px] motion-safe:animate-pulse rounded-2xl bg-[var(--ll-field)]" aria-hidden="true" />
                   ))
                 ) : packages.length === 0 ? (
                   <p className="rounded-2xl bg-[var(--ll-field)] px-4 py-4 text-[13px] text-[var(--ll-muted)]">

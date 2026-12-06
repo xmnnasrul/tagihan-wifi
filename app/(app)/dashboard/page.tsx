@@ -169,7 +169,7 @@ export default function DashboardPage() {
         <circle className="ledger-arc ledger-arc-far" cx="0" cy="640" r="500" />
       </svg>
 
-      <div className="relative z-10 mx-auto max-w-[520px] px-5 py-8 pb-32">
+      <div className="relative z-10 mx-auto max-w-[520px] px-4 py-8 pb-32 sm:px-6">
         <motion.header
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -273,9 +273,9 @@ export default function DashboardPage() {
                 <div className="mt-2 h-1.5 w-16 overflow-hidden rounded-full bg-primary/10">
                   <motion.div
                     className="h-full bg-primary"
-                    initial={{ scaleX: 0 }}
+                    initial={prefersReducedMotion ? false : { scaleX: 0 }}
                     animate={{ scaleX: collectedPercent / 100 }}
-                    transition={{ duration: 1, ease: 'easeOut' }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 1, ease: 'easeOut' }}
                     style={{ originX: 0 }}
                   />
                 </div>
@@ -331,20 +331,21 @@ export default function DashboardPage() {
                 <p className="text-xs text-muted-foreground">Cari atau pilih profil</p>
               </div>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Search aria-hidden="true" className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="search"
                   value={customerSearch}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomerSearch(e.target.value)}
                   placeholder="Cari..."
+                  aria-label="Cari pelanggan"
                   className="h-9 w-32 rounded-full border-none bg-muted/50 pl-8 text-xs focus-visible:ring-1 focus-visible:ring-primary sm:w-48"
                 />
               </div>
             </div>
 
             {customersLoading ? (
-              <div className="flex py-12 justify-center">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <div role="status" aria-label="Memuat pelanggan" className="flex py-12 justify-center">
+                <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
             ) : visibleCustomers.length === 0 ? (
               <div className="rounded-[22px] border border-dashed border-border/60 py-12 text-center text-xs text-muted-foreground">

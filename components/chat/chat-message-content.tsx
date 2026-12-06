@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   appendChatTablePageMetadata,
   ChatAISettings,
@@ -168,7 +167,7 @@ export function renderChatMessage(
     if (text) {
       const key = `text-${blockIndex++}`;
       blocks.push(/^(?:Riwayat Tagihan|Detail pembayaran)$/u.test(text)
-        ? <h4 key={key} className="pt-2 text-sm font-semibold text-foreground">{text}</h4>
+        ? <h4 key={key} className="pt-2 text-sm font-semibold text-[var(--ll-ink)]">{text}</h4>
         : (
           <p key={key} className="whitespace-pre-wrap">
             {text.split(/(https:\/\/[^\s<]+)/giu).map((part, index) => {
@@ -181,7 +180,7 @@ export function renderChatMessage(
                     href={link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="break-all text-primary underline underline-offset-2 hover:opacity-80 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="break-all text-[var(--ll-accent)] underline underline-offset-2 hover:opacity-80 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
                   >
                     {link}
                   </a>
@@ -227,20 +226,20 @@ export function renderChatMessage(
     blocks.push(
       <div
         key={`table-${blockIndex++}`}
-        className="max-w-full overflow-x-auto rounded-md border border-border"
+        className="max-w-full overflow-x-auto rounded-[16px] border border-[var(--ll-line)]"
         role="region"
         aria-label="Tabel jawaban yang dapat digulir"
         tabIndex={0}
       >
         <table className={`w-full border-collapse text-left text-sm ${minWidthClass}`}>
-          <thead className="bg-muted/80">
+          <thead className="bg-[var(--ll-chip)]">
             <tr>
               {headers.map((header, columnIndex) => (
                 <th
                   key={`${header}-${columnIndex}`}
                   scope="col"
-                  className={`border-b border-r border-border px-3 py-2.5 font-medium text-muted-foreground first:pl-3 last:border-r-0 last:pr-3 ${
-                    isBillingHistoryTable && columnIndex === 0 ? 'sticky left-0 z-20 bg-muted' : ''
+                  className={`border-b border-r border-[var(--ll-line)] px-3 py-2.5 font-medium text-[var(--ll-muted)] first:pl-3 last:border-r-0 last:pr-3 ${
+                    isBillingHistoryTable && columnIndex === 0 ? 'sticky left-0 z-20 bg-[var(--ll-field)]' : ''
                   } ${
                     /(?:tagihan|jumlah|total|harga|saldo|nominal|bayar|setoran)/iu.test(header)
                       ? 'text-right tabular-nums'
@@ -258,8 +257,8 @@ export function renderChatMessage(
                 {row.map((cell, columnIndex) => (
                   <td
                     key={`${columnIndex}-${cell}`}
-                    className={`border-b border-r border-border px-3 py-2.5 align-middle first:pl-3 last:pr-3 ${
-                      isBillingHistoryTable && columnIndex === 0 ? 'sticky left-0 z-10 bg-background font-medium' : ''
+                    className={`border-b border-r border-[var(--ll-line)] px-3 py-2.5 align-middle first:pl-3 last:pr-3 ${
+                      isBillingHistoryTable && columnIndex === 0 ? 'sticky left-0 z-10 bg-[var(--ll-sheet)] font-medium' : ''
                     } ${
                       isBillingHistoryTable && /catatan/i.test(headers[columnIndex])
                         ? 'max-w-48 whitespace-normal break-words'
@@ -276,13 +275,13 @@ export function renderChatMessage(
                         ? (() => {
                             const status = cell.trim().toLocaleLowerCase();
                             const statusClass = ['lunas', 'transfer', 'tunai'].includes(status)
-                              ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                              ? 'border-[hsl(var(--status-positive)/0.3)] bg-[hsl(var(--status-positive)/0.12)] text-[hsl(var(--status-positive))]'
                               : status === 'nyicil'
-                                ? 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                ? 'border-[hsl(var(--status-warning)/0.3)] bg-[hsl(var(--status-warning)/0.12)] text-[hsl(var(--status-warning))]'
                                 : status === 'belum bayar'
-                                  ? 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300'
-                                  : 'border-border bg-muted text-muted-foreground';
-                            return <span className={`inline-flex whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium ${statusClass}`}>{cell}</span>;
+                                  ? 'border-[hsl(var(--status-negative)/0.3)] bg-[hsl(var(--status-negative)/0.12)] text-[hsl(var(--status-negative))]'
+                                  : 'border-[var(--ll-line)] bg-[var(--ll-chip)] text-[var(--ll-muted)]';
+                            return <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${statusClass}`}>{cell}</span>;
                           })()
                         : pagination && columnIndex === 0 && /^no\.?$/iu.test(headers[0].trim())
                           ? (pagination.page - 1) * pagination.pageSize + rowIndex + 1
@@ -299,29 +298,27 @@ export function renderChatMessage(
       paginationRendered = true;
       blocks.push(
         <nav key={`pagination-${blockIndex++}`} className="flex items-center justify-end gap-2" aria-label="Halaman tabel">
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="icon"
             aria-label="Halaman sebelumnya"
             disabled={pageLoading || pagination.page <= 1}
             onClick={() => onPageChange(pagination.page - 1)}
+            className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--ll-line)] text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-          </Button>
-          <span className="min-w-28 text-center text-xs text-muted-foreground" aria-live="polite">
+          </button>
+          <span className="min-w-28 text-center text-xs text-[var(--ll-muted)]" aria-live="polite">
             {pageLoading ? 'Memuat halaman…' : `Halaman ${pagination.page}`}
           </span>
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="icon"
             aria-label="Halaman berikutnya"
             disabled={pageLoading || !pagination.hasNext}
             onClick={() => onPageChange(pagination.page + 1)}
+            className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--ll-line)] text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50"
           >
             <ArrowRight className="size-4" aria-hidden="true" />
-          </Button>
+          </button>
         </nav>,
       );
     }
@@ -339,7 +336,7 @@ export function renderChatMessage(
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Buka sumber gambar: ${image.title}`}
-            className="group min-w-0 overflow-hidden rounded-md bg-background transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group min-w-0 overflow-hidden rounded-[14px] border border-[var(--ll-line)] bg-[var(--ll-sheet)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
           >
             <span className="relative block aspect-[4/3] overflow-hidden">
               <Image
@@ -351,7 +348,7 @@ export function renderChatMessage(
                 className="object-cover transition-transform duration-300 group-hover:scale-105"
               />
             </span>
-            <span className="block truncate px-2 py-1.5 text-xs text-muted-foreground">{image.title}</span>
+            <span className="block truncate px-2 py-1.5 text-xs text-[var(--ll-muted)]">{image.title}</span>
           </a>
         ))}
       </div>,

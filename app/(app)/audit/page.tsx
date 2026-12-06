@@ -372,7 +372,7 @@ export default function AuditPage() {
                       key={entry._id}
                       type="button"
                       variants={rowVariants}
-                      initial="hidden"
+                      initial={reduced ? false : 'hidden'}
                       animate="visible"
                       whileTap={reduced ? undefined : { scale: 0.995 }}
                       aria-haspopup="dialog"

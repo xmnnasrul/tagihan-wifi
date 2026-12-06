@@ -272,10 +272,10 @@ export default function AllCustomersPage() {
                     </p>
                     {Array.from({ length: 4 }, (_, index) => (
                       <div key={index} className="flex items-center gap-4 rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-4">
-                        <div className="h-11 w-11 shrink-0 rounded-[16px] bg-[var(--ll-muted)]/20 animate-pulse" />
+                        <div className="h-11 w-11 shrink-0 rounded-[16px] bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
                         <div className="flex-1 space-y-2">
-                          <div className="h-4 w-40 max-w-full rounded bg-[var(--ll-muted)]/20 animate-pulse" />
-                          <div className="h-3 w-52 max-w-full rounded bg-[var(--ll-muted)]/15 animate-pulse" />
+                          <div className="h-4 w-40 max-w-full rounded bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
+                          <div className="h-3 w-52 max-w-full rounded bg-[var(--ll-muted)]/15 motion-safe:animate-pulse" />
                         </div>
                       </div>
                     ))}

@@ -317,7 +317,7 @@ export default function ArrearsPage() {
               </div>
             )}
 
-            <div className="sticky top-2 z-20 space-y-3 rounded-xl border border-[var(--ll-hairline)] bg-[var(--ll-surface)]/95 p-3 shadow-sm backdrop-blur-md">
+            <div className="sticky top-2 z-20 space-y-3 rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-sheet)]/95 p-3 shadow-xl backdrop-blur-xl">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="relative sm:col-span-1">
                   <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]" />
@@ -326,32 +326,33 @@ export default function ArrearsPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari nama / alamat..."
-                    className="ledger-field pl-10 h-11 text-sm"
+                    aria-label="Cari pelanggan berdasarkan nama atau alamat"
+                    className="ledger-field ledger-field-with-icon ledger-field-sm w-full font-medium"
                     autoComplete="off"
                     spellCheck={false}
                   />
                 </div>
                 <div className="sm:col-span-1">
                   <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ArrearsStatusFilter)}>
-                    <SelectTrigger aria-label="Status tunggakan" className="h-11 w-full border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)]">
+                    <SelectTrigger aria-label="Status tunggakan" className="h-11 w-full rounded-xl border-0 bg-[var(--ll-field)] px-3.5 text-sm font-medium text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)] focus:ring-2 focus:ring-inset focus:ring-[var(--ll-accent)] focus:ring-offset-0">
                       <SelectValue placeholder="Semua status" />
                     </SelectTrigger>
-                    <SelectContent className="border-[var(--ll-line)] bg-[var(--ll-surface)] text-[var(--ll-ink)]">
-                      <SelectItem value="all" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Semua status</SelectItem>
-                      <SelectItem value="Belum Bayar" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Belum Bayar</SelectItem>
-                      <SelectItem value="Nyicil" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Nyicil</SelectItem>
+                    <SelectContent className="rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-1.5 shadow-xl backdrop-blur-xl text-[var(--ll-ink)]">
+                      <SelectItem value="all" className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Semua status</SelectItem>
+                      <SelectItem value="Belum Bayar" className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Belum Bayar</SelectItem>
+                      <SelectItem value="Nyicil" className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Nyicil</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="sm:col-span-1">
                   <Select value={monthFilter} onValueChange={setMonthFilter}>
-                    <SelectTrigger aria-label="Sampai bulan" className="h-11 w-full border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)]">
+                    <SelectTrigger aria-label="Sampai bulan" className="h-11 w-full rounded-xl border-0 bg-[var(--ll-field)] px-3.5 text-sm font-medium text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)] focus:ring-2 focus:ring-inset focus:ring-[var(--ll-accent)] focus:ring-offset-0">
                       <SelectValue placeholder="Semua bulan" />
                     </SelectTrigger>
-                    <SelectContent className="border-[var(--ll-line)] bg-[var(--ll-surface)] text-[var(--ll-ink)]">
-                      <SelectItem value="all" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Semua bulan</SelectItem>
+                    <SelectContent className="rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-1.5 shadow-xl backdrop-blur-xl text-[var(--ll-ink)] max-h-60 overflow-y-auto">
+                      <SelectItem value="all" className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Semua bulan</SelectItem>
                       {monthOptions.map((month) => (
-                        <SelectItem key={month.value} value={month.value} className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">{month.label}</SelectItem>
+                        <SelectItem key={month.value} value={month.value} className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">{month.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>

@@ -1,16 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FilePlus, Loader2, UserRound, MapPin, Phone, Check } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, FilePlus, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { isValidOptionalPhoneNumber } from '@/lib/form-validation';
+import { cn } from '@/lib/utils';
 
 interface Package {
   _id: string;
@@ -20,42 +17,69 @@ interface Package {
   description: string;
 }
 
+type FieldErrors = Partial<Record<'name' | 'address' | 'phone' | 'packageId', string>>;
+
 export default function AddCustomerPage() {
   const currentUser = useCurrentUser();
   const canManageData = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
   const router = useRouter();
   const [packages, setPackages] = useState<Package[]>([]);
+  const [packagesLoaded, setPackagesLoaded] = useState(false);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [packageId, setPackageId] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const addressRef = useRef<HTMLTextAreaElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const packageRef = useRef<HTMLFieldSetElement>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     fetch('/api/packages')
       .then((response) => response.json())
       .then(setPackages)
-      .catch(() => toast.error('Gagal mengambil daftar paket'));
+      .catch(() => toast.error('Gagal mengambil daftar paket'))
+      .finally(() => setPackagesLoaded(true));
   }, []);
-
 
   const formatRupiah = (amount: number) => new Intl.NumberFormat('id-ID', {
     style: 'currency', currency: 'IDR', minimumFractionDigits: 0,
   }).format(amount);
 
+  const validate = (): FieldErrors => {
+    const next: FieldErrors = {};
+    if (!name.trim()) next.name = 'Nama pelanggan wajib diisi.';
+    else if (name.trim().length < 2) next.name = 'Nama minimal 2 karakter.';
+    if (!address.trim()) next.address = 'Alamat wajib diisi.';
+    else if (address.trim().length < 3) next.address = 'Alamat minimal 3 karakter.';
+    if (!isValidOptionalPhoneNumber(phone)) {
+      next.phone = 'Nomor HP harus berisi 8-15 angka; format +, spasi, titik, kurung, atau tanda hubung diperbolehkan.';
+    }
+    if (!packageId) next.packageId = 'Pilih salah satu paket.';
+    return next;
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || !address.trim() || !packageId) {
-      toast.error('Nama, alamat, dan paket wajib diisi');
-      return;
-    }
-    if (!isValidOptionalPhoneNumber(phone)) {
-      toast.error('Nomor HP harus berisi 8-15 angka; format +, spasi, titik, kurung, atau tanda hubung diperbolehkan.');
+    if (submittingRef.current) return;
+    const next = validate();
+    setErrors(next);
+
+    if (Object.keys(next).length > 0) {
+      if (next.name) nameRef.current?.focus();
+      else if (next.address) addressRef.current?.focus();
+      else if (next.phone) phoneRef.current?.focus();
+      else packageRef.current?.querySelector<HTMLInputElement>('input')?.focus();
       return;
     }
 
     setLoading(true);
+    submittingRef.current = true;
     try {
       const response = await fetch('/api/customers', {
         method: 'POST',
@@ -75,160 +99,285 @@ export default function AddCustomerPage() {
       setAddress('');
       setPhone('');
       setPackageId('');
+      setErrors({});
       setTimeout(() => setSuccess(false), 2400);
     } catch {
       toast.error('Terjadi kesalahan. Coba lagi.');
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
 
   if (!canManageData) {
     return (
-      <Card className="mx-auto max-w-md border-border/60">
-        <CardHeader>
-          <CardTitle>Akses hanya baca</CardTitle>
-          <CardDescription>Halaman ini hanya tersedia untuk akun admin.</CardDescription>
-        </CardHeader>
-      </Card>
+      <div className="ledger-page flex min-h-dvh flex-col items-center justify-center px-5">
+        <div className="ledger-sheet w-full max-w-[520px] rounded-[26px] p-6 text-center">
+          <h1 className="ledger-title text-xl font-medium">Akses hanya baca</h1>
+          <p className="mt-3 text-sm text-[var(--ll-muted)]">Halaman ini hanya tersedia untuk akun admin.</p>
+        </div>
+      </div>
     );
   }
 
+  const phoneDescribedBy = ['customer-phone-hint', errors.phone && 'customer-phone-error'].filter(Boolean).join(' ');
+
   return (
-    <div className="mx-auto w-full max-w-md space-y-6 px-1">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Tambah Pelanggan</h1>
-        <p className="text-sm text-muted-foreground">Daftarkan pelanggan sebelum menambahkan tagihan bulanannya</p>
-      </div>
+    <div className="ledger-page flex min-h-dvh flex-col">
+      <div aria-hidden="true" className="ledger-rules" />
+      <div aria-hidden="true" className="ledger-grain" />
 
-      <Card className="overflow-hidden border-border/60">
-        <CardHeader className="space-y-2 border-b border-border/60 bg-muted/20 pb-5">
-          <CardTitle className="flex items-center gap-3 text-lg font-semibold">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <FilePlus className="h-5 w-5" />
-            </span>
-            Data Pelanggan
-          </CardTitle>
-          <CardDescription className="text-sm">Data pelanggan akan digunakan pada halaman detail pelanggan.</CardDescription>
-        </CardHeader>
-        <CardContent className="p-5 sm:p-6">
-          <form onSubmit={handleSubmit} className="space-y-5" aria-live="polite">
-            <div className="space-y-2">
-              <Label htmlFor="customer-name" className="text-sm font-medium">
-                Nama Pelanggan <span className="text-destructive">*</span>
-              </Label>
-              <div className="relative">
-                <UserRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="customer-name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder=""
-                  className="h-12 pl-10 focus-visible:ring-primary/30"
-                  required
-                  minLength={2}
-                  autoComplete="name"
-                />
-              </div>
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        className="ledger-signal"
+        viewBox="0 0 640 640"
+        fill="none"
+      >
+        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
+        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
+        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
+      </svg>
+
+      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+        <button
+          type="button"
+          onClick={() => router.push('/dashboard')}
+          className="ledger-mono -ml-1 flex items-center gap-2 rounded-lg p-1 text-[var(--ll-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+          Kembali
+        </button>
+      </header>
+
+      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col">
+        <section aria-labelledby="add-customer-title" className="px-5 pb-8 pt-6">
+          <p className="ledger-mono ledger-reveal flex items-center gap-2 text-[var(--ll-muted)]" style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}>
+            <FilePlus aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+            Pelanggan Baru
+          </p>
+          <h1
+            id="add-customer-title"
+            className="ledger-title ledger-reveal mt-3 max-w-[11ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
+            style={{ '--ledger-delay': '0.08s' } as React.CSSProperties}
+          >
+            Catat Pelanggan.
+          </h1>
+          <p
+            className="ledger-reveal mt-4 max-w-[31ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
+            style={{ '--ledger-delay': '0.16s' } as React.CSSProperties}
+          >
+            Daftarkan pelanggan sebelum menambahkan tagihan bulanannya.
+          </p>
+          <p
+            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
+            style={{ '--ledger-delay': '0.24s' } as React.CSSProperties}
+          >
+            <span>Nama</span>
+            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
+            <span>Alamat</span>
+            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
+            <span>Paket</span>
+          </p>
+        </section>
+
+        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 md:mb-10 md:mt-8 md:rounded-[26px] md:pb-7">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <div className="group">
+              <label htmlFor="customer-name" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
+                Nama Pelanggan <span aria-hidden="true" className="text-[var(--ll-error-ink)]">*</span>
+              </label>
+              <input
+                ref={nameRef}
+                id="customer-name"
+                name="name"
+                type="text"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setErrors((prev) => ({ ...prev, name: undefined }));
+                }}
+                autoComplete="name"
+                minLength={2}
+                maxLength={120}
+                required
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? 'customer-name-error' : undefined}
+                className={cn('ledger-field', errors.name && 'shadow-[inset_0_0_0_1.5px_var(--ll-error-ink)]')}
+              />
+              {errors.name && (
+                <p id="customer-name-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-[13px] leading-5 text-[var(--ll-error-ink)]">
+                  <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  {errors.name}
+                </p>
+              )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="customer-address" className="text-sm font-medium">
-                Alamat <span className="text-destructive">*</span>
-              </Label>
-              <div className="relative">
-                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="customer-address"
-                  value={address}
-                  onChange={(event) => setAddress(event.target.value)}
-                  placeholder=""
-                  className="h-12 pl-10 focus-visible:ring-primary/30"
-                  required
-                  minLength={3}
-                  autoComplete="street-address"
-                />
-              </div>
+            <div className="group">
+              <label htmlFor="customer-address" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
+                Alamat <span aria-hidden="true" className="text-[var(--ll-error-ink)]">*</span>
+              </label>
+              <textarea
+                ref={addressRef}
+                id="customer-address"
+                name="address"
+                value={address}
+                onChange={(event) => {
+                  setAddress(event.target.value);
+                  setErrors((prev) => ({ ...prev, address: undefined }));
+                }}
+                autoComplete="street-address"
+                minLength={3}
+                maxLength={300}
+                rows={2}
+                required
+                aria-invalid={errors.address ? true : undefined}
+                aria-describedby={errors.address ? 'customer-address-error' : undefined}
+                className={cn('ledger-field ledger-textarea', errors.address && 'shadow-[inset_0_0_0_1.5px_var(--ll-error-ink)]')}
+              />
+              {errors.address && (
+                <p id="customer-address-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-[13px] leading-5 text-[var(--ll-error-ink)]">
+                  <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  {errors.address}
+                </p>
+              )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="customer-phone" className="text-sm font-medium">HP</Label>
-              <div className="relative">
-                <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="customer-phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  placeholder=""
-                  autoComplete="tel"
-                  inputMode="tel"
-                  maxLength={24}
-                  aria-describedby="customer-phone-hint"
-                  className="h-12 pl-10 focus-visible:ring-primary/30"
-                />
-              </div>
-              <p id="customer-phone-hint" className="text-xs text-muted-foreground">Opsional. Jika diisi, gunakan 8-15 angka.</p>
+            <div className="group">
+              <label htmlFor="customer-phone" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
+                Nomor HP
+              </label>
+              <input
+                ref={phoneRef}
+                id="customer-phone"
+                name="phone"
+                type="tel"
+                value={phone}
+                onChange={(event) => {
+                  setPhone(event.target.value);
+                  setErrors((prev) => ({ ...prev, phone: undefined }));
+                }}
+                autoComplete="tel"
+                inputMode="tel"
+                maxLength={24}
+                aria-invalid={errors.phone ? true : undefined}
+                aria-describedby={phoneDescribedBy || undefined}
+                className={cn('ledger-field', errors.phone && 'shadow-[inset_0_0_0_1.5px_var(--ll-error-ink)]')}
+              />
+              <p id="customer-phone-hint" className="mt-2 text-[13px] leading-5 text-[var(--ll-muted)]">Opsional. Jika diisi, gunakan 8-15 angka.</p>
+              {errors.phone && (
+                <p id="customer-phone-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-[13px] leading-5 text-[var(--ll-error-ink)]">
+                  <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  {errors.phone}
+                </p>
+              )}
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">
-                Paket <span className="text-destructive">*</span>
-              </Label>
-              <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {packages.map((pkg) => {
-                  const active = packageId === pkg._id;
-                  return (
-                    <button
-                      key={pkg._id}
-                      type="button"
-                      onClick={() => setPackageId(pkg._id)}
-                      className={`min-w-[78%] snap-center flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition-all duration-150 sm:min-w-[48%] ${
-                        active
-                          ? 'border-primary bg-primary/5 shadow-sm'
-                          : 'border-border/60 bg-background hover:border-primary/40 hover:bg-accent/30'
-                      }`}
-                    >
-                      <span className="flex w-full items-center justify-between">
-                        <span className="text-sm font-semibold">{pkg.name}</span>
-                        <span className={`text-xs ${active ? 'text-primary' : 'text-muted-foreground'}`}>{pkg.speed}</span>
-                      </span>
-                      <span className="text-lg font-bold tabular-nums">{formatRupiah(pkg.price)}</span>
-                      <span className="text-xs text-muted-foreground line-clamp-2">{pkg.description}</span>
-                    </button>
-                  );
-                })}
+            <fieldset
+              ref={packageRef}
+              aria-describedby={errors.packageId ? 'customer-package-error' : undefined}
+            >
+              <legend className="mb-3 block text-[13px] font-medium text-[var(--ll-ink)]">
+                Paket <span aria-hidden="true" className="text-[var(--ll-error-ink)]">*</span>
+              </legend>
+              <div className="space-y-2">
+                {!packagesLoaded ? (
+                  Array.from({ length: 3 }).map((_, index) => (
+                    <div key={index} className="h-[58px] animate-pulse rounded-2xl bg-[var(--ll-field)]" aria-hidden="true" />
+                  ))
+                ) : packages.length === 0 ? (
+                  <p className="rounded-2xl bg-[var(--ll-field)] px-4 py-4 text-[13px] text-[var(--ll-muted)]">
+                    Belum ada paket. Tambahkan paket lebih dulu di halaman Paket Internet.
+                  </p>
+                ) : (
+                  packages.map((pkg) => {
+                    const active = packageId === pkg._id;
+                    return (
+                      <label
+                        key={pkg._id}
+                        htmlFor={`customer-package-${pkg._id}`}
+                        className={cn(
+                          'flex cursor-pointer items-center justify-between gap-4 rounded-2xl px-4 py-3.5 transition-colors duration-150',
+                          'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ll-accent)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[var(--ll-sheet)]',
+                          active ? 'bg-[var(--ll-field-active)] shadow-[inset_0_0_0_1.5px_var(--ll-accent)]' : 'bg-[var(--ll-field)] hover:bg-[var(--ll-field-active)]',
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <input
+                            id={`customer-package-${pkg._id}`}
+                            type="radio"
+                            name="packageId"
+                            value={pkg._id}
+                            checked={active}
+                            required
+                            onChange={() => {
+                              setPackageId(pkg._id);
+                              setErrors((prev) => ({ ...prev, packageId: undefined }));
+                            }}
+                            className="sr-only"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border',
+                              active ? 'border-[var(--ll-accent)] bg-[var(--ll-accent)]' : 'border-[var(--ll-line)]',
+                            )}
+                          >
+                            {active && <span className="h-1.5 w-1.5 rounded-full bg-[var(--ll-cta-ink)]" />}
+                          </span>
+                          <span className="flex min-w-0 flex-col">
+                            <span className="truncate text-sm font-medium text-[var(--ll-ink)]">{pkg.name}</span>
+                            <span className="ledger-mono mt-0.5 normal-case tracking-[0.08em] text-[var(--ll-muted)]">{pkg.speed}</span>
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[15px] font-medium tabular-nums text-[var(--ll-ink)]">
+                          {formatRupiah(pkg.price)}
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
               </div>
-            </div>
+              {errors.packageId && (
+                <p id="customer-package-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-[13px] leading-5 text-[var(--ll-error-ink)]">
+                  <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  {errors.packageId}
+                </p>
+              )}
+            </fieldset>
 
-            <div className="sticky bottom-0 -mx-5 -mb-5 mt-2 flex flex-row gap-3 border-t border-border/60 bg-background/95 p-5 backdrop-blur sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:bg-transparent sm:p-0">
-              <Button
+            <div className="mt-6 flex flex-row gap-3 border-t border-[var(--ll-line)] pt-5">
+              <button
                 type="button"
-                variant="outline"
                 onClick={() => router.push('/dashboard')}
-                className="h-12 flex-1"
+                className="flex h-14 flex-1 items-center justify-center rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-[15px] font-medium text-[var(--ll-ink)] outline-none transition-colors duration-150 hover:bg-[var(--ll-chip)] focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)]"
               >
                 Batal
-              </Button>
-              <Button type="submit" disabled={loading} className="h-12 flex-1">
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                aria-busy={loading}
+                className="ledger-cta flex h-14 flex-1 cursor-pointer items-center justify-center rounded-full px-5 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] disabled:cursor-default"
+              >
                 {success ? (
                   <>
-                    <Check className="h-4 w-4 mr-2" />
+                    <Check aria-hidden="true" className="mr-2 h-4 w-4" />
                     Tersimpan
                   </>
                 ) : loading ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />
                     Menyimpan...
                   </>
                 ) : (
                   'Simpan'
                 )}
-              </Button>
+              </button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </section>
+      </main>
     </div>
   );
 }

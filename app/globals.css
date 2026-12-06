@@ -180,7 +180,8 @@
 
 @layer utilities {
   .ledger-page,
-  .ledger-chrome {
+  .ledger-chrome,
+  [data-radix-popper-content-wrapper] {
     --ll-ground-top: #d8eae1;
     --ll-ground-bottom: #eef1e4;
     --ll-ink: #102e2e;
@@ -205,7 +206,8 @@
   }
 
   .dark .ledger-page,
-  .dark .ledger-chrome {
+  .dark .ledger-chrome,
+  .dark [data-radix-popper-content-wrapper] {
     --ll-ground-top: #07191a;
     --ll-ground-bottom: #0c2323;
     --ll-ink: #eef4ec;
@@ -366,6 +368,16 @@
     transition:
       background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
       box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .ledger-field.ledger-field-with-icon {
+    padding-left: 2.75rem;
+  }
+
+  .ledger-field.ledger-field-sm {
+    height: 2.75rem;
+    border-radius: 12px;
+    font-size: 0.875rem;
   }
 
   .ledger-field::placeholder {

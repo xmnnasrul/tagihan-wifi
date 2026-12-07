@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { isValidOptionalPhoneNumber } from '@/lib/form-validation';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
 import { cn } from '@/lib/utils';
 
 interface Package {
@@ -23,8 +24,8 @@ export default function AddCustomerPage() {
   const currentUser = useCurrentUser();
   const canManageData = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
   const router = useRouter();
-  const [packages, setPackages] = useState<Package[]>([]);
-  const [packagesLoaded, setPackagesLoaded] = useState(false);
+  const [packages, setPackages] = useState<Package[]>(() => (peekCachedJson('/api/packages') as Package[] | null) ?? []);
+  const [packagesLoaded, setPackagesLoaded] = useState(() => hasCachedFetch('/api/packages'));
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
@@ -40,7 +41,7 @@ export default function AddCustomerPage() {
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    fetch('/api/packages')
+    cachedFetch('/api/packages', API_CACHE_TTL.LONG_MS)
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok || !Array.isArray(data)) throw new Error(data?.error || 'Gagal mengambil daftar paket');
@@ -96,6 +97,7 @@ export default function AddCustomerPage() {
         return;
       }
 
+      invalidateApiCache(['/api/customers', '/api/billings', '/api/stats']);
       toast.success('Pelanggan berhasil ditambahkan');
       setSuccess(true);
       setName('');

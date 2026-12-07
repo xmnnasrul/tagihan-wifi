@@ -21,6 +21,7 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
+import { invalidateApiCache } from '@/lib/api-cache.mjs';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -265,6 +266,7 @@ export default function ArchivedCustomersPage() {
       const res = await fetch(`/api/customers?id=${encodeURIComponent(customer._id)}&restore=true`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal memulihkan pelanggan');
+      invalidateApiCache(['/api/customers', '/api/billings', '/api/stats', '/api/arrears']);
       setCustomers((current) => current.filter((item) => item._id !== customer._id));
       toast.success('Pelanggan dipulihkan', {
         description: `${customer.name} kembali menjadi pelanggan aktif.`,
@@ -283,6 +285,7 @@ export default function ArchivedCustomersPage() {
       const res = await fetch(`/api/customers?id=${customerToDelete._id}&permanent=true`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal menghapus pelanggan');
+      invalidateApiCache(['/api/customers', '/api/billings', '/api/stats', '/api/arrears']);
       setCustomers((current) => current.filter((customer) => customer._id !== customerToDelete._id));
       setCustomerToDelete(null);
       toast.success('Pelanggan dihapus permanen', {

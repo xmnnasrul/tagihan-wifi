@@ -9,6 +9,7 @@ import { CustomerCard } from '@/components/CustomerCard';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/responsive-dialog';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames } from '@/lib/months';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
 
 interface Stats {
   totalCustomers: number;
@@ -35,26 +36,35 @@ interface DashboardCustomer {
   createdBy?: string;
 }
 
+function getCurrentStatsPeriod() {
+  const now = new Date();
+  return { month: months[now.getMonth()], year: String(now.getFullYear()) };
+}
+
+function getStatsUrl(month: string, year: string) {
+  return `/api/stats?${new URLSearchParams({ month, year }).toString()}`;
+}
+
 export default function DashboardPage() {
   const currentUser = useCurrentUser();
   const prefersReducedMotion = useReducedMotion();
-  const [stats, setStats] = useState<Stats | null>(null);
+  const [stats, setStats] = useState<Stats | null>(() => {
+    const period = getCurrentStatsPeriod();
+    return peekCachedJson(getStatsUrl(period.month, period.year)) as Stats | null;
+  });
   const [_error, setError] = useState('');
-  const [statsMonth, setStatsMonth] = useState<string | null>(null);
+  const [statsMonth, setStatsMonth] = useState<string | null>(() => getCurrentStatsPeriod().month);
   const [statsMonthPickerOpen, setStatsMonthPickerOpen] = useState(false);
-  const [statsYear, setStatsYear] = useState<string | null>(null);
-  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsYear, setStatsYear] = useState<string | null>(() => getCurrentStatsPeriod().year);
+  const [statsLoading, setStatsLoading] = useState(() => {
+    const period = getCurrentStatsPeriod();
+    return !hasCachedFetch(getStatsUrl(period.month, period.year));
+  });
   const [statsRefreshVersion, setStatsRefreshVersion] = useState(0);
-  const [customers, setCustomers] = useState<DashboardCustomer[]>([]);
+  const [customers, setCustomers] = useState<DashboardCustomer[]>(() => (peekCachedJson('/api/customers') as DashboardCustomer[] | null) ?? []);
   const [customerSearch, setCustomerSearch] = useState('');
-  const [customersLoading, setCustomersLoading] = useState(true);
+  const [customersLoading, setCustomersLoading] = useState(() => !hasCachedFetch('/api/customers'));
   const [customersRefreshVersion, setCustomersRefreshVersion] = useState(0);
-
-  useEffect(() => {
-    const now = new Date();
-    setStatsMonth(months[now.getMonth()]);
-    setStatsYear(String(now.getFullYear()));
-  }, []);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -66,8 +76,11 @@ export default function DashboardPage() {
         const response = await fetch('/api/billings/generate-month', { method: 'POST' });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Gagal membuat tagihan bulan ini');
-        if (data.created > 0 && isCurrentRequest) {
-          setStatsRefreshVersion((version) => version + 1);
+        if (data.created > 0) {
+          invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
+          if (isCurrentRequest) {
+            setStatsRefreshVersion((version) => version + 1);
+          }
         }
       } catch (err) {
         if (isCurrentRequest) setError(err instanceof Error ? err.message : 'Gagal membuat tagihan bulan ini');
@@ -83,14 +96,16 @@ export default function DashboardPage() {
     const month = statsMonth;
     const year = statsYear;
     if (!month || !year) return;
-    const params = new URLSearchParams({ month, year });
+    const url = getStatsUrl(month, year);
     let isCurrentRequest = true;
     async function fetchStats() {
-      setStatsLoading(true);
-      setStats(null);
+      if (!hasCachedFetch(url)) {
+        setStatsLoading(true);
+        setStats(null);
+      }
       setError('');
       try {
-        const response = await fetch(`/api/stats?${params.toString()}`);
+        const response = await cachedFetch(url, API_CACHE_TTL.SHORT_MS);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Gagal memuat statistik');
         if (isCurrentRequest) setStats(data);
@@ -109,9 +124,9 @@ export default function DashboardPage() {
   useEffect(() => {
     let isCurrentRequest = true;
     async function fetchCustomers() {
-      setCustomersLoading(true);
+      if (!hasCachedFetch('/api/customers')) setCustomersLoading(true);
       try {
-        const response = await fetch('/api/customers');
+        const response = await cachedFetch('/api/customers', API_CACHE_TTL.LONG_MS);
         const data = await response.json();
         if (!response.ok || !Array.isArray(data)) {
           throw new Error(data.error || 'Gagal memuat data pelanggan');
@@ -155,6 +170,7 @@ export default function DashboardPage() {
   const dashboardRefreshing = statsLoading || customersLoading;
 
   const refreshDashboard = () => {
+    invalidateApiCache(['/api/stats', '/api/customers']);
     setStatsRefreshVersion((version) => version + 1);
     setCustomersRefreshVersion((version) => version + 1);
   };

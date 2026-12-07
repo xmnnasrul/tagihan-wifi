@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/responsive-dialog';
 import { getScheduledTheme, THEME_PREFERENCE_KEY } from '@/components/ThemeProvider';
 import { USER_ROLES, UserRole } from '@/lib/roles';
+import { clearApiCache } from '@/lib/api-cache.mjs';
 import { cn } from '@/lib/utils';
 
 const roleLabels: Record<UserRole, string> = { admin: 'Admin', superadmin: 'Superadmin' };
@@ -121,6 +122,7 @@ export default function AdminsPage() {
       if (data.requiresLogin) {
         setTheme(getScheduledTheme());
         window.localStorage.removeItem(THEME_PREFERENCE_KEY);
+        clearApiCache();
         await fetch('/api/auth/logout', { method: 'POST' });
         router.replace('/login');
         router.refresh();

@@ -25,6 +25,7 @@ import {
   type ArrearsSortKey,
   type ArrearsStatusFilter,
 } from '@/lib/arrears-summary';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch, peekCachedJson } from '@/lib/api-cache.mjs';
 
 function formatRupiah(amount: number) {
   return new Intl.NumberFormat('id-ID', {
@@ -87,7 +88,7 @@ function SummarySkeleton() {
 }
 
 export default function ArrearsPage() {
-  const [report, setReport] = useState<ArrearsCustomerInput[]>([]);
+  const [report, setReport] = useState<ArrearsCustomerInput[]>(() => (peekCachedJson('/api/arrears') as ArrearsCustomerInput[] | null) ?? []);
   const [searchQuery, setSearchQuery] = useState('');
   const [monthFilter, setMonthFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<ArrearsStatusFilter>('all');
@@ -95,7 +96,7 @@ export default function ArrearsPage() {
   const [sortDirection, setSortDirection] = useState<ArrearsSortDirection>('desc');
   const [hasSorted, setHasSorted] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !hasCachedFetch('/api/arrears'));
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const prefersReducedMotion = useReducedMotion();
@@ -103,15 +104,18 @@ export default function ArrearsPage() {
   useEffect(() => {
     let isCurrentRequest = true;
     async function fetchReport() {
-      setLoading(true);
+      if (!hasCachedFetch('/api/arrears')) setLoading(true);
       setError('');
+      const peeked = peekCachedJson('/api/arrears');
       try {
-        const response = await fetch('/api/arrears', { cache: 'no-store' });
+        const response = await cachedFetch('/api/arrears', API_CACHE_TTL.SHORT_MS);
         const data = await response.json();
         if (!response.ok || !Array.isArray(data)) {
           throw new Error(data.error || 'Gagal memuat laporan tunggakan');
         }
-        if (isCurrentRequest) setReport(data);
+        if (isCurrentRequest && (!peeked || JSON.stringify(data) !== JSON.stringify(peeked))) {
+          setReport(data);
+        }
       } catch (fetchError) {
         if (isCurrentRequest) setError(fetchError instanceof Error ? fetchError.message : 'Gagal memuat laporan tunggakan');
       } finally {

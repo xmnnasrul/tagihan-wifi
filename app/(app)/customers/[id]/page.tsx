@@ -38,6 +38,7 @@ import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { getBillingOutstandingAmount, getBillingPaidAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { isPositiveAmount, isValidOptionalPhoneNumber } from '@/lib/form-validation';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
+import { API_CACHE_TTL, cachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
 
 interface Billing {
   _id: string;
@@ -85,7 +86,7 @@ export default function CustomerDetailPage() {
   const customerName = searchParams.get('name') || '';
   const isArchiveView = searchParams.get('archived') === 'true';
   const [customer, setCustomer] = useState<{ name: string; address: string; phone?: string; status?: 'active' | 'inactive'; packageId?: Package | string | null } | null>(null);
-  const [packages, setPackages] = useState<Package[]>([]);
+  const [packages, setPackages] = useState<Package[]>(() => (peekCachedJson('/api/packages') as Package[] | null) ?? []);
   const [billings, setBillings] = useState<Billing[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingCustomer, setSavingCustomer] = useState(false);
@@ -127,7 +128,7 @@ export default function CustomerDetailPage() {
 
   const fetchPackages = useCallback(async () => {
     try {
-      const res = await fetch('/api/packages');
+      const res = await cachedFetch('/api/packages', API_CACHE_TTL.LONG_MS);
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'Gagal mengambil daftar paket');
       setPackages(Array.isArray(data) ? data : []);
@@ -175,6 +176,7 @@ export default function CustomerDetailPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal memperbarui pelanggan');
+      invalidateApiCache(['/api/customers', '/api/billings', '/api/stats', '/api/arrears']);
       setCustomer(data);
       setEditingCustomer(false);
       toast.success('Data pelanggan berhasil diperbarui');
@@ -225,6 +227,7 @@ export default function CustomerDetailPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal menambah tagihan');
+      invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
       toast.success('Tagihan berhasil ditambahkan');
       setBillingAmount('');
       setBillingNote('');
@@ -251,6 +254,7 @@ export default function CustomerDetailPage() {
       const res = await fetch(`/api/billings?id=${deleteId}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal menghapus tagihan');
+      invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
       toast.success(data.message || 'Tagihan berhasil dihapus');
       await fetchBillings();
       setDeleteId(null);
@@ -267,6 +271,7 @@ export default function CustomerDetailPage() {
       if (!res.ok) {
         throw new Error(data.error || 'Gagal mengarsipkan pelanggan');
       }
+      invalidateApiCache(['/api/customers', '/api/billings', '/api/stats', '/api/arrears']);
       router.push('/dashboard');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal mengarsipkan pelanggan');
@@ -301,6 +306,7 @@ export default function CustomerDetailPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal mengedit tagihan');
+      invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
       setEditBilling(null);
       await fetchBillings();
     } catch (error) {

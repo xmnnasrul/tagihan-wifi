@@ -14,6 +14,7 @@ import {
   Users,
   Wifi,
 } from 'lucide-react';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch, peekCachedJson } from '@/lib/api-cache.mjs';
 
 interface Customer {
   _id: string;
@@ -32,6 +33,14 @@ interface BillingSummaryResponse extends BillingSummary {
   customerId: string;
 }
 
+function toBillingMap(data: BillingSummaryResponse[]) {
+  const billingMap: Record<string, BillingSummary[]> = {};
+  data.forEach((billing) => {
+    (billingMap[billing.customerId] ||= []).push({ status: billing.status });
+  });
+  return billingMap;
+}
+
 const STATUS_BADGES = {
   lunas: 'border-[hsl(var(--status-positive)/0.3)] bg-[hsl(var(--status-positive)/0.12)] text-[hsl(var(--status-positive))]',
   nyicil: 'border-[hsl(var(--status-warning)/0.3)] bg-[hsl(var(--status-warning)/0.12)] text-[hsl(var(--status-warning))]',
@@ -40,19 +49,19 @@ const STATUS_BADGES = {
 };
 
 export default function CustomersPage() {
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [billings, setBillings] = useState<Record<string, BillingSummary[]>>({});
+  const [customers, setCustomers] = useState<Customer[]>(() => (peekCachedJson('/api/customers') as Customer[] | null) ?? []);
+  const [billings, setBillings] = useState<Record<string, BillingSummary[]>>(() => toBillingMap((peekCachedJson('/api/billings?summary=true') as BillingSummaryResponse[] | null) ?? []));
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !hasCachedFetch('/api/customers') || !hasCachedFetch('/api/billings?summary=true'));
   const [error, setError] = useState('');
 
   useEffect(() => {
     async function fetchCustomers() {
       try {
         const [customersResponse, billingsResponse] = await Promise.all([
-          fetch('/api/customers'),
-          fetch('/api/billings?summary=true'),
+          cachedFetch('/api/customers', API_CACHE_TTL.LONG_MS),
+          cachedFetch('/api/billings?summary=true', API_CACHE_TTL.SHORT_MS),
         ]);
         const [customerData, billingData] = await Promise.all([
           customersResponse.json(),
@@ -66,11 +75,7 @@ export default function CustomersPage() {
         }
 
         setCustomers(customerData);
-        const billingMap: Record<string, BillingSummary[]> = {};
-        (billingData as BillingSummaryResponse[]).forEach((billing) => {
-          (billingMap[billing.customerId] ||= []).push({ status: billing.status });
-        });
-        setBillings(billingMap);
+        setBillings(toBillingMap(billingData as BillingSummaryResponse[]));
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Gagal memuat data pelanggan');
       } finally {

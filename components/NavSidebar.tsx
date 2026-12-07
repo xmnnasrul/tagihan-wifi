@@ -11,6 +11,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
+import { clearApiCache } from '@/lib/api-cache.mjs';
 import { getScheduledTheme, THEME_PREFERENCE_KEY } from '@/components/ThemeProvider';
 
 const navGroups = [
@@ -246,13 +247,13 @@ export default function NavSidebar() {
   const handleLogout = async () => {
     setTheme(getScheduledTheme());
     window.localStorage.removeItem(THEME_PREFERENCE_KEY);
+    clearApiCache();
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
   };
 
   const isCompact = isScrolling && !isLogoHovered && !isLogoFocused && !isLogoPressed;
   const compactMobileNav = isMobileScrolling && !mobileOpen && !isMobileNavFocused;
-  const hasCompactActive = mobileNav.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
   const compactActiveItem = activeItem ?? { href: '/dashboard', label: 'Tagihan WiFi', icon: LayoutDashboard };
   const CompactActiveIcon = compactActiveItem.icon;
 
@@ -593,17 +594,24 @@ export default function NavSidebar() {
       >
         <div
           className={cn(
-            'relative flex items-stretch gap-0.5 overflow-hidden border border-[var(--ll-line)] p-1 transition-[width,background-color,box-shadow,border-color] duration-200 ease-out will-change-transform',
+            'relative flex items-stretch justify-center gap-0.5 overflow-hidden border border-[var(--ll-line)] p-1 [interpolate-size:allow-keywords] transition-[width,height,border-radius,background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.33,1,0.68,1)] will-change-transform',
             compactMobileNav
-              ? 'ledger-glass mx-auto h-[3.25rem] w-[13.5rem] rounded-[18px] shadow-[0_14px_35px_-18px_var(--ll-sheet-shadow)]'
+              ? 'ledger-glass mx-auto h-[3.25rem] w-[17rem] max-w-full rounded-[18px] shadow-[0_14px_35px_-18px_var(--ll-sheet-shadow)]'
               : 'h-[4.25rem] w-full rounded-[20px] bg-[var(--ll-sheet)] shadow-[0_18px_45px_-20px_var(--ll-sheet-shadow)]'
           )}
         >
-          {compactMobileNav && !hasCompactActive && (
-            <div className="min-w-0 shrink-0 overflow-hidden transition-[width,opacity] duration-200 ease-out">
+          <div
+            className={cn(
+              'grid shrink-0 overflow-hidden transition-[grid-template-columns,opacity] duration-300 ease-[cubic-bezier(0.33,1,0.68,1)]',
+              compactMobileNav ? 'grid-cols-[1fr] opacity-100' : '-mr-0.5 grid-cols-[0fr] opacity-0'
+            )}
+            aria-hidden={!compactMobileNav || undefined}
+          >
+            <div className="min-w-0 overflow-hidden">
               <Link
                 href={compactActiveItem.href}
-                aria-current="page"
+                aria-current={activeItem ? 'page' : undefined}
+                tabIndex={compactMobileNav ? undefined : -1}
                 onClick={() => setMobileOpen(false)}
                 className="flex h-full items-center gap-2 rounded-[12px] px-2 text-[11px] font-semibold text-[var(--ll-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
               >
@@ -613,7 +621,7 @@ export default function NavSidebar() {
                 <span className="max-w-[6.5rem] truncate">{compactActiveItem.label}</span>
               </Link>
             </div>
-          )}
+          </div>
           {mobileNav.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -622,7 +630,7 @@ export default function NavSidebar() {
               <div
                 key={item.href}
                 className={cn(
-                  'min-w-0 overflow-hidden transition-[width,opacity] duration-200 ease-out',
+                  'min-w-0 overflow-hidden transition-[width,opacity] duration-300 ease-[cubic-bezier(0.33,1,0.68,1)]',
                   hidden ? 'w-0 opacity-0 pointer-events-none' : 'opacity-100',
                   compactMobileNav ? 'shrink-0' : 'flex-1'
                 )}
@@ -634,55 +642,33 @@ export default function NavSidebar() {
                   tabIndex={hidden ? -1 : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    'relative flex h-full w-full min-w-0 items-center justify-center rounded-[14px] text-[10px] font-medium transition-[color,transform,background-color] duration-150 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
-                    compactMobileNav
-                      ? 'gap-2 px-2 text-[11px] font-semibold'
-                      : 'flex-col gap-0.5 px-1 pb-1',
+                    'relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 pb-1 text-[10px] font-medium transition-[color,transform,background-color] duration-150 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
                     isActive ? 'text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
                   )}
                 >
-                  {compactMobileNav ? (
-                    <>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--ll-chip)] text-[var(--ll-accent)]">
-                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                      </span>
-                      <span className="max-w-[6.5rem] truncate">{item.label}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="relative flex h-7 w-11 items-center justify-center">
-                        {isActive && (
-                          <motion.span
-                            layoutId="mobile-nav-active-pill"
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 rounded-[10px] bg-[var(--ll-chip)]"
-                            transition={prefersReducedMotion
-                              ? { duration: 0 }
-                              : { type: 'spring', stiffness: 560, damping: 38, mass: 0.5 }}
-                          />
-                        )}
-                        <motion.span
-                          animate={isActive ? { y: -1, scale: 1.06 } : { y: 0, scale: 1 }}
-                          transition={prefersReducedMotion
-                            ? { duration: 0 }
-                            : { type: 'spring', stiffness: 520, damping: 26, mass: 0.5 }}
-                          className={cn('relative flex items-center justify-center', isActive && 'text-[var(--ll-accent)]')}
-                        >
-                          <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                        </motion.span>
-                      </span>
-                      <span className={cn('truncate leading-none', isActive && 'font-semibold')}>{item.label}</span>
-                      {isActive && (
-                        <motion.span
-                          layoutId="mobile-nav-active-bar"
-                          aria-hidden="true"
-                          className="pointer-events-none absolute bottom-1 h-[2px] w-4 rounded-full bg-[var(--ll-accent)]"
-                          transition={prefersReducedMotion
-                            ? { duration: 0 }
-                            : { type: 'spring', stiffness: 560, damping: 38, mass: 0.5 }}
-                        />
-                      )}
-                    </>
+                  <span className="relative flex h-7 w-11 items-center justify-center">
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-[10px] bg-[var(--ll-chip)]"
+                      />
+                    )}
+                    <motion.span
+                      animate={isActive ? { y: -1, scale: 1.06 } : { y: 0, scale: 1 }}
+                      transition={prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 520, damping: 26, mass: 0.5 }}
+                      className={cn('relative flex items-center justify-center', isActive && 'text-[var(--ll-accent)]')}
+                    >
+                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </motion.span>
+                  </span>
+                  <span className={cn('truncate leading-none', isActive && 'font-semibold')}>{item.label}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-1 h-[2px] w-4 rounded-full bg-[var(--ll-accent)]"
+                    />
                   )}
                 </Link>
               </div>
@@ -696,8 +682,8 @@ export default function NavSidebar() {
             aria-controls="mobile-navigation"
             onClick={toggleMobileMenu}
             className={cn(
-              'relative flex h-full items-center justify-center rounded-[14px] text-[10px] font-medium transition-[color,transform,background-color] duration-150 hover:bg-transparent motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
-              compactMobileNav ? 'shrink-0 flex-row gap-1.5 px-2.5 text-[11px]' : 'flex-1 flex-col gap-0.5 px-1 pb-1',
+              'relative flex h-full w-[4.75rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[10px] font-medium transition-[color,transform,background-color] duration-150 hover:bg-transparent motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+              compactMobileNav ? 'pb-0' : 'pb-1',
               mobileOpen ? 'bg-[var(--ll-chip)] text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
             )}
           >
@@ -705,8 +691,7 @@ export default function NavSidebar() {
               animate={{ rotate: mobileOpen ? 90 : 0 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] }}
               className={cn(
-                'flex items-center justify-center',
-                compactMobileNav ? 'h-7 w-7' : 'h-7 w-11',
+                'flex h-7 w-11 items-center justify-center',
                 mobileOpen && 'text-[var(--ll-accent)]'
               )}
             >

@@ -26,6 +26,7 @@ import {
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { isPositiveAmount } from '@/lib/form-validation';
 import { PACKAGE_COLOR_OPTIONS, getPackageColorClasses } from '@/lib/package-colors.mjs';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
 import { cn } from '@/lib/utils';
 
 interface Package {
@@ -40,8 +41,8 @@ interface Package {
 export default function PackagesPage() {
   const currentUser = useCurrentUser();
   const canManageData = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
-  const [packages, setPackages] = useState<Package[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [packages, setPackages] = useState<Package[]>(() => (peekCachedJson('/api/packages') as Package[] | null) ?? []);
+  const [loading, setLoading] = useState(() => !hasCachedFetch('/api/packages'));
   const [error, setError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -60,7 +61,7 @@ export default function PackagesPage() {
 
   const fetchPackages = async () => {
     try {
-      const res = await fetch('/api/packages');
+      const res = await cachedFetch('/api/packages', API_CACHE_TTL.LONG_MS);
       if (!res.ok) throw new Error('Gagal memuat data paket');
       const data = await res.json();
       setPackages(Array.isArray(data) ? data : []);
@@ -131,6 +132,7 @@ export default function PackagesPage() {
         return;
       }
 
+      invalidateApiCache(['/api/packages', '/api/customers']);
       setDialogOpen(false);
       await fetchPackages();
     } catch {
@@ -150,6 +152,7 @@ export default function PackagesPage() {
         setError(data.error || 'Gagal menghapus paket');
         return;
       }
+      invalidateApiCache(['/api/packages', '/api/customers']);
       await fetchPackages();
     } catch {
       setError('Terjadi kesalahan saat menghapus');

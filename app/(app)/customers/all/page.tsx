@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertCircle, ArrowLeft, Loader2, Search, Users } from 'lucide-react';
 import { CustomerCard } from '@/components/CustomerCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch, peekCachedJson } from '@/lib/api-cache.mjs';
 
 interface Customer {
   _id: string;
@@ -27,6 +28,19 @@ interface BillingSummary {
 
 type StatusFilter = 'all' | 'belum-bayar' | 'lunas-cash' | 'lunas-tf' | 'nyicil';
 
+function toBillingMap(data: BillingSummary[]) {
+  const billingMap: Record<string, Omit<BillingSummary, 'customerId'>[]> = {};
+  data.forEach((billing) => {
+    (billingMap[billing.customerId] ||= []).push({
+      status: billing.status,
+      month: billing.month,
+      year: billing.year,
+      createdAt: billing.createdAt,
+    });
+  });
+  return billingMap;
+}
+
 const STATUS_BADGES = {
   lunas: 'border-[hsl(var(--status-positive)/0.3)] bg-[hsl(var(--status-positive)/0.12)] text-[hsl(var(--status-positive))]',
   nyicil: 'border-[hsl(var(--status-warning)/0.3)] bg-[hsl(var(--status-warning)/0.12)] text-[hsl(var(--status-warning))]',
@@ -36,12 +50,12 @@ const STATUS_BADGES = {
 
 export default function AllCustomersPage() {
   const [isMounted, setIsMounted] = useState(false);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [billings, setBillings] = useState<Record<string, Omit<BillingSummary, 'customerId'>[]>>({});
+  const [customers, setCustomers] = useState<Customer[]>(() => (peekCachedJson('/api/customers') as Customer[] | null) ?? []);
+  const [billings, setBillings] = useState<Record<string, Omit<BillingSummary, 'customerId'>[]>>(() => toBillingMap((peekCachedJson('/api/billings?summary=true') as BillingSummary[] | null) ?? []));
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [loading, setLoading] = useState(false);
-  const [dataLoaded, setDataLoaded] = useState(false);
+  const [dataLoaded, setDataLoaded] = useState(() => hasCachedFetch('/api/customers') && hasCachedFetch('/api/billings?summary=true'));
   const [error, setError] = useState('');
   const hasSearchCriteria = Boolean(search.trim()) || statusFilter !== 'all';
 
@@ -54,12 +68,12 @@ export default function AllCustomersPage() {
 
     let isCurrentRequest = true;
     async function fetchCustomers() {
-      setLoading(true);
+      if (!hasCachedFetch('/api/customers') || !hasCachedFetch('/api/billings?summary=true')) setLoading(true);
       setError('');
       try {
         const [customersResponse, billingsResponse] = await Promise.all([
-          fetch('/api/customers'),
-          fetch('/api/billings?summary=true'),
+          cachedFetch('/api/customers', API_CACHE_TTL.LONG_MS),
+          cachedFetch('/api/billings?summary=true', API_CACHE_TTL.SHORT_MS),
         ]);
         const [customerData, billingData] = await Promise.all([
           customersResponse.json(),
@@ -74,16 +88,7 @@ export default function AllCustomersPage() {
         if (isCurrentRequest) {
           setCustomers(customerData);
           setDataLoaded(true);
-          const billingMap: Record<string, Omit<BillingSummary, 'customerId'>[]> = {};
-          (billingData as BillingSummary[]).forEach((billing) => {
-            (billingMap[billing.customerId] ||= []).push({
-              status: billing.status,
-              month: billing.month,
-              year: billing.year,
-              createdAt: billing.createdAt,
-            });
-          });
-          setBillings(billingMap);
+          setBillings(toBillingMap(billingData as BillingSummary[]));
         }
       } catch (fetchError) {
         if (isCurrentRequest) {

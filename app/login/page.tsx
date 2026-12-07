@@ -6,6 +6,7 @@ import { AlertCircle, Eye, EyeOff, Loader2, Wifi } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import ThemeToggle from '@/components/ThemeToggle';
 import { loginSchema } from '@/lib/login-validation';
+import { clearApiCache } from '@/lib/api-cache.mjs';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,6 +45,7 @@ export default function LoginPage() {
         return;
       }
 
+      clearApiCache();
       router.replace('/dashboard');
     } catch {
       setError('Terjadi kesalahan. Coba lagi.');

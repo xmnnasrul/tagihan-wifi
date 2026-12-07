@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { getBillingOutstandingAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
+import { invalidateApiCache } from '@/lib/api-cache.mjs';
 
 interface Package {
   name: string;
@@ -340,6 +341,7 @@ export default function CollectorPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal mencatat pembayaran');
+      invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
 
       const allocationUpdates = Array.isArray(data.allocationUpdates)
         ? data.allocationUpdates as Billing[]

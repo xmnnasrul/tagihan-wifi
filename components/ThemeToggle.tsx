@@ -15,6 +15,9 @@ interface ThemeWipe {
   radius: number;
   color: string;
   theme: 'light' | 'dark';
+  // Fase kedua: tema sudah diganti di balik overlay, sekarang overlay memudar
+  // supaya beda warna dengan background halaman tidak "pop".
+  revealing?: boolean;
 }
 
 function getEventCoordinates(event: MouseEvent<HTMLButtonElement>) {
@@ -69,10 +72,8 @@ export default function ThemeToggle({
     const root = document.documentElement;
     const target = nextTheme;
     window.localStorage.setItem(THEME_PREFERENCE_KEY, target);
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (wipe || reduceMotion) {
-      // Ditekan saat wipe masih jalan / pengguna minta minim animasi: langsung terapkan.
+    if (wipe) {
+      // Ditekan saat wipe masih jalan: langsung terapkan.
       setWipe(null);
       root.classList.toggle('dark', target === 'dark');
       setTheme(target);
@@ -84,12 +85,14 @@ export default function ThemeToggle({
     root.classList.toggle('dark', activeTheme === 'dark');
 
     const { x, y } = getEventCoordinates(event);
-    // Pakai viewport layout (bukan visual viewport) supaya radius tetap menutup
-    // saat URL bar mobile muncul/hilang selama animasi.
+    // Overlay-nya `fixed` (setara viewport), jadi radius cukup untuk menutup
+    // layar. Memakai scrollWidth/scrollHeight bikin animasi terasa selesai
+    // seketika di halaman yang panjang, karena sisa waktunya kebuang untuk
+    // area di luar layar.
     const doc = document.documentElement;
-    const vw = Math.max(window.innerWidth, doc.clientWidth, doc.scrollWidth);
-    const vh = Math.max(window.innerHeight, doc.clientHeight, doc.scrollHeight);
-    
+    const vw = Math.max(window.innerWidth, doc.clientWidth);
+    const vh = Math.max(window.innerHeight, doc.clientHeight);
+
     // Fallback kalau titik klik 0,0 atau di luar layar (misal di-trigger lewat keyboard / screen reader)
     const finalX = x || vw / 2;
     const finalY = y || vh / 2;
@@ -98,7 +101,8 @@ export default function ThemeToggle({
       id: Date.now(),
       x: finalX,
       y: finalY,
-      radius: Math.hypot(Math.max(finalX, vw - finalX), Math.max(finalY, vh - finalY)) * 1.05,
+      // 1.1 memberi ruang kalau URL bar mobile muncul/hilang saat animasi jalan.
+      radius: Math.hypot(Math.max(finalX, vw - finalX), Math.max(finalY, vh - finalY)) * 1.1,
       color,
       theme: target,
     });
@@ -176,15 +180,27 @@ export default function ThemeToggle({
               width: 24,
               height: 24,
             }}
-            initial={{ scale: 0 }}
-            animate={{ scale: (wipe.radius * 2) / 24 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ scale: 0, opacity: 1 }}
+            animate={{
+              scale: (wipe.radius * 2) / 24,
+              opacity: wipe.revealing ? 0 : 1,
+            }}
+            transition={{
+              // easeOutCubic: mulai lebih lembut dari expo-out, jadi gerakannya
+              // terasa merata, bukan meledak lalu merayap di akhir.
+              scale: { duration: 1.6, ease: [0.33, 1, 0.68, 1] },
+              opacity: { duration: wipe.revealing ? 0.35 : 0, ease: 'easeOut' },
+            }}
             onAnimationComplete={() => {
-              // Lingkaran sudah menutup seluruh layar: ganti tema di balik overlay
-              // dan hilangkan overlay pada frame yang sama supaya tidak ada flash.
-              document.documentElement.classList.toggle('dark', wipe.theme === 'dark');
-              setTheme(wipe.theme);
-              setWipe(null);
+              if (!wipe.revealing) {
+                // Lingkaran sudah menutup seluruh layar: ganti tema di balik overlay,
+                // lalu pudarkan overlay supaya warna background halaman tidak "pop".
+                document.documentElement.classList.toggle('dark', wipe.theme === 'dark');
+                setTheme(wipe.theme);
+                setWipe({ ...wipe, revealing: true });
+              } else {
+                setWipe(null);
+              }
             }}
           />
         </div>,

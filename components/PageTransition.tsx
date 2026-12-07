@@ -11,9 +11,9 @@ export default function PageTransition({ children }: { children: React.ReactNode
     <AnimatePresence mode="sync" initial={false}>
       <motion.div
         key={pathname}
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 7 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+        initial={prefersReducedMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.12, ease: 'easeOut' }}
       >
         {children}

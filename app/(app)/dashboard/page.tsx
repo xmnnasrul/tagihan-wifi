@@ -194,7 +194,7 @@ export default function DashboardPage() {
         >
           <div className="flex items-start justify-between">
             <div className="ledger-reveal" style={{ '--ledger-delay': '0.05s' } as any}>
-              <p className="ledger-mono text-[#0c6d66] dark:text-[#62d8c9]">Ringkasan</p>
+              <p className="ledger-mono text-[var(--ll-accent)]">Ringkasan</p>
               <h1 className="ledger-title mt-2 text-[clamp(2.2rem,10vw,2.8rem)] font-medium leading-[0.98] tracking-[-0.045em]">
                 Buku<br />Tagihan
               </h1>
@@ -275,7 +275,7 @@ export default function DashboardPage() {
         >
           <Link
             href={recapHref}
-            className="group block overflow-hidden rounded-[26px] border border-[#102e2e]/10 bg-[#f8f8f0] p-6 shadow-sm transition-all hover:shadow-md dark:border-[#eef4ec]/10 dark:bg-[#102728] sm:p-8"
+            className="group block overflow-hidden rounded-[26px] border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-6 shadow-sm transition-all hover:shadow-md sm:p-8"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -298,7 +298,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[#102e2e]/5 pt-6 dark:border-[#eef4ec]/5">
+            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[var(--ll-line)] pt-6">
               <div>
                 <p className="ledger-mono text-[10px] text-muted-foreground">Target</p>
                 <p className="mt-1 font-medium tabular-nums">

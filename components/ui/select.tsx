@@ -75,7 +75,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        'popup-appear relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-[#f8f8f0] dark:bg-[#102728] text-[var(--ll-ink)] shadow-2xl outline-none focus:outline-none',
+        'popup-appear relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-[var(--ll-sheet)] text-[var(--ll-ink)] shadow-2xl outline-none focus:outline-none',
         position === 'popper' &&
           'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
         className
@@ -86,7 +86,7 @@ const SelectContent = React.forwardRef<
       <SelectScrollUpButton />
       <SelectPrimitive.Viewport
         className={cn(
-          'p-1 bg-[#f8f8f0] dark:bg-[#102728]',
+          'p-1 bg-[var(--ll-sheet)]',
           position === 'popper' &&
             'h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]'
         )}

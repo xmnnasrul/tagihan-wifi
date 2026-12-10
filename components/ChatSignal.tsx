@@ -24,7 +24,7 @@ function getSignalColor() {
   if ([hue, saturation, lightness].every(Number.isFinite)) {
     return new THREE.Color().setHSL(hue / 360, saturation / 100, lightness / 100);
   }
-  return new THREE.Color('#176b89');
+  return new THREE.Color('#a8643a');
 }
 
 function createNetwork(color: THREE.Color) {

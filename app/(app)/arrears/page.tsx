@@ -7,13 +7,26 @@ import {
   ArrowLeft,
   ArrowUp,
   ChevronDown,
+  Loader2,
   MapPin,
   Search,
   RotateCcw,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/responsive-dialog';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { getArrearsPeriodIndex } from '@/lib/arrears-periods';
 import {
   buildArrearsView,
@@ -25,9 +38,9 @@ import {
   type ArrearsSortKey,
   type ArrearsStatusFilter,
 } from '@/lib/arrears-summary';
-import { API_CACHE_TTL, cachedFetch, hasCachedFetch, peekCachedJson } from '@/lib/api-cache.mjs';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
 import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
-import { formatRupiah } from '@/lib/utils';
+import { formatAmountInput, formatRupiah } from '@/lib/utils';
 import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 const sortLabels: Record<ArrearsSortKey, string> = {
@@ -93,7 +106,14 @@ export default function ArrearsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [paymentCustomer, setPaymentCustomer] = useState<ArrearsCustomerInput | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'TF'>('Cash');
+  const [paymentNote, setPaymentNote] = useState('');
+  const [savingPayment, setSavingPayment] = useState(false);
   const prefersReducedMotion = useReducedMotion();
+  const currentUser = useCurrentUser();
+  const canRecordPayment = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
 
   useApiCacheSubscription('/api/arrears', (json) => {
     if (Array.isArray(json)) setReport(json as ArrearsCustomerInput[]);
@@ -193,6 +213,59 @@ export default function ArrearsPage() {
 
   const toggleDetails = (customerId: string) => {
     setExpandedId((current) => (current === customerId ? null : customerId));
+  };
+
+  const paymentTargetPeriod = paymentCustomer?.outstandingPeriods[paymentCustomer.outstandingPeriods.length - 1] ?? null;
+
+  const openPaymentDialog = (customerId: string) => {
+    const fullCustomer = report.find((item) => item.customerId === customerId);
+    if (!fullCustomer) return;
+    setPaymentCustomer(fullCustomer);
+    setPaymentAmount('');
+    setPaymentMethod('Cash');
+    setPaymentNote('');
+  };
+
+  const handlePaymentSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!paymentCustomer || !paymentTargetPeriod || savingPayment) return;
+
+    const amount = Number(paymentAmount.replace(/\D/g, ''));
+    if (amount <= 0) {
+      toast.error('Nominal pembayaran harus lebih dari 0.');
+      return;
+    }
+    if (amount > paymentCustomer.totalOutstanding) {
+      toast.error(`Nominal tidak boleh melebihi sisa tagihan ${formatRupiah(paymentCustomer.totalOutstanding)}.`);
+      return;
+    }
+
+    setSavingPayment(true);
+    try {
+      const response = await fetch('/api/billings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerId: paymentCustomer.customerId,
+          month: paymentTargetPeriod.month,
+          year: paymentTargetPeriod.year,
+          status: paymentMethod,
+          method: paymentMethod,
+          paidAmount: amount,
+          note: paymentNote,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal mencatat pembayaran');
+      invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
+      toast.success(`Pembayaran ${paymentCustomer.customerName} berhasil dicatat`);
+      setPaymentCustomer(null);
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Gagal mencatat pembayaran');
+    } finally {
+      setSavingPayment(false);
+    }
   };
 
   return (
@@ -458,19 +531,30 @@ export default function ArrearsPage() {
                               </span>{' '}
                               · tunggakan sejak {oldestPeriod?.month} {oldestPeriod?.year}
                             </p>
-                            <button
-                              type="button"
-                              aria-expanded={isExpanded}
-                              aria-controls={detailsId}
-                              onClick={() => toggleDetails(customer.customerId)}
-                              className="inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
-                            >
-                              <span>{isExpanded ? 'Sembunyikan Rincian' : 'Rincian Periode'}</span>
-                              <ChevronDown
-                                className={`h-3.5 w-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-                                aria-hidden="true"
-                              />
-                            </button>
+                            <div className="flex items-center gap-2">
+                              {canRecordPayment && (
+                                <button
+                                  type="button"
+                                  onClick={() => openPaymentDialog(customer.customerId)}
+                                  className="ledger-cta inline-flex h-9 items-center rounded-full px-4 text-xs font-medium"
+                                >
+                                  Catat
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                aria-controls={detailsId}
+                                onClick={() => toggleDetails(customer.customerId)}
+                                className="inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                              >
+                                <span>{isExpanded ? 'Sembunyikan Rincian' : 'Rincian Periode'}</span>
+                                <ChevronDown
+                                  className={`h-3.5 w-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </div>
                           </div>
                         </div>
 
@@ -488,6 +572,110 @@ export default function ArrearsPage() {
             </section>
           </div>
         </section>
+
+      <Dialog
+        open={Boolean(paymentCustomer)}
+        onOpenChange={(open) => {
+          if (!open && !savingPayment) setPaymentCustomer(null);
+        }}
+      >
+        <DialogContent
+          className="ledger-sheet rounded-sheet border-0 p-6 md:max-w-lg"
+          onOpenAutoFocus={(event) => {
+            // Mobile sheet: keep the keyboard closed until the user taps a field.
+            if (window.matchMedia('(max-width: 767px)').matches) event.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Catat Pembayaran</DialogTitle>
+            <DialogDescription className="text-[var(--ll-ink)]">
+              {paymentCustomer?.customerName}
+              {paymentTargetPeriod ? ` · ${paymentTargetPeriod.month} ${paymentTargetPeriod.year}` : ''}. Pembayaran dialokasikan ke tagihan tertua lebih dulu.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handlePaymentSubmit} className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-[var(--ll-field)] px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-xs text-[var(--ll-muted)]">Sisa tagihan</p>
+                <p className="mt-1 text-base font-semibold tabular-nums text-[var(--ll-ink)]">
+                  {formatRupiah(paymentCustomer?.totalOutstanding || 0)}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="inline-flex min-h-10 items-center rounded-full border border-[var(--ll-line)] px-3.5 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50"
+                disabled={!paymentCustomer || paymentCustomer.totalOutstanding <= 0}
+                onClick={() => paymentCustomer && setPaymentAmount(String(paymentCustomer.totalOutstanding))}
+              >
+                Isi sisa
+              </button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-end">
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="arrears-payment-amount" className="text-label font-medium text-[var(--ll-ink)]">Nominal diterima</Label>
+                <input
+                  id="arrears-payment-amount"
+                  inputMode="numeric"
+                  className="ledger-field tabular-nums"
+                  value={formatAmountInput(paymentAmount)}
+                  onChange={(event) => setPaymentAmount(event.target.value.replace(/\D/g, ''))}
+                  placeholder="Masukkan nominal"
+                  required
+                />
+              </div>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="arrears-payment-method" className="text-label font-medium text-[var(--ll-ink)]">Metode pembayaran</Label>
+                <div className="grid grid-cols-2 gap-2 md:hidden" role="group" aria-label="Metode pembayaran">
+                  {([{ value: 'Cash', label: 'Tunai' }, { value: 'TF', label: 'Transfer' }] as const).map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={paymentMethod === option.value}
+                      onClick={() => setPaymentMethod(option.value)}
+                      className={paymentMethod === option.value
+                        ? 'ledger-cta h-14 rounded-full text-label font-medium'
+                        : 'h-14 rounded-full border border-[var(--ll-line)] text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]'}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="hidden md:block">
+                  <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'Cash' | 'TF')}>
+                    <SelectTrigger id="arrears-payment-method" className="h-14 w-full rounded-field border-[var(--ll-line)] bg-[var(--ll-field)] text-base text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Cash">Tunai</SelectItem>
+                      <SelectItem value="TF">Transfer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="arrears-payment-note" className="text-label font-medium text-[var(--ll-ink)]">Catatan</Label>
+              <Textarea id="arrears-payment-note" className="ledger-field ledger-textarea" value={paymentNote} onChange={(event) => setPaymentNote(event.target.value)} placeholder="Catatan pembayaran (opsional)" maxLength={500} rows={2} />
+            </div>
+            <DialogFooter className="flex-row justify-end gap-2 sm:space-x-0">
+              <button
+                type="button"
+                onClick={() => setPaymentCustomer(null)}
+                disabled={savingPayment}
+                className="h-12 flex-1 rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] sm:flex-none"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={savingPayment || !paymentAmount}
+                aria-busy={savingPayment}
+                className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-label font-medium sm:flex-none"
+              >
+                {savingPayment ? <><Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />Menyimpan...</> : 'Simpan'}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </LedgerPage>
   );
 }

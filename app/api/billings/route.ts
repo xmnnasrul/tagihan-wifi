@@ -102,6 +102,7 @@ export async function GET(request: Request) {
           const obj = b.toObject();
           if (obj.customerId && typeof obj.customerId === 'object') {
             obj.packageId = obj.customerId.packageId || null;
+            obj.customerId = obj.customerId._id.toString();
           }
           return obj;
         });

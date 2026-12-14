@@ -20,3 +20,10 @@ const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'ID
 export function formatRupiah(amount: number) {
   return rupiah.format(amount);
 }
+
+const groupedNumber = new Intl.NumberFormat('id-ID');
+
+export function formatAmountInput(value: string) {
+  const digits = value.replace(/\D/g, '');
+  return digits ? groupedNumber.format(Number(digits)) : '';
+}

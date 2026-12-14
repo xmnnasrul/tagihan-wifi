@@ -280,7 +280,7 @@ export default function AuditPage() {
           </div>
 
           {error ? (
-            <div role="alert" className="mt-4 rounded-card border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-4 py-3.5">
+            <div role="alert" className="ledger-error mt-4 rounded-card border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-4 py-3.5">
               <p className="text-sm font-medium text-[var(--ll-error-ink)]">Log aktivitas gagal dimuat.</p>
               <p className="mt-0.5 text-xs text-[var(--ll-error-ink)]/80">{error}</p>
               <button

@@ -111,9 +111,20 @@
 
   .ledger-page,
   .ledger-page *,
-  .ledger-reveal {
+  .ledger-reveal,
+  .ledger-shake,
+  .ledger-stamp,
+  .ledger-icon-swap,
+  .ledger-check-in,
+  .ledger-photo-in {
     animation: none !important;
     transition: none !important;
+  }
+
+  /* Swap depth is written as inline styles by the tab carousel. */
+  [data-tab-depth] {
+    opacity: 1 !important;
+    transform: none !important;
   }
 
   .ledger-arc {
@@ -204,6 +215,88 @@
   }
 }
 
+@keyframes ledger-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  15% {
+    transform: translateX(-5px);
+  }
+
+  30% {
+    transform: translateX(4px);
+  }
+
+  45% {
+    transform: translateX(-3px);
+  }
+
+  60% {
+    transform: translateX(2px);
+  }
+
+  75% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes ledger-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-6deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(0.96) rotate(1deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes ledger-icon-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-20deg);
+    filter: blur(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+@keyframes ledger-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ledger-photo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @layer utilities {
   /* Defined at the root so portalled surfaces (dialog, drawer, popover, toast)
      inherit the same material as the page. */
@@ -279,8 +372,13 @@
       linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
   }
 
-  /* Inside the app shell the desktop frame already subtracts its own chrome,
-     so the page should not add another full viewport of height. */
+  /* Inside the app shell the frame already subtracts its own chrome
+     (mobile top bar + bottom nav, desktop top offset), so the page should not
+     add another full viewport of height. */
+  .app-page .ledger-page {
+    min-height: calc(100dvh - 8.5rem - env(safe-area-inset-bottom));
+  }
+
   @media (min-width: 60rem) {
     .app-page .ledger-page {
       min-height: calc(100dvh - 5rem - 2px);
@@ -490,7 +588,38 @@
   }
 
   .ledger-error {
+    animation:
+      ledger-error-in 0.22s cubic-bezier(0.4, 0, 0.2, 1) both,
+      ledger-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  /* For alerts already inside a shaking container, so the motion isn't doubled. */
+  .ledger-error-plain {
     animation: ledger-error-in 0.22s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .ledger-field[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 2px var(--ll-error-ink);
+  }
+
+  .ledger-shake {
+    animation: ledger-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  .ledger-stamp {
+    animation: ledger-stamp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .ledger-icon-swap {
+    animation: ledger-icon-swap 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .ledger-check-in {
+    animation: ledger-check-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .ledger-photo-in {
+    animation: ledger-photo-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .ledger-details > summary {

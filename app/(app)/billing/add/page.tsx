@@ -35,6 +35,7 @@ export default function AddCustomerPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [shaking, setShaking] = useState(false);
 
   useApiCacheSubscription('/api/packages', (json) => {
     if (Array.isArray(json)) setPackages(json as Package[]);
@@ -77,6 +78,7 @@ export default function AddCustomerPage() {
     setErrors(next);
 
     if (Object.keys(next).length > 0) {
+      setShaking(true);
       if (next.name) nameRef.current?.focus();
       else if (next.address) addressRef.current?.focus();
       else if (next.phone) phoneRef.current?.focus();
@@ -174,7 +176,14 @@ export default function AddCustomerPage() {
         </section>
 
         <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 md:mb-10 md:mt-8 md:rounded-sheet md:pb-7">
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            onAnimationEnd={(event) => {
+              if (event.target === event.currentTarget) setShaking(false);
+            }}
+            className={cn('space-y-5', shaking && 'ledger-shake')}
+          >
             <div className="group">
               <label htmlFor="customer-name" className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
                 Nama Pelanggan <span aria-hidden="true" className="text-[var(--ll-error-ink)]">*</span>
@@ -198,7 +207,7 @@ export default function AddCustomerPage() {
                 className={cn('ledger-field', errors.name && 'shadow-[inset_0_0_0_1.5px_var(--ll-error-ink)]')}
               />
               {errors.name && (
-                <p id="customer-name-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
+                <p id="customer-name-error" role="alert" className="ledger-error ledger-error-plain mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
                   <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {errors.name}
                 </p>
@@ -228,7 +237,7 @@ export default function AddCustomerPage() {
                 className={cn('ledger-field ledger-textarea', errors.address && 'shadow-[inset_0_0_0_1.5px_var(--ll-error-ink)]')}
               />
               {errors.address && (
-                <p id="customer-address-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
+                <p id="customer-address-error" role="alert" className="ledger-error ledger-error-plain mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
                   <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {errors.address}
                 </p>
@@ -258,7 +267,7 @@ export default function AddCustomerPage() {
               />
               <p id="customer-phone-hint" className="mt-2 text-label leading-5 text-[var(--ll-muted)]">Opsional. Jika diisi, gunakan 8-15 angka.</p>
               {errors.phone && (
-                <p id="customer-phone-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
+                <p id="customer-phone-error" role="alert" className="ledger-error ledger-error-plain mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
                   <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {errors.phone}
                 </p>
@@ -331,7 +340,7 @@ export default function AddCustomerPage() {
                 )}
               </div>
               {errors.packageId && (
-                <p id="customer-package-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
+                <p id="customer-package-error" role="alert" className="ledger-error ledger-error-plain mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
                   <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {errors.packageId}
                 </p>
@@ -353,10 +362,10 @@ export default function AddCustomerPage() {
                 className="ledger-cta flex h-14 flex-1 cursor-pointer items-center justify-center rounded-full px-5 text-prose font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] disabled:cursor-default"
               >
                 {success ? (
-                  <>
+                  <span className="ledger-stamp flex items-center">
                     <Check aria-hidden="true" className="mr-2 h-4 w-4" />
                     Tersimpan
-                  </>
+                  </span>
                 ) : loading ? (
                   <>
                     <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />

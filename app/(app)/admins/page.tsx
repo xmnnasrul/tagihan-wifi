@@ -346,10 +346,14 @@ export default function AdminsPage() {
                     </div>
                   ) : (
                     <ul className="space-y-3">
-                      {admins.map((admin) => {
+                      {admins.map((admin, index) => {
                         const isSelf = admin.username === currentUsername;
                         return (
-                          <li key={admin._id} className="rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4">
+                          <li
+                            key={admin._id}
+                            className="ledger-reveal rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4"
+                            style={{ '--ledger-delay': `${Math.min(index * 0.04, 0.24)}s` } as React.CSSProperties}
+                          >
                             <div className="flex flex-wrap items-start justify-between gap-3">
                               <div className="min-w-0">
                                 <p className="truncate text-prose font-medium text-[var(--ll-ink)]">

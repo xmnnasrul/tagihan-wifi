@@ -22,7 +22,7 @@ import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { getBillingOutstandingAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
 import { invalidateApiCache } from '@/lib/api-cache.mjs';
-import { formatRupiah } from '@/lib/utils';
+import { formatAmountInput, formatRupiah } from '@/lib/utils';
 import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface Package {
@@ -118,11 +118,6 @@ function getJakartaDate(value: string | Date = new Date()) {
 
 function getCurrentJakartaDate() {
   return getJakartaDate();
-}
-
-function formatAmountInput(value: string) {
-  const digits = value.replace(/\D/g, '');
-  return digits ? new Intl.NumberFormat('id-ID').format(Number(digits)) : '';
 }
 
 export default function CollectorPage() {
@@ -530,7 +525,7 @@ export default function CollectorPage() {
               aria-expanded={showTransactionHistory}
               className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--ll-line)] px-3.5 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
             >
-              {showTransactionHistory ? <><EyeOff aria-hidden="true" className="h-3.5 w-3.5" />Sembunyikan</> : <><Eye aria-hidden="true" className="h-3.5 w-3.5" />Tampilkan</>}
+              {showTransactionHistory ? <><span key="eye-off" className="ledger-icon-swap inline-flex"><EyeOff aria-hidden="true" className="h-3.5 w-3.5" /></span>Sembunyikan</> : <><span key="eye" className="ledger-icon-swap inline-flex"><Eye aria-hidden="true" className="h-3.5 w-3.5" /></span>Tampilkan</>}
             </button>
           </div>
           {showTransactionHistory && (dailySummaryLoading ? (
@@ -726,7 +721,13 @@ export default function CollectorPage() {
       </Dialog>
 
       <Dialog open={Boolean(selectedCustomer)} onOpenChange={(open) => !open && setSelectedCustomer(null)}>
-        <DialogContent className="ledger-sheet rounded-sheet border-0 p-6 md:max-h-[85dvh] md:max-w-lg md:overflow-y-auto">
+        <DialogContent
+          className="ledger-sheet rounded-sheet border-0 p-6 md:max-h-[85dvh] md:max-w-lg md:overflow-y-auto"
+          onOpenAutoFocus={(event) => {
+            // Mobile sheet: keep the keyboard closed until the user taps a field.
+            if (window.matchMedia('(max-width: 767px)').matches) event.preventDefault();
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Catat Pembayaran</DialogTitle>
             <DialogDescription className="text-[var(--ll-ink)]">
@@ -765,13 +766,30 @@ export default function CollectorPage() {
               </div>
               <div className="min-w-0 space-y-2">
                 <Label htmlFor="collector-payment-method" className="text-label font-medium text-[var(--ll-ink)]">Metode pembayaran</Label>
-                <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'Cash' | 'TF')}>
-                  <SelectTrigger id="collector-payment-method" className="h-14 rounded-field border-[var(--ll-line)] bg-[var(--ll-field)] text-base text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Cash">Tunai</SelectItem>
-                    <SelectItem value="TF">Transfer</SelectItem>
-                  </SelectContent>
-                </Select>
+                <div className="grid grid-cols-2 gap-2 md:hidden" role="group" aria-label="Metode pembayaran">
+                  {([{ value: 'Cash', label: 'Tunai' }, { value: 'TF', label: 'Transfer' }] as const).map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={paymentMethod === option.value}
+                      onClick={() => setPaymentMethod(option.value)}
+                      className={paymentMethod === option.value
+                        ? 'ledger-cta h-14 rounded-full text-label font-medium'
+                        : 'h-14 rounded-full border border-[var(--ll-line)] text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]'}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="hidden md:block">
+                  <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'Cash' | 'TF')}>
+                    <SelectTrigger id="collector-payment-method" className="h-14 w-full rounded-field border-[var(--ll-line)] bg-[var(--ll-field)] text-base text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Cash">Tunai</SelectItem>
+                      <SelectItem value="TF">Transfer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
             <div className="space-y-2">

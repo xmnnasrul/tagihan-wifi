@@ -125,7 +125,7 @@ export default function BillingListPage() {
               <p className="mt-4">Memuat daftar...</p>
             </div>
           ) : error ? (
-            <div role="alert" className="rounded-card bg-[var(--ll-error-bg)] p-6 text-center text-[var(--ll-error-ink)]">
+            <div role="alert" className="ledger-error rounded-card bg-[var(--ll-error-bg)] p-6 text-center text-[var(--ll-error-ink)]">
               <p className="text-sm font-medium">{error}</p>
             </div>
           ) : filteredBillings.length === 0 ? (

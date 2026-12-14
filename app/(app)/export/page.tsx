@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { Check, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/responsive-dialog';
@@ -31,6 +31,7 @@ export default function ExportPage() {
   const [columns, setColumns] = useState<string[]>(exportFields.map((field) => field.value));
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportDone, setExportDone] = useState(false);
   const [exportError, setExportError] = useState('');
 
   const handleExport = async () => {
@@ -41,6 +42,7 @@ export default function ExportPage() {
     if (format !== 'txt') params.set('columns', columns.join(','));
 
     setIsExporting(true);
+    setExportDone(false);
     setExportError('');
     try {
       const response = await fetch(`/api/billings/export?${params.toString()}`);
@@ -60,6 +62,8 @@ export default function ExportPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      setExportDone(true);
+      window.setTimeout(() => setExportDone(false), 2000);
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'Gagal mengekspor data.');
     } finally {
@@ -160,7 +164,7 @@ export default function ExportPage() {
                     </label>
                   ))}
                 </div>
-                {columns.length === 0 && <p role="alert" className="text-label text-[var(--ll-error-ink)]">Pilih minimal satu kolom.</p>}
+                {columns.length === 0 && <p role="alert" className="ledger-error text-label text-[var(--ll-error-ink)]">Pilih minimal satu kolom.</p>}
               </div>
             )}
 
@@ -205,8 +209,17 @@ export default function ExportPage() {
                 aria-busy={isExporting}
                 className="ledger-cta flex h-14 w-full items-center justify-center gap-2 rounded-full font-medium"
               >
-                <Download aria-hidden="true" className="h-4 w-4" />
-                {isExporting ? 'Menyiapkan…' : 'Unduh file'}
+                {exportDone ? (
+                  <span className="ledger-stamp flex items-center gap-2">
+                    <Check aria-hidden="true" className="h-4 w-4" />
+                    Selesai
+                  </span>
+                ) : (
+                  <>
+                    <Download aria-hidden="true" className="h-4 w-4" />
+                    {isExporting ? 'Menyiapkan…' : 'Unduh file'}
+                  </>
+                )}
               </button>
               {isExporting && <span role="status" className="sr-only">Menyiapkan ekspor...</span>}
             </div>

@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { clearApiCache } from '@/lib/api-cache.mjs';
+import { tabDistance, tabPosition } from '@/lib/tab-position';
 import { getScheduledTheme, THEME_PREFERENCE_KEY } from '@/components/ThemeProvider';
 
 const navGroups = [
@@ -55,6 +56,59 @@ const desktopNav = [
   { href: '/arrears', label: 'Tunggakan' },
   { href: '/monthly-recap', label: 'Rekap' },
 ];
+
+function MobileNavItem({
+  item,
+  index,
+  isActive,
+  onSelect,
+}: {
+  item: (typeof mobileNav)[number];
+  index: number;
+  isActive: boolean;
+  onSelect: () => void;
+}) {
+  const Icon = item.icon;
+  const prefersReducedMotion = useReducedMotion();
+  // Follows the carousel position, so the highlight travels with the page under the finger.
+  const highlight = useTransform(tabPosition, (position) => Math.max(0, 1 - tabDistance(position, index, mobileNav.length)));
+  return (
+    <div className="min-w-0 flex-1 overflow-hidden">
+      <Link
+        href={item.href}
+        aria-current={isActive ? 'page' : undefined}
+        onClick={onSelect}
+        className={cn(
+          'relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-field px-1 pb-1 text-micro font-medium transition-[color,transform,background-color] duration-150 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+          isActive ? 'text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
+        )}
+      >
+        <span className="relative flex h-7 w-11 items-center justify-center">
+          <motion.span
+            aria-hidden="true"
+            style={{ opacity: highlight }}
+            className="pointer-events-none absolute inset-0 rounded-[10px] bg-[var(--ll-chip)]"
+          />
+          <motion.span
+            animate={isActive ? { y: -1, scale: 1.06 } : { y: 0, scale: 1 }}
+            transition={prefersReducedMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 520, damping: 26, mass: 0.5 }}
+            className={cn('relative flex items-center justify-center', isActive && 'text-[var(--ll-accent)]')}
+          >
+            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+          </motion.span>
+        </span>
+        <span className={cn('truncate leading-none', isActive && 'font-semibold')}>{item.label}</span>
+        <motion.span
+          aria-hidden="true"
+          style={{ opacity: highlight }}
+          className="pointer-events-none absolute bottom-1 h-[2px] w-4 rounded-full bg-[var(--ll-accent)]"
+        />
+      </Link>
+    </div>
+  );
+}
 
 export default function NavSidebar() {
   const [mounted, setMounted] = useState(false);
@@ -99,6 +153,12 @@ export default function NavSidebar() {
   })).filter((group) => group.items.length > 0);
   const activeItem = visibleGroups.flatMap((group) => group.items)
     .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+
+  // On tab routes the carousel owns tabPosition; elsewhere park it on the active item.
+  useEffect(() => {
+    if (mobileNav.some((item) => item.href === pathname)) return;
+    tabPosition.set(mobileNav.findIndex((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)));
+  }, [pathname]);
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     if (scrollResetTimeout.current !== null) {
@@ -609,51 +669,15 @@ export default function NavSidebar() {
               : 'border-[var(--ll-line)] bg-[var(--ll-sheet)] shadow-[0_18px_45px_-20px_var(--ll-sheet-shadow)]'
           )}
         >
-          {mobileNav.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <div
-                key={item.href}
-                className="min-w-0 flex-1 overflow-hidden"
-              >
-                <Link
-                  href={item.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    'relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-field px-1 pb-1 text-micro font-medium transition-[color,transform,background-color] duration-150 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
-                    isActive ? 'text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
-                  )}
-                >
-                  <span className="relative flex h-7 w-11 items-center justify-center">
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-[10px] bg-[var(--ll-chip)]"
-                      />
-                    )}
-                    <motion.span
-                      animate={isActive ? { y: -1, scale: 1.06 } : { y: 0, scale: 1 }}
-                      transition={prefersReducedMotion
-                        ? { duration: 0 }
-                        : { type: 'spring', stiffness: 520, damping: 26, mass: 0.5 }}
-                      className={cn('relative flex items-center justify-center', isActive && 'text-[var(--ll-accent)]')}
-                    >
-                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                    </motion.span>
-                  </span>
-                  <span className={cn('truncate leading-none', isActive && 'font-semibold')}>{item.label}</span>
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-1 h-[2px] w-4 rounded-full bg-[var(--ll-accent)]"
-                    />
-                  )}
-                </Link>
-              </div>
-            );
-          })}
+          {mobileNav.map((item, index) => (
+            <MobileNavItem
+              key={item.href}
+              item={item}
+              index={index}
+              isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+              onSelect={() => setMobileOpen(false)}
+            />
+          ))}
           <Button
             ref={menuButtonRef}
             type="button"

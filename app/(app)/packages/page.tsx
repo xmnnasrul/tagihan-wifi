@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Package as PackageIcon, Plus, Pencil, Trash2, Loader2, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,6 +43,7 @@ interface Package {
 export default function PackagesPage() {
   const currentUser = useCurrentUser();
   const canManageData = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
+  const prefersReducedMotion = useReducedMotion();
   const [packages, setPackages] = useState<Package[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -218,9 +220,18 @@ export default function PackagesPage() {
               </div>
             ) : (
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {packages.map((pkg) => (
-                  <li
+                <AnimatePresence>
+                {packages.map((pkg, index) => (
+                  <motion.li
                     key={pkg._id}
+                    initial={prefersReducedMotion ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, transition: { duration: 0.15, delay: 0 } }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0 : 0.24,
+                      delay: prefersReducedMotion ? 0 : Math.min(index * 0.03, 0.18),
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                     className="group flex flex-col rounded-panel border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-4 transition-[background-color,border-color,box-shadow,transform] hover:border-[var(--ll-accent)]/40 hover:bg-[var(--ll-field)] motion-safe:hover:-translate-y-0.5 hover:shadow-sm"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -263,8 +274,9 @@ export default function PackagesPage() {
                         <span className="ml-1 text-xs font-normal text-[var(--ll-muted)]">/bulan</span>
                       </p>
                     </div>
-                  </li>
+                  </motion.li>
                 ))}
+                </AnimatePresence>
               </ul>
             )}
           </div>

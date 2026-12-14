@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Eye, EyeOff, Loader2, Wifi } from 'lucide-react';
+import { AlertCircle, Check, Eye, EyeOff, Loader2, Wifi } from 'lucide-react';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 import ThemeToggle from '@/components/ThemeToggle';
 import { loginSchema } from '@/lib/login-validation';
 import { clearApiCache } from '@/lib/api-cache.mjs';
@@ -15,6 +16,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [shaking, setShaking] = useState(false);
   const [error, setError] = useState('');
   const isSubmitting = useRef(false);
 
@@ -26,6 +29,7 @@ export default function LoginPage() {
     const parsed = loginSchema.safeParse({ username, password });
     if (!parsed.success) {
       setError('Username atau password tidak valid.');
+      setShaking(true);
       return;
     }
 
@@ -43,13 +47,17 @@ export default function LoginPage() {
 
       if (!response.ok) {
         setError(data.error || 'Login gagal');
+        setShaking(true);
         return;
       }
 
       clearApiCache();
-      router.replace('/dashboard');
+      setSuccess(true);
+      // Let the stamp animation land before the route changes.
+      setTimeout(() => router.replace('/dashboard'), 480);
     } catch {
       setError('Terjadi kesalahan. Coba lagi.');
+      setShaking(true);
     } finally {
       isSubmitting.current = false;
       setLoading(false);
@@ -93,7 +101,13 @@ export default function LoginPage() {
         </div>
 
         <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 md:mx-0 md:my-0 md:rounded-sheet md:pt-7">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form
+            onSubmit={handleSubmit}
+            onAnimationEnd={(event) => {
+              if (event.target === event.currentTarget) setShaking(false);
+            }}
+            className={cn('space-y-4', shaking && 'ledger-shake')}
+          >
             <div className="group">
               <Label
                 htmlFor="username"
@@ -118,6 +132,8 @@ export default function LoginPage() {
                 maxLength={32}
                 pattern="[a-zA-Z0-9._-]+"
                 title="Gunakan 3-32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung."
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'login-error' : undefined}
                 required
                 className="ledger-field"
               />
@@ -142,6 +158,8 @@ export default function LoginPage() {
                   onChange={(event) => setPassword(event.target.value)}
                   minLength={1}
                   maxLength={72}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? 'login-error' : undefined}
                   required
                   className="ledger-field pr-14"
                 />
@@ -152,17 +170,20 @@ export default function LoginPage() {
                   aria-pressed={showPassword}
                   className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ll-muted)] outline-none transition-colors duration-150 hover:text-[var(--ll-ink)] focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] active:scale-90"
                 >
-                  {showPassword
-                    ? <EyeOff aria-hidden="true" className="h-[18px] w-[18px]" />
-                    : <Eye aria-hidden="true" className="h-[18px] w-[18px]" />}
+                  <span key={showPassword ? 'eye-off' : 'eye'} className="ledger-icon-swap inline-flex">
+                    {showPassword
+                      ? <EyeOff aria-hidden="true" className="h-[18px] w-[18px]" />
+                      : <Eye aria-hidden="true" className="h-[18px] w-[18px]" />}
+                  </span>
                 </button>
               </div>
             </div>
 
             {error && (
               <div
+                id="login-error"
                 role="alert"
-                className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
+                className="ledger-error ledger-error-plain flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
               >
                 <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -171,11 +192,16 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || success}
               aria-busy={loading}
               className="ledger-cta mt-2 flex h-14 w-full cursor-pointer items-center justify-center rounded-full px-5 text-prose font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] disabled:cursor-default"
             >
-              {loading ? (
+              {success ? (
+                <span className="ledger-stamp flex items-center gap-2">
+                  <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.6} />
+                  Berhasil
+                </span>
+              ) : loading ? (
                 <>
                   <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />
                   Memeriksa akun...

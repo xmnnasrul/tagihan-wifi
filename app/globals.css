@@ -260,6 +260,20 @@
     isolation: isolate;
     overflow: hidden;
     color: var(--ll-ink);
+  }
+
+  /* Painted once behind the app shell, so a page swap moves only the content. */
+  .ledger-ground {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .ledger-page,
+  .ledger-ground {
     background:
       radial-gradient(120% 70% at 8% 0%, rgba(255, 252, 245, 0.55) 0%, transparent 60%),
       linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
@@ -273,7 +287,8 @@
     }
   }
 
-  .dark .ledger-page {
+  .dark .ledger-page,
+  .dark .ledger-ground {
     background:
       radial-gradient(120% 70% at 8% 0%, rgba(201, 162, 75, 0.1) 0%, transparent 60%),
       linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
@@ -286,7 +301,8 @@
   }
 
   /* Decorative layers live on pseudo-elements so they never become the LCP element. */
-  .ledger-page::before {
+  .ledger-page::before,
+  .ledger-ground::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -297,12 +313,14 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  .dark .ledger-page::before {
+  .dark .ledger-page::before,
+  .dark .ledger-ground::before {
     opacity: 0.08;
     mix-blend-mode: overlay;
   }
 
-  .ledger-page::after {
+  .ledger-page::after,
+  .ledger-ground::after {
     content: '';
     position: absolute;
     inset: 0 0 auto;
@@ -316,6 +334,20 @@
     );
     mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
     -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
+  }
+
+  /* The shell paints the ground once; pages stay transparent so a swap travels only the content. */
+  .app-page .ledger-page {
+    background: none;
+  }
+
+  .app-page .ledger-page::before,
+  .app-page .ledger-page::after {
+    content: none;
+  }
+
+  .app-page .ledger-page .ledger-signal-frame {
+    display: none;
   }
 
   .ledger-signal-frame {
@@ -569,6 +601,35 @@
   @media (min-width: 1024px) {
     .app-page:has([data-chat-page="true"]) {
       height: calc(100dvh - 4rem);
+    }
+  }
+  /* Tab carousel: the shell becomes a fixed viewport and every pane scrolls on its own. */
+  html:has([data-tabs-page="true"]),
+  body:has([data-tabs-page="true"]) {
+    overflow: hidden;
+  }
+  .app-page:has([data-tabs-page="true"]) {
+    height: calc(100dvh - 8.5rem - env(safe-area-inset-bottom));
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-page:has([data-tabs-page="true"]) > div {
+    height: 100%;
+  }
+  [data-tabs-page="true"] .ledger-page {
+    min-height: 100%;
+  }
+  [data-tabs-page="true"] [data-slot="carousel-viewport"] {
+    height: 100%;
+  }
+  [data-tabs-page="true"] .tabs-pane {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  @media (min-width: 60rem) {
+    .app-page:has([data-tabs-page="true"]) {
+      height: calc(100dvh - 5.5rem);
     }
   }
   .app-page input,

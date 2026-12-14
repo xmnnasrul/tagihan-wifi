@@ -1,8 +1,13 @@
+import { headers } from 'next/headers';
+
 import BackToTop from '@/components/BackToTop';
+import { LedgerBackdrop } from '@/components/LedgerPage';
 import NavSidebar from '@/components/NavSidebar';
 import PageTransition from '@/components/PageTransition';
+import { isMobileRequestHeaders } from '@/lib/mobile';
 
-export default function AppLayoutFrame({ children }: { children: React.ReactNode }) {
+export default async function AppLayoutFrame({ children }: { children: React.ReactNode }) {
+  const isMobile = isMobileRequestHeaders(await headers());
   return (
     <div className="ledger-chrome min-h-dvh bg-background">
       <a
@@ -14,7 +19,10 @@ export default function AppLayoutFrame({ children }: { children: React.ReactNode
       <NavSidebar />
       <main id="main-content" tabIndex={-1} className="min-w-0 overflow-x-clip bg-[hsl(var(--chrome))] pb-[calc(5rem+env(safe-area-inset-bottom))] pt-14 min-[60rem]:min-h-dvh min-[60rem]:pb-2 min-[60rem]:pt-20 focus:outline-none">
         <div className="app-page relative mx-auto w-full min-w-0 max-w-[1800px] bg-background min-[60rem]:min-h-[calc(100dvh-5rem)] min-[60rem]:rounded-panel min-[60rem]:border min-[60rem]:border-border min-[60rem]:bg-card">
-          <PageTransition>{children}</PageTransition>
+          <div aria-hidden="true" className="ledger-ground">
+            <LedgerBackdrop />
+          </div>
+          <PageTransition mobile={isMobile}>{children}</PageTransition>
         </div>
       </main>
       <BackToTop />

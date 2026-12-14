@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BadgeCheck, CalendarDays, Check, ChevronDown, Eye, EyeOff, Loader2, MapPin, Phone, Search, Users, WalletCards } from 'lucide-react';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import {
   Dialog,
   DialogContent,
@@ -21,6 +22,8 @@ import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { getBillingOutstandingAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
 import { invalidateApiCache } from '@/lib/api-cache.mjs';
+import { formatRupiah } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface Package {
   name: string;
@@ -117,14 +120,6 @@ function getCurrentJakartaDate() {
   return getJakartaDate();
 }
 
-function formatRupiah(amount: number) {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 function formatAmountInput(value: string) {
   const digits = value.replace(/\D/g, '');
   return digits ? new Intl.NumberFormat('id-ID').format(Number(digits)) : '';
@@ -143,6 +138,8 @@ export default function CollectorPage() {
   const [dailySummary, setDailySummary] = useState<DailyCollectionSummary | null>(null);
   const [dailySummaryLoading, setDailySummaryLoading] = useState(true);
   const [dailySummaryDate, setDailySummaryDate] = useState(getCurrentJakartaDate);
+  const [setoranDates, setSetoranDates] = useState<Set<string>>(new Set());
+  const fetchedSetoranMonthsRef = useRef<Set<string>>(new Set());
   const [dailyBreakdownOpen, setDailyBreakdownOpen] = useState(false);
   const [showTransactionHistory, setShowTransactionHistory] = useState(false);
   const [search, setSearch] = useState('');
@@ -228,6 +225,20 @@ export default function CollectorPage() {
   useEffect(() => {
     void loadDailySummary();
   }, [loadDailySummary]);
+
+  const loadSetoranDates = useCallback((year: number, month: number) => {
+    const key = `${year}-${String(month).padStart(2, '0')}`;
+    if (fetchedSetoranMonthsRef.current.has(key)) return;
+    fetchedSetoranMonthsRef.current.add(key);
+    fetch(`/api/collector/dates?month=${key}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Gagal memuat tanggal setoran'))))
+      .then((data: { dates: string[] }) => {
+        setSetoranDates((current) => new Set([...current, ...data.dates]));
+      })
+      .catch(() => {
+        fetchedSetoranMonthsRef.current.delete(key);
+      });
+  }, []);
 
   const billingByCustomer = useMemo(() => new Map(billings.map((billing) => [billing.customerId, billing])), [billings]);
   const isSelectedDateToday = dailySummaryDate === getCurrentJakartaDate();
@@ -342,6 +353,9 @@ export default function CollectorPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal mencatat pembayaran');
       invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
+      // Payment days changed, so the calendar markers must be fetched again.
+      fetchedSetoranMonthsRef.current.clear();
+      setSetoranDates(new Set());
 
       const allocationUpdates = Array.isArray(data.allocationUpdates)
         ? data.allocationUpdates as Billing[]
@@ -403,74 +417,39 @@ export default function CollectorPage() {
   if (!canUseCollectorPage) return null;
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <WalletCards aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Setoran & Kunjungan
         </p>
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="collector-title"
+        title="Setoran & Kunjungan."
+        description="Cari pelanggan, tandai kunjungan, dan catat pembayaran dalam satu halaman."
+        breadcrumb={['Kunjungan', 'Setoran', 'Pembayaran']}
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
-        <section aria-labelledby="collector-title" className="px-5 pb-8 pt-6 sm:px-0">
-          <h1
-            id="collector-title"
-            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Setoran & Kunjungan.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Cari pelanggan, tandai kunjungan, dan catat pembayaran dalam satu halaman.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Kunjungan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Setoran</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Pembayaran</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
-          <div className="mx-auto w-full max-w-3xl space-y-6">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
+          <div className="mx-auto w-full max-w-5xl space-y-6">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-              <div className="flex min-w-0 items-center gap-2 rounded-[18px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-3 sm:gap-3 sm:p-4">
+              <div className="flex min-w-0 items-center gap-2 rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] p-3 sm:gap-3 sm:p-4">
                 <Users aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--ll-accent)] sm:h-5 sm:w-5" />
                 <div className="min-w-0">
                   <p className="text-xs text-[var(--ll-muted)]">Pelanggan ditemukan</p>
                   <p className="font-semibold tabular-nums text-[var(--ll-ink)]">{loading ? '...' : customers.length}</p>
                 </div>
               </div>
-              <div className="flex min-w-0 items-center gap-2 rounded-[18px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-3 sm:gap-3 sm:p-4">
+              <div className="flex min-w-0 items-center gap-2 rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] p-3 sm:gap-3 sm:p-4">
                 <BadgeCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--ll-accent)] sm:h-5 sm:w-5" />
                 <div className="min-w-0">
                   <p className="text-xs text-[var(--ll-muted)]">Sudah dikunjungi</p>
                   <p className="font-semibold tabular-nums text-[var(--ll-ink)]">{loading ? '...' : `${visitedCount} / ${customers.length}`}</p>
                 </div>
               </div>
-              <div className="col-span-2 flex min-w-0 items-center gap-2 rounded-[18px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-3 sm:col-span-1 sm:gap-3 sm:p-4">
+              <div className="col-span-2 flex min-w-0 items-center gap-2 rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] p-3 sm:col-span-1 sm:gap-3 sm:p-4">
                 <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--ll-muted)] sm:h-5 sm:w-5" />
                 <div className="min-w-0">
                   <p className="text-xs text-[var(--ll-muted)]">Periode</p>
@@ -479,22 +458,22 @@ export default function CollectorPage() {
               </div>
             </div>
 
-      <section className="space-y-4 rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-4 sm:p-5" aria-labelledby="daily-collection-title">
+      <section className="space-y-4 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4 sm:p-5" aria-labelledby="daily-collection-title">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 id="daily-collection-title" className="text-lg font-medium text-[var(--ll-ink)]">{isSelectedDateToday ? 'Setoran Hari Ini' : 'Setoran Harian'}</h2>
             <p className="text-sm text-[var(--ll-muted)]">{dailySummary ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' }).format(new Date(`${dailySummary.date}T12:00:00+07:00`)) : 'Rekap transaksi pembayaran'}</p>
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:w-auto sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-5">
-            <div className="relative min-w-0">
-              <input
-                type="date"
-                aria-label="Pilih tanggal setoran"
+            <div className="min-w-0">
+              <DatePicker
                 value={dailySummaryDate}
-                onChange={(event) => setDailySummaryDate(event.target.value || getCurrentJakartaDate())}
-                className="ledger-field ledger-field-sm date-input-calendar w-full pr-9 sm:w-48"
+                onChange={(value) => setDailySummaryDate(value || getCurrentJakartaDate())}
+                ariaLabel="Pilih tanggal setoran"
+                markedDates={setoranDates}
+                onMonthChange={loadSetoranDates}
+                className="ledger-field-sm w-full ring-1 ring-inset ring-[var(--ll-line)] sm:w-48"
               />
-              <CalendarDays aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-muted)]" />
             </div>
             <div className="flex items-end justify-between gap-3 sm:flex-col sm:items-end sm:justify-end">
               <button
@@ -513,7 +492,7 @@ export default function CollectorPage() {
           </div>
         </div>
         <Dialog open={dailyBreakdownOpen} onOpenChange={setDailyBreakdownOpen}>
-          <DialogContent className="ledger-sheet rounded-[26px] border-0 p-6 md:max-w-sm">
+          <DialogContent className="ledger-sheet rounded-sheet border-0 p-6 md:max-w-sm">
             <DialogHeader>
               <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Rincian Setoran Harian</DialogTitle>
               <DialogDescription className="text-[var(--ll-ink)]">
@@ -555,11 +534,11 @@ export default function CollectorPage() {
             </button>
           </div>
           {showTransactionHistory && (dailySummaryLoading ? (
-            <div className="flex min-h-16 items-center justify-center rounded-[18px] border border-[var(--ll-line)] text-sm text-[var(--ll-muted)]"><Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />Memuat transaksi...</div>
+            <div className="flex min-h-16 items-center justify-center rounded-card border border-[var(--ll-line)] text-sm text-[var(--ll-muted)]"><Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />Memuat transaksi...</div>
           ) : dailySummary?.transactions.length ? (
-            <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-[18px] border border-[var(--ll-line)]">
+            <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-card border border-[var(--ll-line)]">
               {dailySummary.transactions.map((transaction) => (
-                <div key={transaction.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div key={transaction.id} className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-[var(--ll-chip)] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-[var(--ll-ink)]">{transaction.customerName}</p>
                     <p className="text-xs text-[var(--ll-muted)]">
@@ -571,7 +550,7 @@ export default function CollectorPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-[18px] border border-dashed border-[var(--ll-line)] px-4 py-5 text-sm text-[var(--ll-muted)]">{isSelectedDateToday ? 'Belum ada pembayaran yang dicatat hari ini.' : 'Tidak ada pembayaran yang dicatat pada tanggal ini.'}</div>
+            <div className="rounded-card border border-dashed border-[var(--ll-line)] px-4 py-5 text-sm text-[var(--ll-muted)]">{isSelectedDateToday ? 'Belum ada pembayaran yang dicatat hari ini.' : 'Tidak ada pembayaran yang dicatat pada tanggal ini.'}</div>
           ))}
         </div>
       </section>
@@ -579,7 +558,7 @@ export default function CollectorPage() {
       <section className="space-y-4" aria-label="Cari dan kelola pelanggan">
         <div className="space-y-3">
           <div className="group">
-            <label htmlFor="collector-search" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">Cari pelanggan</label>
+            <label htmlFor="collector-search" className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">Cari pelanggan</label>
             <div className="relative min-w-0">
               <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]" />
               <input
@@ -595,10 +574,10 @@ export default function CollectorPage() {
           </div>
           <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
             <Select value={visitFilter} onValueChange={setVisitFilter}>
-              <SelectTrigger className="col-span-2 h-11 min-w-0 rounded-[12px] border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0 sm:col-span-1" aria-label="Filter status kunjungan">
+              <SelectTrigger className="col-span-2 h-11 min-w-0 rounded-field border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0 sm:col-span-1" aria-label="Filter status kunjungan">
                 <SelectValue>{visitFilter === 'all' ? 'Semua kunjungan' : visitFilter === 'visited' ? 'Sudah dikunjungi' : 'Belum dikunjungi'}</SelectValue>
               </SelectTrigger>
-              <SelectContent className="rounded-2xl border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)]">
+              <SelectContent>
                 <SelectItem value="all">Semua kunjungan</SelectItem>
                 <SelectItem value="pending">Belum dikunjungi</SelectItem>
                 <SelectItem value="visited">Sudah dikunjungi</SelectItem>
@@ -606,7 +585,7 @@ export default function CollectorPage() {
             </Select>
             <button
               type="button"
-              className="inline-flex h-11 min-w-0 w-full items-center justify-between rounded-[12px] border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 text-sm text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-field-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+              className="inline-flex h-11 min-w-0 w-full items-center justify-between rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 text-sm text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-field-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
               aria-label="Pilih bulan periode kunjungan"
               onClick={() => setMonthPickerOpen(true)}
             >
@@ -614,15 +593,15 @@ export default function CollectorPage() {
               <ChevronDown aria-hidden="true" className="ml-1 h-4 w-4 shrink-0 text-[var(--ll-muted)]" />
             </button>
             <Select value={year} onValueChange={setYear}>
-              <SelectTrigger className="h-11 min-w-0 w-full rounded-[12px] border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0" aria-label="Periode tahun"><SelectValue>{year}</SelectValue></SelectTrigger>
-              <SelectContent className="rounded-2xl border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)]">{Array.from({ length: 5 }, (_, index) => 2026 + index).map((item) => <SelectItem key={item} value={String(item)}>{item}</SelectItem>)}</SelectContent>
+              <SelectTrigger className="h-11 min-w-0 w-full rounded-field border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0" aria-label="Periode tahun"><SelectValue>{year}</SelectValue></SelectTrigger>
+              <SelectContent>{Array.from({ length: 5 }, (_, index) => 2026 + index).map((item) => <SelectItem key={item} value={String(item)}>{item}</SelectItem>)}</SelectContent>
             </Select>
           </div>
         </div>
 
         {!normalizedSearch ? (
-          <div className="rounded-[22px] border border-dashed border-[var(--ll-line)] px-4 py-10 text-center sm:px-6 sm:py-12">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ll-chip)] text-[var(--ll-accent)]">
+          <div className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-10 text-center sm:px-6 sm:py-12">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-field bg-[var(--ll-chip)] text-[var(--ll-accent)]">
               <Search aria-hidden="true" className="h-5 w-5" />
             </div>
             <p className="mt-3 font-medium text-[var(--ll-ink)]">Cari pelanggan untuk mulai</p>
@@ -631,7 +610,7 @@ export default function CollectorPage() {
         ) : loading ? (
           <div role="status" className="flex min-h-48 items-center justify-center text-[var(--ll-muted)]"><Loader2 aria-hidden="true" className="mr-2 h-5 w-5 animate-spin" />Mencari pelanggan...</div>
         ) : visibleCustomers.length === 0 ? (
-          <div className="rounded-[22px] border border-dashed border-[var(--ll-line)] px-4 py-10 text-center sm:px-6 sm:py-12">
+          <div className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-10 text-center sm:px-6 sm:py-12">
             <p className="font-medium text-[var(--ll-ink)]">Tidak ada pelanggan yang cocok</p>
             <p className="mt-1 text-sm text-[var(--ll-muted)]">Ubah pencarian atau filter kunjungan.</p>
           </div>
@@ -646,7 +625,7 @@ export default function CollectorPage() {
               const outstanding = billing ? getBillingOutstandingAmount(billing) : due;
 
               return (
-                <article key={customer._id} className="grid min-w-0 gap-3 rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(150px,.8fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+                <article key={customer._id} className="grid min-w-0 gap-3 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(150px,.8fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
                   <div className="min-w-0">
                     <h2 className="truncate font-medium text-[var(--ll-ink)]">
                       <Link href={`/customers/${customer._id}?name=${encodeURIComponent(customer.name)}`} className="transition-colors hover:text-[var(--ll-accent)] hover:underline">
@@ -665,13 +644,13 @@ export default function CollectorPage() {
                     {billing ? (
                       <div className="mt-1 flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-[var(--ll-ink)]">Sisa {formatRupiah(outstanding)}</span>
-                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${isPaid ? 'border-[hsl(var(--status-positive)/0.3)] bg-[hsl(var(--status-positive)/0.12)] text-[hsl(var(--status-positive))]' : 'border-[hsl(var(--status-warning)/0.3)] bg-[hsl(var(--status-warning)/0.12)] text-[hsl(var(--status-warning))]'}`}>{billing.status}</span>
+                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-micro font-semibold ${isPaid ? 'border-[hsl(var(--status-positive)/0.3)] bg-[hsl(var(--status-positive)/0.12)] text-[hsl(var(--status-positive))]' : 'border-[hsl(var(--status-warning)/0.3)] bg-[hsl(var(--status-warning)/0.12)] text-[hsl(var(--status-warning))]'}`}>{billing.status}</span>
                       </div>
                     ) : <p className="mt-1 text-sm text-[var(--ll-muted)]">Belum dibuat</p>}
                   </div>
 
                   {canUseCollectorPage ? (
-                    <div className="flex min-w-0 items-center gap-3 rounded-[14px] bg-[var(--ll-chip)] px-3 py-2 sm:bg-transparent sm:px-0 sm:py-0">
+                    <div className="flex min-w-0 items-center gap-3 rounded-field bg-[var(--ll-chip)] px-3 py-2 sm:bg-transparent sm:px-0 sm:py-0">
                       <Checkbox
                         id={`visit-${customer._id}`}
                         checked={isVisited}
@@ -696,13 +675,13 @@ export default function CollectorPage() {
 
                   {canUseCollectorPage && (
                     isPaid ? (
-                      <span className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-[var(--ll-line)] px-4 text-[13px] font-medium text-[var(--ll-muted)] sm:w-auto sm:min-w-24">
+                      <span className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-[var(--ll-line)] px-4 text-label font-medium text-[var(--ll-muted)] sm:w-auto sm:min-w-24">
                         <Check aria-hidden="true" className="h-4 w-4" />Lunas
                       </span>
                     ) : (
                       <button
                         type="button"
-                        className="ledger-cta inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-[13px] font-medium sm:w-auto sm:min-w-24"
+                        className="ledger-cta inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-label font-medium sm:w-auto sm:min-w-24"
                         disabled={!customer.packageId}
                         onClick={() => openPaymentDialog(customer)}
                       >
@@ -718,10 +697,9 @@ export default function CollectorPage() {
       </section>
           </div>
         </section>
-      </main>
 
       <Dialog open={monthPickerOpen} onOpenChange={setMonthPickerOpen}>
-        <DialogContent className="ledger-sheet rounded-[26px] border-0 p-6 md:max-w-sm">
+        <DialogContent className="ledger-sheet rounded-sheet border-0 p-6 md:max-w-sm">
           <DialogHeader>
             <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Pilih Bulan</DialogTitle>
             <DialogDescription className="text-[var(--ll-ink)]">Pilih periode kunjungan dan catat pembayaran pelanggan.</DialogDescription>
@@ -733,8 +711,8 @@ export default function CollectorPage() {
                 type="button"
                 aria-pressed={month === item}
                 className={month === item
-                  ? 'ledger-cta h-11 rounded-full text-[13px] font-medium'
-                  : 'h-11 rounded-full border border-[var(--ll-line)] text-[13px] font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]'}
+                  ? 'ledger-cta h-11 rounded-full text-label font-medium'
+                  : 'h-11 rounded-full border border-[var(--ll-line)] text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]'}
                 onClick={() => {
                   setMonth(item);
                   setMonthPickerOpen(false);
@@ -748,7 +726,7 @@ export default function CollectorPage() {
       </Dialog>
 
       <Dialog open={Boolean(selectedCustomer)} onOpenChange={(open) => !open && setSelectedCustomer(null)}>
-        <DialogContent className="ledger-sheet rounded-[26px] border-0 p-6 md:max-h-[85dvh] md:max-w-lg md:overflow-y-auto">
+        <DialogContent className="ledger-sheet rounded-sheet border-0 p-6 md:max-h-[85dvh] md:max-w-lg md:overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Catat Pembayaran</DialogTitle>
             <DialogDescription className="text-[var(--ll-ink)]">
@@ -756,7 +734,7 @@ export default function CollectorPage() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handlePaymentSubmit} className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-[var(--ll-field)] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-[var(--ll-field)] px-4 py-3">
               <div className="min-w-0">
                 <p className="text-xs text-[var(--ll-muted)]">Sisa tagihan</p>
                 <p className="mt-1 text-base font-semibold tabular-nums text-[var(--ll-ink)]">
@@ -774,7 +752,7 @@ export default function CollectorPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-end">
               <div className="min-w-0 space-y-2">
-                <Label htmlFor="collector-payment-amount" className="text-[13px] font-medium text-[var(--ll-ink)]">Nominal diterima</Label>
+                <Label htmlFor="collector-payment-amount" className="text-label font-medium text-[var(--ll-ink)]">Nominal diterima</Label>
                 <input
                   id="collector-payment-amount"
                   inputMode="numeric"
@@ -786,10 +764,10 @@ export default function CollectorPage() {
                 />
               </div>
               <div className="min-w-0 space-y-2">
-                <Label htmlFor="collector-payment-method" className="text-[13px] font-medium text-[var(--ll-ink)]">Metode pembayaran</Label>
+                <Label htmlFor="collector-payment-method" className="text-label font-medium text-[var(--ll-ink)]">Metode pembayaran</Label>
                 <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'Cash' | 'TF')}>
-                  <SelectTrigger id="collector-payment-method" className="h-14 rounded-[14px] border-[var(--ll-line)] bg-[var(--ll-field)] text-base text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"><SelectValue /></SelectTrigger>
-                  <SelectContent className="rounded-2xl border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)]">
+                  <SelectTrigger id="collector-payment-method" className="h-14 rounded-field border-[var(--ll-line)] bg-[var(--ll-field)] text-base text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"><SelectValue /></SelectTrigger>
+                  <SelectContent>
                     <SelectItem value="Cash">Tunai</SelectItem>
                     <SelectItem value="TF">Transfer</SelectItem>
                   </SelectContent>
@@ -797,7 +775,7 @@ export default function CollectorPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <p className="text-[13px] font-medium text-[var(--ll-ink)]">Nominal cepat</p>
+              <p className="text-label font-medium text-[var(--ll-ink)]">Nominal cepat</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[150000, 200000, 250000, 300000].map((amount) => (
                   <button
@@ -813,7 +791,7 @@ export default function CollectorPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="collector-payment-note" className="text-[13px] font-medium text-[var(--ll-ink)]">Catatan</Label>
+              <Label htmlFor="collector-payment-note" className="text-label font-medium text-[var(--ll-ink)]">Catatan</Label>
               <Textarea id="collector-payment-note" className="ledger-field ledger-textarea" value={paymentNote} onChange={(event) => setPaymentNote(event.target.value)} placeholder="Catatan pembayaran (opsional)" maxLength={500} rows={2} />
             </div>
             {savingVisitIds.length > 0 && <p className="text-xs text-[var(--ll-muted)]">Menunggu status kunjungan tersimpan...</p>}
@@ -822,7 +800,7 @@ export default function CollectorPage() {
                 type="button"
                 onClick={() => setSelectedCustomer(null)}
                 disabled={savingPayment}
-                className="h-12 flex-1 rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-[13px] font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] sm:flex-none"
+                className="h-12 flex-1 rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] sm:flex-none"
               >
                 Batal
               </button>
@@ -830,7 +808,7 @@ export default function CollectorPage() {
                 type="submit"
                 disabled={savingPayment || savingVisitIds.length > 0 || !paymentAmount}
                 aria-busy={savingPayment}
-                className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-[13px] font-medium sm:flex-none"
+                className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-label font-medium sm:flex-none"
               >
                 {savingPayment ? <><Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />Menyimpan...</> : 'Simpan'}
               </button>
@@ -838,6 +816,6 @@ export default function CollectorPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </LedgerPage>
   );
 }

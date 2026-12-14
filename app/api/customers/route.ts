@@ -9,6 +9,9 @@ import { writeAuditLog } from '@/lib/audit';
 import { getDataOwnerScope, getOwnerFilter } from '@/lib/data-ownership';
 import { isValidOptionalPhoneNumber } from '@/lib/form-validation';
 import { escapeRegex } from '@/lib/regex';
+import { cachedServerQuery, invalidateServerCache, SERVER_CACHE_TTL } from '@/lib/server-cache.mjs';
+
+const invalidateCustomerCaches = () => invalidateServerCache(['customers', 'stats', 'arrears', 'billings']);
 
 export async function GET(request: Request) {
   try {
@@ -41,15 +44,23 @@ export async function GET(request: Request) {
       filter.$or = searchFields.map((field) => ({ [field]: searchRegex }));
     }
 
-    const query = Customer.find(filter);
-    const customers = id
-      ? await query.populate('packageId').lean()
-      : await query
-        .select('name address packageId createdAt createdBy status archivedAt')
-        .populate('packageId', 'name speed price color')
-        .sort({ name: 1 })
-        .lean();
-    return NextResponse.json(id ? customers[0] || null : customers);
+    const customers = await cachedServerQuery(
+      `${ownerScope.ownerId.toString()}:customers:${new URL(request.url).search}`,
+      ['customers'],
+      SERVER_CACHE_TTL.LONG_MS,
+      async () => {
+        const customerQuery = Customer.find(filter);
+        const result = id
+          ? await customerQuery.populate('packageId').lean()
+          : await customerQuery
+            .select('name address packageId createdAt createdBy status archivedAt')
+            .populate('packageId', 'name speed price color')
+            .sort({ name: 1 })
+            .lean();
+        return id ? result[0] || null : result;
+      },
+    );
+    return NextResponse.json(customers);
   } catch (error) {
     logError('GET /api/customers failed:', error);
     return NextResponse.json({ error: 'Gagal mengambil data pelanggan' }, { status: 500 });
@@ -121,6 +132,7 @@ export async function POST(request: Request) {
         },
       },
     });
+    invalidateCustomerCaches();
     return NextResponse.json(customer, { status: 201 });
   } catch (error) {
     logError('POST /api/customers failed:', error);
@@ -167,6 +179,7 @@ export async function DELETE(request: Request) {
         summary: `Pelanggan ${customer.name} dipulihkan dari arsip`,
         changes: { before, after: { status: customer.status, archivedAt: null } },
       });
+      invalidateCustomerCaches();
       return NextResponse.json({ message: 'Pelanggan berhasil dipulihkan' });
     }
 
@@ -193,6 +206,7 @@ export async function DELETE(request: Request) {
         summary: `Data pelanggan ${customer.name} dan ${deletedBillings.deletedCount} riwayat tagihan dihapus permanen`,
         changes: { before, after: null },
       });
+      invalidateCustomerCaches();
       return NextResponse.json({
         message: 'Pelanggan dan riwayat tagihannya berhasil dihapus permanen',
         deletedBillings: deletedBillings.deletedCount,
@@ -217,6 +231,7 @@ export async function DELETE(request: Request) {
       changes: { before, after: { status: customer.status, archivedAt: customer.archivedAt?.toISOString() || null } },
     });
 
+    invalidateCustomerCaches();
     return NextResponse.json({ message: 'Pelanggan berhasil diarsipkan dan tidak dihapus dari database' });
   } catch (error) {
     logError('DELETE /api/customers failed:', error);
@@ -298,6 +313,7 @@ export async function PUT(request: Request) {
       },
     });
 
+    invalidateCustomerCaches();
     return NextResponse.json(customer);
   } catch (error) {
     logError('PUT /api/customers failed:', error);

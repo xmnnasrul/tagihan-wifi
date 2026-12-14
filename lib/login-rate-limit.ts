@@ -13,9 +13,12 @@ interface RateLimitKey {
 let indexesPromise: Promise<void> | null = null;
 
 function hashKey(value: string): string {
-  const secret = process.env.JWT_SECRET || 'wifi-billing-secret-change-in-development';
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET harus dikonfigurasi');
   return createHmac('sha256', secret).update(value).digest('hex');
 }
+
+export { getClientIp };
 
 export function getLoginRateLimitKeys(request: Request, username: string): RateLimitKey[] {
   const clientIp = getClientIp(request);

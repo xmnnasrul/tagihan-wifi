@@ -9,8 +9,7 @@ const publicPaths = new Set(['/login', '/api/auth/login', '/api/auth/logout', '/
 async function hasValidSession(token?: string): Promise<boolean> {
   if (!token) return false;
 
-  const secret = process.env.JWT_SECRET
-    || (process.env.NODE_ENV === 'production' ? '' : 'wifi-billing-secret-change-in-development');
+  const secret = process.env.JWT_SECRET;
   if (!secret) return false;
 
   try {
@@ -24,7 +23,9 @@ async function hasValidSession(token?: string): Promise<boolean> {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const nonce = btoa(crypto.randomUUID());
-  const isProduction = process.env.NODE_ENV === 'production';
+  // HSTS and HTTPS upgrades only make sense on a real https deployment, not localhost.
+  const isLocalhost = ['localhost', '127.0.0.1'].includes(request.nextUrl.hostname);
+  const isProduction = process.env.NODE_ENV === 'production' && !isLocalhost;
   const securityHeaders = createSecurityHeaders(nonce, isProduction);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('Content-Security-Policy', securityHeaders['Content-Security-Policy']);
@@ -48,5 +49,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|icon.svg|manifest.webmanifest).*)'],
 };

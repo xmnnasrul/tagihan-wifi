@@ -7,6 +7,7 @@ import { AnimatePresence, animate, motion, useDragControls, useMotionValue, useM
 import { Wifi, LayoutDashboard, FilePlus, Package, Archive, Download, LogOut, History, Shield, Users, UserCircle2, FileText, WalletCards, MoreHorizontal, ArrowUpRight, StickyNote, MessageCircle, CalendarDays, ScanLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import ThemeToggle from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
@@ -253,9 +254,7 @@ export default function NavSidebar() {
   };
 
   const isCompact = isScrolling && !isLogoHovered && !isLogoFocused && !isLogoPressed;
-  const compactMobileNav = isMobileScrolling && !mobileOpen && !isMobileNavFocused;
-  const compactActiveItem = activeItem ?? { href: '/dashboard', label: 'Tagihan WiFi', icon: LayoutDashboard };
-  const CompactActiveIcon = compactActiveItem.icon;
+  const mobileNavTransparent = isMobileScrolling && !mobileOpen && !isMobileNavFocused;
 
   const startLogoPress = () => {
     if (logoResetTimeout.current !== null) {
@@ -283,7 +282,7 @@ export default function NavSidebar() {
       >
         <Link
           href="/dashboard"
-          className="flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+          className="flex items-center gap-3 rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
           onClick={() => setMobileOpen(false)}
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]">
@@ -315,7 +314,7 @@ export default function NavSidebar() {
                     onClick={() => setMobileOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+                      'group flex items-center gap-3 rounded-field px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
                       isActive
                         ? 'bg-[var(--ll-chip)] font-medium text-[var(--ll-ink)]'
                         : 'text-[var(--ll-muted)] hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]'
@@ -341,8 +340,8 @@ export default function NavSidebar() {
         className="ledger-reveal border-t border-[var(--ll-line)] px-3 pb-1 pt-3"
         style={{ '--ledger-delay': '0.26s' } as React.CSSProperties}
       >
-        <ThemeToggle className="mb-2 w-full justify-start rounded-xl text-[var(--ll-muted)] hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]" />
-        <div className="flex items-center justify-between gap-2 overflow-hidden rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-2.5 py-2">
+        <ThemeToggle className="mb-2 w-full justify-start rounded-field text-[var(--ll-muted)] hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]" />
+        <div className="flex items-center justify-between gap-2 overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-2.5 py-2">
           <Link
             href="/profile"
             onClick={() => setMobileOpen(false)}
@@ -385,7 +384,7 @@ export default function NavSidebar() {
           <Link
             href="/dashboard"
             className="flex shrink-0 items-center gap-2 rounded-full px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Tagihan WiFi, Dashboard"
+            aria-label="Tagihan WiFi Dashboard"
             onPointerEnter={(event) => {
               if (event.pointerType !== 'touch') setIsLogoHovered(true);
             }}
@@ -479,11 +478,11 @@ export default function NavSidebar() {
                     <span className="hidden min-[60rem]:inline">Lainnya</span>
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent align="end" className="w-72 rounded-xl p-2">
+                <PopoverContent align="end" className="w-72 p-2">
                   <nav aria-label="Navigasi lainnya" className="max-h-[min(70dvh,32rem)] space-y-3 overflow-y-auto">
                     {desktopMoreGroups.map((group) => (
                       <div key={group.label}>
-                        <p className="px-2 pb-1 text-[11px] font-medium text-muted-foreground">{group.label}</p>
+                        <p className="px-2 pb-1 text-mini font-medium text-muted-foreground">{group.label}</p>
                         <ul className="space-y-0.5">
                           {group.items.map((item) => {
                             const Icon = item.icon;
@@ -513,26 +512,36 @@ export default function NavSidebar() {
             )}
 
             <ThemeToggle showLabel={false} className="h-11 w-11 rounded-full p-0" />
-            <Link
-              href="/profile"
-              title={username || 'Profil'}
-              aria-label={username ? `Profil ${username}` : 'Profil'}
-              className="inline-flex h-11 max-w-36 items-center gap-2 rounded-full px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <UserCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden truncate xl:inline">{username || 'Admin'}</span>
-            </Link>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Keluar"
-              title="Keluar"
-              onClick={handleLogout}
-              className="h-11 w-11 rounded-full text-muted-foreground hover:text-destructive"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <TooltipProvider delayDuration={250}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/profile"
+                    aria-label={username ? `Profil ${username}` : 'Profil'}
+                    className="inline-flex h-11 max-w-36 items-center gap-2 rounded-full px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <UserCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="hidden truncate xl:inline">{username || 'Admin'}</span>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{username ? `Profil ${username}` : 'Profil'}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Keluar"
+                    onClick={handleLogout}
+                    className="h-11 w-11 rounded-full text-muted-foreground hover:text-destructive"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Keluar</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </motion.div>
         </motion.div>
       </header>
@@ -546,9 +555,9 @@ export default function NavSidebar() {
         <div className="flex h-14 items-center justify-between gap-3 px-3">
           <Link
             href="/dashboard"
-            className="flex min-w-0 items-center gap-2.5 rounded-xl pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+            className="flex min-w-0 items-center gap-2.5 rounded-field pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
             onClick={() => setMobileOpen(false)}
-            aria-label="Tagihan WiFi, Dashboard"
+            aria-label="Tagihan WiFi Dashboard"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]">
               <Wifi className="h-4 w-4" aria-hidden="true" />
@@ -563,7 +572,7 @@ export default function NavSidebar() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
                     transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="block truncate text-[13px] font-medium leading-4 text-[var(--ll-ink)]"
+                    className="block truncate text-label font-medium leading-4 text-[var(--ll-ink)]"
                   >
                     {activeItem?.label || 'Tagihan WiFi'}
                   </motion.span>
@@ -594,55 +603,26 @@ export default function NavSidebar() {
       >
         <div
           className={cn(
-            'relative flex items-stretch justify-center gap-0.5 overflow-hidden border border-[var(--ll-line)] p-1 [interpolate-size:allow-keywords] transition-[width,height,border-radius,background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.33,1,0.68,1)] will-change-transform',
-            compactMobileNav
-              ? 'ledger-glass mx-auto h-[3.25rem] w-[17rem] max-w-full rounded-[18px] shadow-[0_14px_35px_-18px_var(--ll-sheet-shadow)]'
-              : 'h-[4.25rem] w-full rounded-[20px] bg-[var(--ll-sheet)] shadow-[0_18px_45px_-20px_var(--ll-sheet-shadow)]'
+            'relative flex h-[4.25rem] w-full items-stretch justify-center gap-0.5 overflow-hidden rounded-panel border p-1 transition-[background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.33,1,0.68,1)]',
+            mobileNavTransparent
+              ? 'ledger-glass border-transparent shadow-none'
+              : 'border-[var(--ll-line)] bg-[var(--ll-sheet)] shadow-[0_18px_45px_-20px_var(--ll-sheet-shadow)]'
           )}
         >
-          <div
-            className={cn(
-              'grid shrink-0 overflow-hidden transition-[grid-template-columns,opacity] duration-300 ease-[cubic-bezier(0.33,1,0.68,1)]',
-              compactMobileNav ? 'grid-cols-[1fr] opacity-100' : '-mr-0.5 grid-cols-[0fr] opacity-0'
-            )}
-            aria-hidden={!compactMobileNav || undefined}
-          >
-            <div className="min-w-0 overflow-hidden">
-              <Link
-                href={compactActiveItem.href}
-                aria-current={activeItem ? 'page' : undefined}
-                tabIndex={compactMobileNav ? undefined : -1}
-                onClick={() => setMobileOpen(false)}
-                className="flex h-full items-center gap-2 rounded-[12px] px-2 text-[11px] font-semibold text-[var(--ll-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--ll-chip)] text-[var(--ll-accent)]">
-                  <CompactActiveIcon className="h-[18px] w-[18px]" aria-hidden="true" />
-                </span>
-                <span className="max-w-[6.5rem] truncate">{compactActiveItem.label}</span>
-              </Link>
-            </div>
-          </div>
           {mobileNav.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const hidden = compactMobileNav && !isActive;
             return (
               <div
                 key={item.href}
-                className={cn(
-                  'min-w-0 overflow-hidden transition-[width,opacity] duration-300 ease-[cubic-bezier(0.33,1,0.68,1)]',
-                  hidden ? 'w-0 opacity-0 pointer-events-none' : 'opacity-100',
-                  compactMobileNav ? 'shrink-0' : 'flex-1'
-                )}
-                aria-hidden={hidden || undefined}
+                className="min-w-0 flex-1 overflow-hidden"
               >
                 <Link
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  tabIndex={hidden ? -1 : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    'relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 pb-1 text-[10px] font-medium transition-[color,transform,background-color] duration-150 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+                    'relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-field px-1 pb-1 text-micro font-medium transition-[color,transform,background-color] duration-150 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
                     isActive ? 'text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
                   )}
                 >
@@ -682,8 +662,7 @@ export default function NavSidebar() {
             aria-controls="mobile-navigation"
             onClick={toggleMobileMenu}
             className={cn(
-              'relative flex h-full w-[4.75rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[10px] font-medium transition-[color,transform,background-color] duration-150 hover:bg-transparent motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
-              compactMobileNav ? 'pb-0' : 'pb-1',
+              'relative flex h-full w-[4.75rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-field px-1 pb-1 text-micro font-medium transition-[color,transform,background-color] duration-150 hover:bg-transparent motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
               mobileOpen ? 'bg-[var(--ll-chip)] text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
             )}
           >
@@ -723,7 +702,7 @@ export default function NavSidebar() {
               role="dialog"
               aria-modal="true"
               aria-label="Semua menu"
-              className="pointer-events-auto fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] flex max-h-[72dvh] flex-col overflow-hidden overscroll-contain rounded-[26px] border border-[var(--ll-line)] bg-[var(--ll-sheet)] pb-3 shadow-[0_28px_70px_-24px_var(--ll-sheet-shadow)]"
+              className="pointer-events-auto fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] flex max-h-[72dvh] flex-col overflow-hidden overscroll-contain rounded-sheet border border-[var(--ll-line)] bg-[var(--ll-sheet)] pb-3 shadow-[0_28px_70px_-24px_var(--ll-sheet-shadow)]"
               style={prefersReducedMotion ? undefined : { y: sheetDragY }}
               drag={prefersReducedMotion ? false : 'y'}
               dragControls={dragControls}

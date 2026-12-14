@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import ThemeToggle from '@/components/ThemeToggle';
 import { loginSchema } from '@/lib/login-validation';
 import { clearApiCache } from '@/lib/api-cache.mjs';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -56,67 +57,47 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+    <LedgerPage
+      contained
+      mainClassName="pb-0 md:max-w-6xl md:justify-center md:px-8 md:pb-10"
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <Wifi aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Tagihan WiFi
         </p>
+      }
+      headerRight={
         <ThemeToggle
           showLabel={false}
           size="icon"
           className="h-11 w-11 cursor-pointer text-[var(--ll-ink)] hover:bg-[var(--ll-chip)] dark:text-[var(--ll-ink)] dark:hover:bg-[var(--ll-chip)]"
         />
-      </header>
-
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col">
-        <section aria-labelledby="login-title" className="px-5 pb-8 pt-6">
-          <h1
+      }
+    >
+      <div className="flex flex-1 flex-col md:grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,26rem)] md:items-center md:gap-14 lg:gap-20">
+        <div className="md:py-10">
+          <LedgerPageIntro
             id="login-title"
-            className="ledger-title ledger-reveal max-w-[11ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Catat Tagihan.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[31ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Pelanggan, setoran, dan kunjungan lapangan tersambung dalam satu catatan.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Pelanggan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Tagihan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Kunjungan</span>
-          </p>
-        </section>
+            title="Catat Tagihan."
+            description="Pelanggan, setoran, dan kunjungan lapangan tersambung dalam satu catatan."
+            breadcrumb={['Pelanggan', 'Tagihan', 'Kunjungan']}
+          />
+          <ol className="ledger-mono ledger-reveal hidden space-y-0 text-[var(--ll-muted)] md:block" style={{ '--ledger-delay': '0.24s' } as React.CSSProperties}>
+            {['Pelanggan', 'Tagihan', 'Setoran', 'Kunjungan'].map((item, index) => (
+              <li key={item} className="flex items-baseline gap-4 border-t border-[var(--ll-line)] py-3 last:border-b">
+                <span className="tabular-nums text-[var(--ll-accent)]">{String(index + 1).padStart(2, '0')}</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 md:mb-10 md:mt-8 md:rounded-[26px] md:pb-7">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 md:mx-0 md:my-0 md:rounded-sheet md:pt-7">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="group">
               <Label
                 htmlFor="username"
-                className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
+                className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
               >
                 Username
               </Label>
@@ -145,7 +126,7 @@ export default function LoginPage() {
             <div className="group">
               <Label
                 htmlFor="password"
-                className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
+                className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
               >
                 Password
               </Label>
@@ -181,7 +162,7 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="ledger-error flex items-start gap-2.5 rounded-xl bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
+                className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
               >
                 <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -192,7 +173,7 @@ export default function LoginPage() {
               type="submit"
               disabled={loading}
               aria-busy={loading}
-              className="ledger-cta mt-2 flex h-14 w-full cursor-pointer items-center justify-center rounded-full px-5 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] disabled:cursor-default"
+              className="ledger-cta mt-2 flex h-14 w-full cursor-pointer items-center justify-center rounded-full px-5 text-prose font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] disabled:cursor-default"
             >
               {loading ? (
                 <>
@@ -203,7 +184,7 @@ export default function LoginPage() {
             </button>
           </form>
         </section>
-      </main>
-    </div>
+      </div>
+    </LedgerPage>
   );
 }

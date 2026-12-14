@@ -38,8 +38,9 @@ import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { getBillingOutstandingAmount, getBillingPaidAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { isPositiveAmount, isValidOptionalPhoneNumber } from '@/lib/form-validation';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
-import { API_CACHE_TTL, cachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
-
+import { formatRupiah } from '@/lib/utils';
+import { API_CACHE_TTL, cachedFetch, invalidateApiCache } from '@/lib/api-cache.mjs';
+import LedgerPage from '@/components/LedgerPage';
 interface Billing {
   _id: string;
   customerName: string;
@@ -86,7 +87,7 @@ export default function CustomerDetailPage() {
   const customerName = searchParams.get('name') || '';
   const isArchiveView = searchParams.get('archived') === 'true';
   const [customer, setCustomer] = useState<{ name: string; address: string; phone?: string; status?: 'active' | 'inactive'; packageId?: Package | string | null } | null>(null);
-  const [packages, setPackages] = useState<Package[]>(() => (peekCachedJson('/api/packages') as Package[] | null) ?? []);
+  const [packages, setPackages] = useState<Package[]>([]);
   const [billings, setBillings] = useState<Billing[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingCustomer, setSavingCustomer] = useState(false);
@@ -316,10 +317,6 @@ export default function CustomerDetailPage() {
     }
   };
 
-  const formatRupiah = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-  };
-
   const formatDateTime = (value: string) => new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -355,7 +352,7 @@ export default function CustomerDetailPage() {
     : sortedBillings;
 
   const getStatusBadge = (status: string) => {
-    const baseClassName = 'ledger-mono inline-flex px-2 py-0.5 rounded-full text-[10px]';
+    const baseClassName = 'ledger-mono inline-flex px-2 py-0.5 rounded-full text-micro';
 
     if (status === 'TF' || status === 'Cash' || status === 'Lunas') {
       return <span className={`${baseClassName} bg-emerald-500/10 text-emerald-600 dark:text-emerald-400`}>{status === 'TF' ? 'Transfer' : status === 'Cash' ? 'Tunai' : 'Lunas'}</span>;
@@ -395,23 +392,10 @@ export default function CustomerDetailPage() {
   const totalOutstanding = billings.reduce((sum, billing) => sum + getBillingOutstandingAmount(billing), 0);
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col items-center">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+    <LedgerPage
+      contained
+      mainClassName=""
+      header={
         <Link
           href={isArchived ? '/archived' : '/dashboard'}
           className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] rounded-lg p-1 -ml-1"
@@ -419,18 +403,19 @@ export default function CustomerDetailPage() {
           <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.5} />
           {isArchived ? 'Arsip' : 'Kembali'}
         </Link>
+      }
+      headerRight={
         <ThemeToggle
           showLabel={false}
           size="icon"
           className="h-11 w-11 cursor-pointer text-[var(--ll-ink)] hover:bg-[var(--ll-chip)] dark:text-[var(--ll-ink)] dark:hover:bg-[var(--ll-chip)]"
         />
-      </header>
-
-      <main className="relative z-10 flex w-full max-w-[520px] flex-1 flex-col">
+      }
+    >
         <section className="px-5 pb-8 pt-6">
           <div className="flex items-start justify-between gap-4">
             <h1
-              className="ledger-title ledger-reveal max-w-[11ch] text-[clamp(2.4rem,10vw,3.2rem)] font-medium leading-[0.98]"
+              className="ledger-title ledger-reveal max-w-[12ch] ledger-hero font-medium"
               style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
             >
               {displayCustomerName}.
@@ -473,16 +458,16 @@ export default function CustomerDetailPage() {
           >
             <div>
               <p>Total Bayar</p>
-              <p className="mt-1 text-[15px] font-medium text-[var(--ll-ink)] normal-case tracking-normal">{formatRupiah(totalPaid)}</p>
+              <p className="mt-1 text-prose font-medium text-[var(--ll-ink)] normal-case tracking-normal">{formatRupiah(totalPaid)}</p>
             </div>
             <div>
               <p>Sisa Cicilan</p>
-              <p className="mt-1 text-[15px] font-medium text-[var(--ll-accent)] normal-case tracking-normal">{formatRupiah(totalOutstanding)}</p>
+              <p className="mt-1 text-prose font-medium text-[var(--ll-accent)] normal-case tracking-normal">{formatRupiah(totalOutstanding)}</p>
             </div>
           </div>
         </section>
 
-        <div className="ledger-sheet mt-auto flex flex-col gap-8 rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-8 md:mb-10 md:mt-8 md:rounded-[26px] md:pb-10">
+        <div className="ledger-sheet mt-auto flex flex-col gap-8 rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-8 md:mb-10 md:mt-8 md:rounded-sheet md:pb-10">
           {/* Form and History content here */}
           <section className="space-y-6">
             <div className="flex items-center justify-between">
@@ -501,20 +486,20 @@ export default function CustomerDetailPage() {
             {editingCustomer ? (
               <form onSubmit={handleSaveCustomer} className="space-y-4">
                 <div className="group">
-                  <Label htmlFor="customer-address" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Alamat</Label>
+                  <Label htmlFor="customer-address" className="mb-2 block text-label font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Alamat</Label>
                   <input id="customer-address" value={customerAddress} onChange={(e) => setCustomerAddress(e.target.value)} className="ledger-field" />
                 </div>
                 <div className="group">
-                  <Label htmlFor="customer-phone" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Nomor HP</Label>
+                  <Label htmlFor="customer-phone" className="mb-2 block text-label font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Nomor HP</Label>
                   <input id="customer-phone" type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} autoComplete="tel" className="ledger-field" />
                 </div>
                 <div className="group">
-                  <Label className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Paket</Label>
+                  <Label className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Paket</Label>
                   <Select value={customerPackageId} onValueChange={setCustomerPackageId}>
                     <SelectTrigger className="ledger-field flex h-14 w-full items-center justify-between border-0 bg-[var(--ll-field)] px-4 text-left outline-none ring-0 focus:ring-0 focus:ring-offset-0">
                       <SelectValue placeholder="Pilih paket" />
                     </SelectTrigger>
-                    <SelectContent className="border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)]">
+                    <SelectContent>
                       {packages.map((pkg) => (
                         <SelectItem key={pkg._id} value={pkg._id} className="focus:bg-[var(--ll-field-active)] focus:text-[var(--ll-ink)]">
                           {pkg.name} - {formatRupiah(pkg.price)}
@@ -535,15 +520,15 @@ export default function CustomerDetailPage() {
             ) : (
               <div className="grid grid-cols-2 gap-y-5 text-sm">
                 <div>
-                  <p className="ledger-mono text-[10px] text-[var(--ll-muted)]">Status</p>
+                  <p className="ledger-mono text-micro text-[var(--ll-muted)]">Status</p>
                   <p className="mt-1 font-medium">{isArchived ? 'Arsip' : 'Aktif'}</p>
                 </div>
                 <div>
-                  <p className="ledger-mono text-[10px] text-[var(--ll-muted)]">Paket</p>
+                  <p className="ledger-mono text-micro text-[var(--ll-muted)]">Paket</p>
                   <p className="mt-1 font-medium">{currentPackage?.name || '-'}</p>
                 </div>
                 <div className="col-span-2">
-                  <p className="ledger-mono text-[10px] text-[var(--ll-muted)]">Tagihan Aktif</p>
+                  <p className="ledger-mono text-micro text-[var(--ll-muted)]">Tagihan Aktif</p>
                   <p className="mt-1 text-lg font-bold text-[var(--ll-cta)]">{formatRupiah(currentDueAmount)}</p>
                 </div>
               </div>
@@ -556,7 +541,7 @@ export default function CustomerDetailPage() {
               <form onSubmit={handleAddBilling} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="group">
-                    <Label htmlFor="billing-month" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Bulan</Label>
+                    <Label htmlFor="billing-month" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Bulan</Label>
                     <button
                       id="billing-month"
                       type="button"
@@ -568,12 +553,12 @@ export default function CustomerDetailPage() {
                     </button>
                   </div>
                   <div className="group">
-                    <Label className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Tahun</Label>
+                    <Label className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Tahun</Label>
                     <Select value={billingYear} onValueChange={setBillingYear}>
-                      <SelectTrigger className="flex h-14 w-full items-center justify-between rounded-[14px] border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-[var(--ll-ink)] outline-none shadow-none focus:ring-0">
+                      <SelectTrigger className="flex h-14 w-full items-center justify-between rounded-field border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-[var(--ll-ink)] outline-none shadow-none focus:ring-0">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="z-50 rounded-xl border border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] shadow-lg">
+                      <SelectContent className="z-50">
                         {[2024, 2025, 2026, 2027].map((y) => (
                           <SelectItem key={y} value={String(y)} className="cursor-pointer focus:bg-[var(--ll-field-active)] focus:text-[var(--ll-ink)]">{y}</SelectItem>
                         ))}
@@ -583,12 +568,12 @@ export default function CustomerDetailPage() {
                 </div>
 
                 <div className="group">
-                  <Label className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Status Pembayaran</Label>
+                  <Label className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Status Pembayaran</Label>
                   <div className="grid grid-cols-2 gap-2">
                     {[
-                      { id: 'TF', label: 'Transfer' },
-                      { id: 'Cash', label: 'Tunai' },
-                      ...(!selectedBilling ? [{ id: 'Belum Bayar', label: 'Belum Bayar' }] : []),
+                      { id: 'TF' as const, label: 'Transfer' },
+                      { id: 'Cash' as const, label: 'Tunai' },
+                      ...(!selectedBilling ? [{ id: 'Belum Bayar' as const, label: 'Belum Bayar' }] : []),
                     ].map((item) => {
                       const active = billingStatus === item.id;
                       return (
@@ -597,7 +582,7 @@ export default function CustomerDetailPage() {
                           type="button"
                           aria-pressed={active}
                           onClick={() => {
-                            const nextStatus = item.id as any;
+                            const nextStatus = item.id;
                             setBillingStatus(nextStatus);
                             if (nextStatus === 'Belum Bayar') setBillingAmount('');
                             else if (nextStatus === 'TF' || nextStatus === 'Cash') setBillingAmount(String(currentRemainingAmount));
@@ -617,7 +602,7 @@ export default function CustomerDetailPage() {
 
                 {billingStatus !== 'Belum Bayar' && billingStatus !== '' && (
                   <div className="group animate-ledger-rise-in">
-                    <Label htmlFor="billing-amount" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Nominal</Label>
+                    <Label htmlFor="billing-amount" className="mb-2 block text-label font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Nominal</Label>
                     <input
                       id="billing-amount"
                       inputMode="numeric"
@@ -631,7 +616,7 @@ export default function CustomerDetailPage() {
                 )}
 
                 <div className="group">
-                  <Label htmlFor="billing-note" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Catatan</Label>
+                  <Label htmlFor="billing-note" className="mb-2 block text-label font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Catatan</Label>
                   <textarea
                     id="billing-note"
                     value={billingNote}
@@ -674,7 +659,7 @@ export default function CustomerDetailPage() {
                         aria-expanded={isExpanded}
                         aria-controls={`billing-details-${billing._id}`}
                         onClick={() => handleBillingRowClick(billing._id)}
-                        className="flex w-full items-center justify-between rounded-2xl bg-[var(--ll-field)] p-4 text-left outline-none transition-colors hover:bg-[var(--ll-field-active)] focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                        className="flex w-full items-center justify-between rounded-panel bg-[var(--ll-field)] p-4 text-left outline-none transition-colors hover:bg-[var(--ll-field-active)] focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
                       >
                         <div>
                           <p className="text-sm font-medium">{billing.month} {billing.year}</p>
@@ -689,7 +674,7 @@ export default function CustomerDetailPage() {
                       {isExpanded && (
                         <div id={`billing-details-${billing._id}`} className="animate-fade-in mt-2 space-y-2 pl-4">
                           {paymentHistory.map((payment, idx) => (
-                            <div key={idx} className="relative rounded-xl border border-[var(--ll-line)] p-3 text-xs">
+                            <div key={idx} className="relative rounded-panel border border-[var(--ll-line)] p-3 text-xs">
                               <div className="flex justify-between font-medium">
                                 <span>{payment.isSettlementAllocation ? 'Alokasi' : `Bayar #${idx + 1}`}</span>
                                 <span className="text-[var(--ll-accent)]">{formatRupiah(payment.amount)}</span>
@@ -714,10 +699,9 @@ export default function CustomerDetailPage() {
             )}
           </section>
         </div>
-      </main>
 
       <Dialog open={monthPickerOpen} onOpenChange={setMonthPickerOpen}>
-        <DialogContent className="ledger-sheet border-0 md:max-w-md rounded-[26px] p-6">
+        <DialogContent className="ledger-sheet border-0 md:max-w-md rounded-sheet p-6">
           <DialogHeader className="sr-only">
             <DialogTitle>Pilih Bulan</DialogTitle>
           </DialogHeader>
@@ -733,14 +717,14 @@ export default function CustomerDetailPage() {
                     setBillingMonth(month);
                     setMonthPickerOpen(false);
                   }}
-                  className={`flex h-14 flex-col items-center justify-center rounded-2xl border text-sm font-medium transition-all ${
+                  className={`flex h-14 flex-col items-center justify-center rounded-field border text-sm font-medium transition-all ${
                     active
                       ? 'border-[var(--ll-accent)] bg-[var(--ll-cta)] text-[var(--ll-cta-ink)] shadow-sm'
                       : 'border-[var(--ll-line)] bg-[var(--ll-field)] text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)]'
                   }`}
                 >
                   <span className="text-sm font-semibold">{monthShortNames[index]}</span>
-                  <span className="text-[10px] opacity-85">{month}</span>
+                  <span className="text-micro opacity-85">{month}</span>
                 </button>
               );
             })}
@@ -750,7 +734,7 @@ export default function CustomerDetailPage() {
 
       {/* Delete confirmation */}
       {canManageData && <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <AlertDialogContent className="ledger-sheet border-0 rounded-[26px]">
+        <AlertDialogContent className="ledger-sheet border-0 rounded-sheet">
           <AlertDialogHeader>
             <AlertDialogTitle className="ledger-mono text-[var(--ll-muted)]">Hapus Tagihan?</AlertDialogTitle>
             <AlertDialogDescription className="text-[var(--ll-ink)]">
@@ -771,7 +755,7 @@ export default function CustomerDetailPage() {
 
       {/* Edit dialog */}
       {canManageData && <Dialog open={!!editBilling} onOpenChange={(open) => !open && setEditBilling(null)}>
-        <DialogContent className="ledger-sheet border-0 rounded-[26px]">
+        <DialogContent className="ledger-sheet border-0 rounded-sheet">
           <DialogHeader>
             <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Edit Tagihan</DialogTitle>
             <DialogDescription className="text-[var(--ll-ink)]">
@@ -780,7 +764,7 @@ export default function CustomerDetailPage() {
           </DialogHeader>
           <form onSubmit={handleEditSave} className="space-y-4 pt-2">
             <div className="group">
-              <Label className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Status Pembayaran</Label>
+              <Label className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Status Pembayaran</Label>
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: 'TF', label: 'Transfer' },
@@ -809,7 +793,7 @@ export default function CustomerDetailPage() {
 
             {editStatus === 'Nyicil' && (
               <div className="group animate-fade-in">
-                <Label htmlFor="edit-installment" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Total Cicilan Dibayar</Label>
+                <Label htmlFor="edit-installment" className="mb-2 block text-label font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Total Cicilan Dibayar</Label>
                 <input
                   id="edit-installment"
                   inputMode="numeric"
@@ -823,7 +807,7 @@ export default function CustomerDetailPage() {
             )}
 
             <div className="group">
-              <Label htmlFor="edit-note" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Catatan</Label>
+              <Label htmlFor="edit-note" className="mb-2 block text-label font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Catatan</Label>
               <textarea
                 id="edit-note"
                 value={editNote}
@@ -852,6 +836,6 @@ export default function CustomerDetailPage() {
           </form>
         </DialogContent>
       </Dialog>}
-    </div>
+    </LedgerPage>
   );
 }

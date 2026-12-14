@@ -1,0 +1,18 @@
+{
+  "4": "responsive-dialog.tsx",
+  "14": "use-toast.ts",
+  "17": "ci.yml",
+  "18": "devDependencies",
+  "22": "compilerOptions",
+  "24": "form.tsx",
+  "26": "components.json",
+  "31": "chart.tsx",
+  "36": "eslint.config.mjs",
+  "41": "scripts",
+  "45": "overrides",
+  "46": "@radix-ui/react-aspect-ratio",
+  "47": "@radix-ui/react-collapsible",
+  "48": "next.config.js",
+  "52": "input-otp",
+  "64": "postcss.config.js"
+}

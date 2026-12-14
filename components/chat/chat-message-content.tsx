@@ -20,7 +20,7 @@ import {
   isChatAIProvider,
 } from '@/lib/chat-answer';
 
-export type Message = { role: 'user' | 'assistant'; content: string };
+export type Message = { role: 'user' | 'assistant'; content: string; createdAt?: string };
 export type ChatWebSource = { title: string; url: string };
 export type ChatWebImage = { title: string; thumbnail: string; url: string };
 
@@ -29,7 +29,8 @@ export function isMessage(value: unknown): value is Message {
   return 'role' in value
     && (value.role === 'user' || value.role === 'assistant')
     && 'content' in value
-    && typeof value.content === 'string';
+    && typeof value.content === 'string'
+    && (!('createdAt' in value) || typeof value.createdAt === 'string');
 }
 
 export function isChatAISettings(value: unknown): value is ChatAISettings {
@@ -226,7 +227,7 @@ export function renderChatMessage(
     blocks.push(
       <div
         key={`table-${blockIndex++}`}
-        className="max-w-full overflow-x-auto rounded-[16px] border border-[var(--ll-line)]"
+        className="max-w-full overflow-x-auto rounded-card border border-[var(--ll-line)]"
         role="region"
         aria-label="Tabel jawaban yang dapat digulir"
         tabIndex={0}
@@ -336,7 +337,7 @@ export function renderChatMessage(
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Buka sumber gambar: ${image.title}`}
-            className="group min-w-0 overflow-hidden rounded-[14px] border border-[var(--ll-line)] bg-[var(--ll-sheet)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+            className="group min-w-0 overflow-hidden rounded-field border border-[var(--ll-line)] bg-[var(--ll-sheet)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
           >
             <span className="relative block aspect-[4/3] overflow-hidden">
               <Image

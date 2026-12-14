@@ -3,17 +3,17 @@ import { isIP } from 'node:net';
 export const UNKNOWN_CLIENT_IP = 'unknown';
 
 const IP_HEADERS = [
-  'x-forwarded-for',
-  'x-real-ip',
   'cf-connecting-ip',
-  'x-nf-client-connection-ip',
   'true-client-ip',
+  'x-nf-client-connection-ip',
+  'x-real-ip',
+  'x-forwarded-for',
 ];
 
 function normalizeIp(value: string | null): string | null {
   if (!value) return null;
 
-  const candidate = value.split(',')[0].trim();
+  const candidate = value.trim();
   if (!candidate) return null;
   if (isIP(candidate)) return candidate;
 
@@ -36,7 +36,13 @@ export function getClientIp(request: Request): string {
   const headers = configuredHeader ? [configuredHeader] : IP_HEADERS;
 
   for (const header of headers) {
-    const ip = normalizeIp(request.headers.get(header));
+    const raw = request.headers.get(header);
+    // X-Forwarded-For bisa berisi daftar "spooffed, ..., ip-dari-proxy-terdekat".
+    // Ambil entri terakhir, bukan yang pertama: entri pertama bisa dikarang klien.
+    const value = header === 'x-forwarded-for' && raw
+      ? raw.split(',').at(-1) ?? null
+      : raw;
+    const ip = normalizeIp(value);
     if (ip) return ip;
   }
 

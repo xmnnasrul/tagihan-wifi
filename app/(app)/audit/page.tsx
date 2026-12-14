@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
-  CalendarDays,
   ChevronDown,
   ChevronRight,
   History,
@@ -20,7 +19,9 @@ import {
   ResponsiveDialogTitle,
 } from '@/components/ui/responsive-dialog';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
+import { DatePicker } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface AuditEntry {
   _id: string;
@@ -183,52 +184,28 @@ export default function AuditPage() {
 
   if (!canViewAudit) {
     return (
-      <div role="alert" className="rounded-lg border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
+      <div role="alert" className="rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] px-5 py-4 text-sm text-[var(--ll-muted)]">
         Log aktivitas hanya dapat diakses admin.
       </div>
     );
   }
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[620px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <ScrollText aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Buku Aktivitas
         </p>
-      </header>
-
-      <main className="relative z-10 mx-auto flex w-full max-w-[620px] flex-1 flex-col pb-6">
-        <section aria-labelledby="audit-title" className="px-5 pb-5 pt-5">
-          <h1
-            id="audit-title"
-            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.2rem,9vw,3rem)] font-medium leading-[1.02]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Log Aktivitas.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Catatan perubahan data dan akun petugas, urut dari yang terbaru.
-          </p>
-        </section>
+      }
+      maxWidth="wide"
+    >
+      <LedgerPageIntro
+        id="audit-title"
+        title="Log Aktivitas."
+        description="Catatan perubahan data dan akun petugas, urut dari yang terbaru."
+        className="pb-5 pt-5"
+      />
 
         <section aria-labelledby="audit-recap-title" className="px-5 pb-5">
           <h2 id="audit-recap-title" className="sr-only">Ringkasan aktivitas</h2>
@@ -237,14 +214,14 @@ export default function AuditPage() {
             className="ledger-reveal grid grid-cols-2 gap-2.5"
             style={{ '--ledger-delay': '0.18s' } as React.CSSProperties}
           >
-            <div className="relative overflow-hidden rounded-xl border border-[var(--ll-line)] bg-[var(--ll-sheet)]/70 px-3.5 py-3">
+            <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] px-3.5 py-3">
               <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-[var(--ll-accent)]" />
               <p className="ledger-mono text-[var(--ll-muted)]">Entri dimuat</p>
               <p className="mt-1.5 text-xl font-semibold tabular-nums text-[var(--ll-ink)]">
                 {loading ? '–' : items.length}
               </p>
             </div>
-            <div className="relative overflow-hidden rounded-xl border border-[var(--ll-line)] bg-[var(--ll-sheet)]/70 px-3.5 py-3">
+            <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] px-3.5 py-3">
               <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-[var(--ll-line)]" />
               <p className="ledger-mono text-[var(--ll-muted)]">Hari ini</p>
               <p className="mt-1.5 text-xl font-semibold tabular-nums text-[var(--ll-ink)]">
@@ -254,29 +231,16 @@ export default function AuditPage() {
           </div>
         </section>
 
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-6 pt-6 md:mb-10 md:rounded-[26px] md:pb-7">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-6 pt-6 md:mb-10 md:rounded-sheet md:pb-7">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0">
-              <label htmlFor="audit-date" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">
+              <label htmlFor="audit-date" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">
                 Tanggal
               </label>
-              <div className="relative">
-                <CalendarDays
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]"
-                />
-                <input
-                  id="audit-date"
-                  type="date"
-                  value={dateFilter}
-                  data-empty={dateFilter === ''}
-                  onChange={(event) => setDateFilter(event.target.value)}
-                  className="ledger-field date-input-calendar !pl-10 text-[15px]"
-                />
-              </div>
+              <DatePicker id="audit-date" value={dateFilter} onChange={setDateFilter} ariaLabel="Tanggal" />
             </div>
             <div className="min-w-0">
-              <label htmlFor="audit-category" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">
+              <label htmlFor="audit-category" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">
                 Kategori
               </label>
               <div className="relative">
@@ -284,7 +248,7 @@ export default function AuditPage() {
                   id="audit-category"
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
-                  className="ledger-field appearance-none pr-10 text-[15px]"
+                  className="ledger-field appearance-none pr-10 text-prose"
                 >
                   {Object.entries(categoryLabels).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
@@ -316,7 +280,7 @@ export default function AuditPage() {
           </div>
 
           {error ? (
-            <div role="alert" className="mt-4 rounded-xl border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-4 py-3.5">
+            <div role="alert" className="mt-4 rounded-card border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-4 py-3.5">
               <p className="text-sm font-medium text-[var(--ll-error-ink)]">Log aktivitas gagal dimuat.</p>
               <p className="mt-0.5 text-xs text-[var(--ll-error-ink)]/80">{error}</p>
               <button
@@ -328,17 +292,17 @@ export default function AuditPage() {
               </button>
             </div>
           ) : loading ? (
-            <div role="status" aria-label="Memuat log aktivitas" className="mt-4 overflow-hidden rounded-xl border border-[var(--ll-line)]">
+            <div role="status" aria-label="Memuat log aktivitas" className="mt-4 overflow-hidden rounded-panel border border-[var(--ll-line)]">
               <div className="border-b border-[var(--ll-line)] bg-[var(--ll-field)] px-3.5 py-2.5">
-                <div className="h-2.5 w-28 animate-pulse rounded-full bg-[var(--ll-line)]" />
+                <div className="h-2.5 w-28 motion-safe:animate-pulse rounded-full bg-[var(--ll-line)]" />
               </div>
               <div className="divide-y divide-[var(--ll-line)]">
                 {[0, 1, 2, 3].map((row) => (
                   <div key={row} className="grid grid-cols-[52px_minmax(0,1fr)] gap-3 px-3.5 py-3.5">
-                    <div className="h-9 animate-pulse rounded-lg bg-[var(--ll-field)]" />
+                    <div className="h-9 motion-safe:animate-pulse rounded-lg bg-[var(--ll-field)]" />
                     <div className="space-y-2 py-0.5">
-                      <div className="h-3 w-2/3 animate-pulse rounded-full bg-[var(--ll-field)]" />
-                      <div className="h-2.5 w-1/2 animate-pulse rounded-full bg-[var(--ll-field)]" />
+                      <div className="h-3 w-2/3 motion-safe:animate-pulse rounded-full bg-[var(--ll-field)]" />
+                      <div className="h-2.5 w-1/2 motion-safe:animate-pulse rounded-full bg-[var(--ll-field)]" />
                     </div>
                   </div>
                 ))}
@@ -346,7 +310,7 @@ export default function AuditPage() {
               <span className="sr-only">Memuat log aktivitas…</span>
             </div>
           ) : items.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-dashed border-[var(--ll-line)] px-4 py-10 text-center">
+            <div className="mt-4 rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-10 text-center">
               <History aria-hidden="true" className="mx-auto h-6 w-6 text-[var(--ll-placeholder)]" />
               <p className="mt-2.5 text-sm font-medium text-[var(--ll-ink)]">Belum ada aktivitas tercatat</p>
               <p className="mt-1 text-xs text-[var(--ll-muted)]">
@@ -355,7 +319,7 @@ export default function AuditPage() {
             </div>
           ) : (
             <>
-              <div className="mt-4 overflow-hidden rounded-xl border border-[var(--ll-line)]">
+              <div className="mt-4 overflow-hidden rounded-panel border border-[var(--ll-line)]">
                 <div className="grid grid-cols-[52px_minmax(0,1fr)_20px] items-center gap-3 border-b border-[var(--ll-line)] bg-[var(--ll-field)] px-3.5 py-2.5">
                   <span className="ledger-mono text-[var(--ll-muted)]">Waktu</span>
                   <span className="ledger-mono text-[var(--ll-muted)]">Aktivitas</span>
@@ -388,8 +352,8 @@ export default function AuditPage() {
                       )}
                     >
                       <span className="flex flex-col leading-tight text-[var(--ll-muted)]">
-                        <span className="text-[11px] font-medium uppercase tracking-wider">{day}</span>
-                        <span className="mt-0.5 text-[11px] tabular-nums">{clock}</span>
+                        <span className="text-mini font-medium uppercase tracking-wider">{day}</span>
+                        <span className="mt-0.5 text-mini tabular-nums">{clock}</span>
                       </span>
                       <span className="min-w-0">
                         <span className="flex min-w-0 items-center gap-1.5">
@@ -399,7 +363,7 @@ export default function AuditPage() {
                           {hasChanges && <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-[var(--ll-accent)]" />}
                         </span>
                         <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-[var(--ll-muted)]">
-                          <span className="shrink-0 rounded bg-[var(--ll-chip)] px-1.5 py-0.5 text-[10px]">
+                          <span className="shrink-0 rounded bg-[var(--ll-chip)] px-1.5 py-0.5 text-micro">
                             {categoryLabels[entry.entityType] || entry.entityType}
                           </span>
                           <span className="truncate" title={entry.entityLabel}>{entry.entityLabel}</span>
@@ -422,7 +386,7 @@ export default function AuditPage() {
                     type="button"
                     disabled={loadingMore}
                     onClick={() => void fetchItems(page + 1, false)}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--ll-line)] px-4 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-field)] disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-panel border border-[var(--ll-line)] px-4 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-field)] disabled:opacity-60"
                   >
                     {loadingMore && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
                     {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
@@ -432,7 +396,6 @@ export default function AuditPage() {
             </>
           )}
         </section>
-      </main>
 
       <ResponsiveDialog
         open={open}
@@ -441,10 +404,10 @@ export default function AuditPage() {
           if (!next) setSelectedId(null);
         }}
       >
-        <ResponsiveDialogContent className="ledger-chrome border-[var(--ll-line)] bg-[var(--ll-sheet)] p-5 text-[var(--ll-ink)] md:max-w-lg md:rounded-[24px] md:p-6">
+        <ResponsiveDialogContent className="border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] md:max-w-lg md:rounded-sheet md:p-6">
           {item ? (
             <>
-              <ResponsiveDialogHeader>
+              <ResponsiveDialogHeader className="p-0 text-left">
                 <p className="ledger-mono text-[var(--ll-accent)]">Rincian entri</p>
                 <ResponsiveDialogTitle className="ledger-title pr-8 text-xl font-semibold leading-tight">
                   {actionLabels[item.action] || item.action}
@@ -454,20 +417,20 @@ export default function AuditPage() {
                 </ResponsiveDialogDescription>
               </ResponsiveDialogHeader>
 
-              <div className="mt-4">
+              <div>
                 {(() => {
                   const before = item.changes?.before || {};
                   const after = item.changes?.after || {};
                   const fields = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]));
                   if (fields.length === 0) {
                     return (
-                      <p className="rounded-xl border border-dashed border-[var(--ll-line)] px-4 py-6 text-center text-sm text-[var(--ll-muted)]">
+                      <p className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-6 text-center text-sm text-[var(--ll-muted)]">
                         Rincian sebelum/sesudah tidak tersedia untuk aktivitas ini.
                       </p>
                     );
                   }
                   return (
-                    <ul className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-xl border border-[var(--ll-line)]">
+                    <ul className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-panel border border-[var(--ll-line)]">
                       {fields.map((field) => {
                         const beforeExists = Object.prototype.hasOwnProperty.call(before, field);
                         const afterExists = Object.prototype.hasOwnProperty.call(after, field);
@@ -493,11 +456,11 @@ export default function AuditPage() {
                 })()}
               </div>
 
-              <p className="mt-4 text-xs leading-relaxed text-[var(--ll-muted)]">
+              <p className="text-xs leading-relaxed text-[var(--ll-muted)]">
                 Entri mencatat pelaku, waktu, dan nilai sebelum-sesudah perubahan.
               </p>
 
-              <ResponsiveDialogFooter className="mt-5">
+              <ResponsiveDialogFooter className="p-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -514,6 +477,6 @@ export default function AuditPage() {
           ) : null}
         </ResponsiveDialogContent>
       </ResponsiveDialog>
-    </div>
+    </LedgerPage>
   );
 }

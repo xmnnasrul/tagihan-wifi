@@ -18,6 +18,16 @@ const config: Config = {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+        field: 'var(--radius-field)',
+        card: 'var(--radius-card)',
+        panel: 'var(--radius-panel)',
+        sheet: 'var(--radius-sheet)',
+      },
+      fontSize: {
+        micro: ['0.625rem', { lineHeight: '1.4' }],
+        mini: ['0.6875rem', { lineHeight: '1.4' }],
+        label: ['0.8125rem', { lineHeight: '1.45' }],
+        prose: ['0.9375rem', { lineHeight: '1.55' }],
       },
       colors: {
         background: 'hsl(var(--background))',

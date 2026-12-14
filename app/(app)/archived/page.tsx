@@ -39,6 +39,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface ArchivedCustomer {
   _id: string;
@@ -137,10 +138,10 @@ function ArchivedListSkeleton() {
               <div className="h-3 w-24 motion-safe:animate-pulse rounded-sm bg-[var(--ll-muted)]/20" />
               <div className="h-px flex-1 bg-[var(--ll-line)]" />
             </div>
-            <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40">
+            <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)]">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="flex items-start gap-3 px-3.5 py-3.5">
-                  <div className="h-9 w-9 shrink-0 motion-safe:animate-pulse rounded-[14px] bg-[var(--ll-muted)]/15" />
+                  <div className="h-9 w-9 shrink-0 motion-safe:animate-pulse rounded-field bg-[var(--ll-muted)]/15" />
                   <div className="min-w-0 flex-1 space-y-2 pt-0.5">
                     <div className="h-3.5 w-32 max-w-[55%] motion-safe:animate-pulse rounded-sm bg-[var(--ll-muted)]/20" />
                     <div className="h-3 w-48 max-w-[80%] motion-safe:animate-pulse rounded-sm bg-[var(--ll-muted)]/15" />
@@ -305,61 +306,26 @@ export default function ArchivedCustomersPage() {
       : `${customers.length} pelanggan di arsip`;
 
   const outlineButton =
-    'inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-[13px] font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]';
+    'inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]';
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <Archive aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Arsip Pelanggan
         </p>
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="archived-title"
+        title="Arsip Pelanggan."
+        description="Pelanggan yang sudah berhenti berlangganan, dikelompokkan per bulan arsip."
+        breadcrumb={['Nama', 'Paket', 'Bulan']}
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
-        <section aria-labelledby="archived-title" className="px-5 pb-8 pt-6 sm:px-0">
-          <h1
-            id="archived-title"
-            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Arsip Pelanggan.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Pelanggan yang sudah berhenti berlangganan, dikelompokkan per bulan arsip.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Nama</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Paket</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Bulan</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
-          <div className="mx-auto w-full max-w-3xl space-y-5">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
+          <div className="mx-auto w-full max-w-5xl space-y-5">
             {!loading && !error && customers.length > 0 && (
               <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0 }}
@@ -421,14 +387,14 @@ export default function ArchivedCustomersPage() {
                   exit={{ opacity: 0 }}
                   transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
                   role="alert"
-                  className="rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-5 py-8 text-center"
+                  className="rounded-panel border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-5 py-8 text-center"
                 >
                   <AlertCircle className="mx-auto h-7 w-7 text-[var(--ll-error-ink)]" aria-hidden="true" />
                   <h2 className="mt-3 text-sm font-semibold text-[var(--ll-error-ink)]">Gagal memuat arsip</h2>
                   <p className="mx-auto mt-1 max-w-[38ch] text-sm leading-6 text-[var(--ll-error-ink)]/80">{error}</p>
                   <button
                     type="button"
-                    className="ledger-cta mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[13px] font-medium"
+                    className="ledger-cta mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-label font-medium"
                     onClick={() => setReloadKey((value) => value + 1)}
                   >
                     Coba lagi
@@ -441,7 +407,7 @@ export default function ArchivedCustomersPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
-                  className="rounded-[22px] border border-dashed border-[var(--ll-line)] px-6 py-12 text-center"
+                  className="rounded-panel border border-dashed border-[var(--ll-line)] px-6 py-12 text-center"
                 >
                   <UserX className="mx-auto h-8 w-8 text-[var(--ll-muted)]/60" aria-hidden="true" />
                   <h2 className="mt-3 text-sm font-semibold text-[var(--ll-ink)]">Arsip masih kosong</h2>
@@ -459,7 +425,7 @@ export default function ArchivedCustomersPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: prefersReducedMotion ? 0 : DURATION.quick }}
-                  className="rounded-[22px] border border-[var(--ll-line)] px-6 py-12 text-center"
+                  className="rounded-panel border border-[var(--ll-line)] px-6 py-12 text-center"
                 >
                   <SearchX className="mx-auto h-8 w-8 text-[var(--ll-muted)]/60" aria-hidden="true" />
                   <h2 className="mt-3 text-sm font-semibold text-[var(--ll-ink)]">Arsip tidak ditemukan</h2>
@@ -497,13 +463,13 @@ export default function ArchivedCustomersPage() {
                           >
                             {group.label}
                           </h2>
-                          <span className="text-[11px] tabular-nums text-[var(--ll-muted)]/70">
+                          <span className="text-mini tabular-nums text-[var(--ll-muted)]/70">
                             {group.items.length} pelanggan
                           </span>
                           <span className="h-px flex-1 bg-[var(--ll-line)]" aria-hidden="true" />
                         </div>
 
-                        <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40">
+                        <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)]">
                           <AnimatePresence>
                             {group.items.map((customer, index) => {
                               const archivedDate = formatArchiveDate(customer.archivedAt);
@@ -524,7 +490,7 @@ export default function ArchivedCustomersPage() {
                                 >
                                   <div
                                     aria-hidden="true"
-                                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] bg-[var(--ll-chip)] text-sm font-semibold text-[var(--ll-accent)]"
+                                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-field bg-[var(--ll-chip)] text-sm font-semibold text-[var(--ll-accent)]"
                                   >
                                     {customer.name.charAt(0).toUpperCase()}
                                   </div>
@@ -542,7 +508,7 @@ export default function ArchivedCustomersPage() {
                                       <MapPin className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
                                       <span className="line-clamp-1">{customer.address || 'Alamat belum diisi'}</span>
                                     </p>
-                                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-[var(--ll-muted)]">
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-mini leading-4 text-[var(--ll-muted)]">
                                       <span className="inline-flex min-w-0 items-center gap-1">
                                         <Wifi className="h-3 w-3 shrink-0" aria-hidden="true" />
                                         <span className="truncate">{formatPackage(customer.packageId)}</span>
@@ -575,7 +541,7 @@ export default function ArchivedCustomersPage() {
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent
                                       align="end"
-                                      className="w-52 rounded-2xl border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)]"
+                                      className="w-52 rounded-card border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)]"
                                     >
                                       <DropdownMenuItem asChild className="min-h-11 cursor-pointer gap-2.5 px-2">
                                         <Link
@@ -626,7 +592,6 @@ export default function ArchivedCustomersPage() {
             </AnimatePresence>
           </div>
         </section>
-      </main>
 
       {canManageData && (
         <AlertDialog
@@ -635,7 +600,7 @@ export default function ArchivedCustomersPage() {
             if (!open && !deleting) setCustomerToDelete(null);
           }}
         >
-          <AlertDialogContent className="ledger-sheet rounded-[26px] border-0">
+          <AlertDialogContent className="ledger-sheet rounded-sheet border-0">
             <AlertDialogHeader>
               <AlertDialogTitle className="ledger-mono text-[var(--ll-muted)]">Hapus Pelanggan Permanen?</AlertDialogTitle>
               <AlertDialogDescription className="text-[var(--ll-ink)]">
@@ -670,6 +635,6 @@ export default function ArchivedCustomersPage() {
           </AlertDialogContent>
         </AlertDialog>
       )}
-    </div>
+    </LedgerPage>
   );
 }

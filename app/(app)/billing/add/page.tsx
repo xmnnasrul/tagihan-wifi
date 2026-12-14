@@ -7,8 +7,10 @@ import { toast } from 'sonner';
 
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { isValidOptionalPhoneNumber } from '@/lib/form-validation';
-import { API_CACHE_TTL, cachedFetch, hasCachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
-import { cn } from '@/lib/utils';
+import { API_CACHE_TTL, cachedFetch, invalidateApiCache } from '@/lib/api-cache.mjs';
+import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
+import { cn, formatRupiah } from '@/lib/utils';
+import LedgerPage from '@/components/LedgerPage';
 
 interface Package {
   _id: string;
@@ -24,8 +26,8 @@ export default function AddCustomerPage() {
   const currentUser = useCurrentUser();
   const canManageData = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
   const router = useRouter();
-  const [packages, setPackages] = useState<Package[]>(() => (peekCachedJson('/api/packages') as Package[] | null) ?? []);
-  const [packagesLoaded, setPackagesLoaded] = useState(() => hasCachedFetch('/api/packages'));
+  const [packages, setPackages] = useState<Package[]>([]);
+  const [packagesLoaded, setPackagesLoaded] = useState(false);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
@@ -33,6 +35,10 @@ export default function AddCustomerPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  useApiCacheSubscription('/api/packages', (json) => {
+    if (Array.isArray(json)) setPackages(json as Package[]);
+  });
 
   const nameRef = useRef<HTMLInputElement>(null);
   const addressRef = useRef<HTMLTextAreaElement>(null);
@@ -50,10 +56,6 @@ export default function AddCustomerPage() {
       .catch(() => toast.error('Gagal mengambil daftar paket'))
       .finally(() => setPackagesLoaded(true));
   }, []);
-
-  const formatRupiah = (amount: number) => new Intl.NumberFormat('id-ID', {
-    style: 'currency', currency: 'IDR', minimumFractionDigits: 0,
-  }).format(amount);
 
   const validate = (): FieldErrors => {
     const next: FieldErrors = {};
@@ -117,7 +119,7 @@ export default function AddCustomerPage() {
   if (!canManageData) {
     return (
       <div className="ledger-page flex min-h-dvh flex-col items-center justify-center px-5">
-        <div className="ledger-sheet w-full max-w-[520px] rounded-[26px] p-6 text-center">
+        <div className="ledger-sheet w-full max-w-[520px] rounded-sheet p-6 text-center">
           <h1 className="ledger-title text-xl font-medium">Akses hanya baca</h1>
           <p className="mt-3 text-sm text-[var(--ll-muted)]">Halaman ini hanya tersedia untuk akun admin.</p>
         </div>
@@ -128,23 +130,8 @@ export default function AddCustomerPage() {
   const phoneDescribedBy = ['customer-phone-hint', errors.phone && 'customer-phone-error'].filter(Boolean).join(' ');
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+    <LedgerPage
+      header={
         <button
           type="button"
           onClick={() => router.push('/dashboard')}
@@ -153,23 +140,23 @@ export default function AddCustomerPage() {
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
           Kembali
         </button>
-      </header>
-
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col">
-        <section aria-labelledby="add-customer-title" className="px-5 pb-8 pt-6">
+      }
+      mainClassName=""
+    >
+        <section aria-labelledby="add-customer-title" className="px-5 pb-8 pt-6 sm:px-0">
           <p className="ledger-mono ledger-reveal flex items-center gap-2 text-[var(--ll-muted)]" style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}>
             <FilePlus aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
             Pelanggan Baru
           </p>
           <h1
             id="add-customer-title"
-            className="ledger-title ledger-reveal mt-3 max-w-[11ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
+            className="ledger-title ledger-hero ledger-reveal mt-3 max-w-[12ch] font-medium"
             style={{ '--ledger-delay': '0.08s' } as React.CSSProperties}
           >
             Catat Pelanggan.
           </h1>
           <p
-            className="ledger-reveal mt-4 max-w-[31ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
+            className="ledger-reveal mt-4 max-w-[31ch] text-prose leading-[1.55] text-[var(--ll-muted)]"
             style={{ '--ledger-delay': '0.16s' } as React.CSSProperties}
           >
             Daftarkan pelanggan sebelum menambahkan tagihan bulanannya.
@@ -186,10 +173,10 @@ export default function AddCustomerPage() {
           </p>
         </section>
 
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 md:mb-10 md:mt-8 md:rounded-[26px] md:pb-7">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 md:mb-10 md:mt-8 md:rounded-sheet md:pb-7">
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <div className="group">
-              <label htmlFor="customer-name" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
+              <label htmlFor="customer-name" className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
                 Nama Pelanggan <span aria-hidden="true" className="text-[var(--ll-error-ink)]">*</span>
               </label>
               <input
@@ -211,7 +198,7 @@ export default function AddCustomerPage() {
                 className={cn('ledger-field', errors.name && 'shadow-[inset_0_0_0_1.5px_var(--ll-error-ink)]')}
               />
               {errors.name && (
-                <p id="customer-name-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-[13px] leading-5 text-[var(--ll-error-ink)]">
+                <p id="customer-name-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
                   <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {errors.name}
                 </p>
@@ -219,7 +206,7 @@ export default function AddCustomerPage() {
             </div>
 
             <div className="group">
-              <label htmlFor="customer-address" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
+              <label htmlFor="customer-address" className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
                 Alamat <span aria-hidden="true" className="text-[var(--ll-error-ink)]">*</span>
               </label>
               <textarea
@@ -241,7 +228,7 @@ export default function AddCustomerPage() {
                 className={cn('ledger-field ledger-textarea', errors.address && 'shadow-[inset_0_0_0_1.5px_var(--ll-error-ink)]')}
               />
               {errors.address && (
-                <p id="customer-address-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-[13px] leading-5 text-[var(--ll-error-ink)]">
+                <p id="customer-address-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
                   <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {errors.address}
                 </p>
@@ -249,7 +236,7 @@ export default function AddCustomerPage() {
             </div>
 
             <div className="group">
-              <label htmlFor="customer-phone" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
+              <label htmlFor="customer-phone" className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]">
                 Nomor HP
               </label>
               <input
@@ -269,9 +256,9 @@ export default function AddCustomerPage() {
                 aria-describedby={phoneDescribedBy || undefined}
                 className={cn('ledger-field', errors.phone && 'shadow-[inset_0_0_0_1.5px_var(--ll-error-ink)]')}
               />
-              <p id="customer-phone-hint" className="mt-2 text-[13px] leading-5 text-[var(--ll-muted)]">Opsional. Jika diisi, gunakan 8-15 angka.</p>
+              <p id="customer-phone-hint" className="mt-2 text-label leading-5 text-[var(--ll-muted)]">Opsional. Jika diisi, gunakan 8-15 angka.</p>
               {errors.phone && (
-                <p id="customer-phone-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-[13px] leading-5 text-[var(--ll-error-ink)]">
+                <p id="customer-phone-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
                   <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {errors.phone}
                 </p>
@@ -282,16 +269,16 @@ export default function AddCustomerPage() {
               ref={packageRef}
               aria-describedby={errors.packageId ? 'customer-package-error' : undefined}
             >
-              <legend className="mb-3 block text-[13px] font-medium text-[var(--ll-ink)]">
+              <legend className="mb-3 block text-label font-medium text-[var(--ll-ink)]">
                 Paket <span aria-hidden="true" className="text-[var(--ll-error-ink)]">*</span>
               </legend>
               <div className="space-y-2">
                 {!packagesLoaded ? (
                   Array.from({ length: 3 }).map((_, index) => (
-                    <div key={index} className="h-[58px] motion-safe:animate-pulse rounded-2xl bg-[var(--ll-field)]" aria-hidden="true" />
+                    <div key={index} className="h-[58px] motion-safe:animate-pulse rounded-card bg-[var(--ll-field)]" aria-hidden="true" />
                   ))
                 ) : packages.length === 0 ? (
-                  <p className="rounded-2xl bg-[var(--ll-field)] px-4 py-4 text-[13px] text-[var(--ll-muted)]">
+                  <p className="rounded-card bg-[var(--ll-field)] px-4 py-4 text-label text-[var(--ll-muted)]">
                     Belum ada paket. Tambahkan paket lebih dulu di halaman Paket Internet.
                   </p>
                 ) : (
@@ -302,7 +289,7 @@ export default function AddCustomerPage() {
                         key={pkg._id}
                         htmlFor={`customer-package-${pkg._id}`}
                         className={cn(
-                          'flex cursor-pointer items-center justify-between gap-4 rounded-2xl px-4 py-3.5 transition-colors duration-150',
+                          'flex cursor-pointer items-center justify-between gap-4 rounded-field px-4 py-3.5 transition-colors duration-150',
                           'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ll-accent)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[var(--ll-sheet)]',
                           active ? 'bg-[var(--ll-field-active)] shadow-[inset_0_0_0_1.5px_var(--ll-accent)]' : 'bg-[var(--ll-field)] hover:bg-[var(--ll-field-active)]',
                         )}
@@ -335,7 +322,7 @@ export default function AddCustomerPage() {
                             <span className="ledger-mono mt-0.5 normal-case tracking-[0.08em] text-[var(--ll-muted)]">{pkg.speed}</span>
                           </span>
                         </span>
-                        <span className="shrink-0 text-[15px] font-medium tabular-nums text-[var(--ll-ink)]">
+                        <span className="shrink-0 text-prose font-medium tabular-nums text-[var(--ll-ink)]">
                           {formatRupiah(pkg.price)}
                         </span>
                       </label>
@@ -344,7 +331,7 @@ export default function AddCustomerPage() {
                 )}
               </div>
               {errors.packageId && (
-                <p id="customer-package-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-[13px] leading-5 text-[var(--ll-error-ink)]">
+                <p id="customer-package-error" role="alert" className="ledger-error mt-2 flex items-start gap-2 text-label leading-5 text-[var(--ll-error-ink)]">
                   <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {errors.packageId}
                 </p>
@@ -355,7 +342,7 @@ export default function AddCustomerPage() {
               <button
                 type="button"
                 onClick={() => router.push('/dashboard')}
-                className="flex h-14 flex-1 items-center justify-center rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-[15px] font-medium text-[var(--ll-ink)] outline-none transition-colors duration-150 hover:bg-[var(--ll-chip)] focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)]"
+                className="flex h-14 flex-1 items-center justify-center rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-prose font-medium text-[var(--ll-ink)] outline-none transition-colors duration-150 hover:bg-[var(--ll-chip)] focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)]"
               >
                 Batal
               </button>
@@ -363,7 +350,7 @@ export default function AddCustomerPage() {
                 type="submit"
                 disabled={loading}
                 aria-busy={loading}
-                className="ledger-cta flex h-14 flex-1 cursor-pointer items-center justify-center rounded-full px-5 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] disabled:cursor-default"
+                className="ledger-cta flex h-14 flex-1 cursor-pointer items-center justify-center rounded-full px-5 text-prose font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] disabled:cursor-default"
               >
                 {success ? (
                   <>
@@ -382,7 +369,6 @@ export default function AddCustomerPage() {
             </div>
           </form>
         </section>
-      </main>
-    </div>
+    </LedgerPage>
   );
 }

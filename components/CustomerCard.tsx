@@ -35,18 +35,18 @@ export function CustomerCard({ customer, href, status, className, style }: Custo
     >
       <Link
         href={href}
-        className={`group block overflow-hidden rounded-[22px] border border-border/40 bg-card/60 p-4 shadow-sm backdrop-blur-md transition-all hover:border-primary/40 hover:bg-card/90 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className ?? ''}`}
+        className={`group block overflow-hidden rounded-panel border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-4 transition-all hover:border-[var(--ll-accent)]/50 hover:bg-[var(--ll-field)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className ?? ''}`}
         style={style}
       >
         <div className="flex items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-primary/10 text-sm font-semibold text-primary shadow-inner dark:bg-primary/20">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-primary/10 text-sm font-semibold text-primary shadow-inner dark:bg-primary/20">
             {customer.name.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-[15px] font-medium tracking-tight text-foreground transition-colors group-hover:text-primary">{customer.name}</p>
+              <p className="truncate text-prose font-medium tracking-tight text-foreground transition-colors group-hover:text-primary">{customer.name}</p>
               {status && (
-                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ${status.className}`}>
+                <span className={`rounded-full px-2.5 py-0.5 text-micro font-semibold tracking-wide ${status.className}`}>
                   {status.label}
                 </span>
               )}
@@ -56,7 +56,7 @@ export function CustomerCard({ customer, href, status, className, style }: Custo
               <span className="truncate">{customer.address || 'Alamat tidak ada'}</span>
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/30 pt-2.5">
-              <p className={`ledger-mono truncate text-[10px] font-medium ${packageTextClass}`}>
+              <p className={`ledger-mono truncate text-micro font-medium ${packageTextClass}`}>
                 {customer.packageId ? `${customer.packageId.name} · ${customer.packageId.speed} · ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(customer.packageId.price)}` : 'Belum ada paket'}
               </p>
               <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/5 text-primary transition-all group-hover:bg-primary group-hover:text-primary-foreground">

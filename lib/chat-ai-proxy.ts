@@ -9,11 +9,7 @@ const blockedCustomHostnames = new Set([
 ]);
 
 const DNS_CACHE_TTL_MS = 5 * 60 * 1000;
-const dnsCache = new Map<string, { allowed: boolean; expiresAt: number }>();
-
-function isLoopbackAddress(ip: string): boolean {
-  return ip === '127.0.0.1' || ip === '::1';
-}
+const dnsCache = new Map<string, { allowed: boolean; address: string | null; expiresAt: number }>();
 
 export function isPrivateIpAddress(ip: string): boolean {
   const version = isIP(ip);
@@ -42,23 +38,28 @@ export function isPrivateIpAddress(ip: string): boolean {
   return false;
 }
 
+function isLoopbackAddress(ip: string): boolean {
+  return ip === '127.0.0.1' || ip === '::1';
+}
+
 function isAllowedAddress(ip: string): boolean {
   if (isLoopbackAddress(ip)) return process.env.NODE_ENV !== 'production';
   return !isPrivateIpAddress(ip);
 }
 
-async function resolvesToAllowedAddress(hostname: string): Promise<boolean> {
+async function resolvesToAllowedAddress(hostname: string): Promise<{ allowed: boolean; address: string | null }> {
   const cached = dnsCache.get(hostname);
-  if (cached && cached.expiresAt > Date.now()) return cached.allowed;
+  if (cached && cached.expiresAt > Date.now()) return cached;
 
   try {
     const addresses = await lookup(hostname, { all: true, verbatim: true });
     const allowed = addresses.length > 0 && addresses.every((entry) => isAllowedAddress(entry.address));
+    const result = { allowed, address: allowed ? addresses[0].address : null };
     if (dnsCache.size > 200) dnsCache.clear();
-    dnsCache.set(hostname, { allowed, expiresAt: Date.now() + DNS_CACHE_TTL_MS });
-    return allowed;
+    dnsCache.set(hostname, { ...result, expiresAt: Date.now() + DNS_CACHE_TTL_MS });
+    return result;
   } catch {
-    return false;
+    return { allowed: false, address: null };
   }
 }
 
@@ -68,13 +69,23 @@ export async function isChatAIProxyBaseURLAllowed(
 ): Promise<boolean> {
   if (provider !== 'custom') return true;
 
+  return (await resolveChatAIProxyTarget(baseURL)) !== null;
+}
+
+/**
+ * Validasi Base URL custom dan kembalikan host/IP yang sudah diperiksa. Address
+ * adalah IP yang diverifikasi; fetch ke hostname tetap dilakukan oleh platform
+ * (lihat catatan di app/api/chat/completion). Tujuannya mempersempit celah DNS
+ * rebinding antar validasi dan request.
+ */
+export async function resolveChatAIProxyTarget(baseURL: string): Promise<{ hostname: string; address: string | null } | null> {
   let url: URL;
   try {
     url = new URL(baseURL);
   } catch {
-    return false;
+    return null;
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
 
   const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/gu, '');
   if (
@@ -83,10 +94,11 @@ export async function isChatAIProxyBaseURLAllowed(
     || hostname.endsWith('.local')
     || hostname.endsWith('.internal')
     || hostname.endsWith('.home.arpa')
-  ) return false;
+  ) return null;
 
-  if (isIP(hostname)) return isAllowedAddress(hostname);
-  return resolvesToAllowedAddress(hostname);
+  if (isIP(hostname)) return isAllowedAddress(hostname) ? { hostname, address: null } : null;
+  const resolved = await resolvesToAllowedAddress(hostname);
+  return resolved.allowed ? { hostname, address: resolved.address } : null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

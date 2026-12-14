@@ -7,6 +7,9 @@ import { writeAuditLog } from '@/lib/audit';
 import { getDataOwnerScope, getOwnerFilter } from '@/lib/data-ownership';
 import { isPositiveAmount } from '@/lib/form-validation';
 import { isPackageColor } from '@/lib/package-colors.mjs';
+import { cachedServerQuery, invalidateServerCache, SERVER_CACHE_TTL } from '@/lib/server-cache.mjs';
+
+const invalidatePackageCaches = () => invalidateServerCache(['packages', 'customers', 'billings']);
 
 export async function GET() {
   try {
@@ -15,7 +18,12 @@ export async function GET() {
 
     await connectDB();
     const ownerScope = await getDataOwnerScope();
-    const packages = await Package.find(getOwnerFilter(ownerScope)).sort({ price: 1 });
+    const packages = await cachedServerQuery(
+      `${ownerScope.ownerId.toString()}:packages`,
+      ['packages'],
+      SERVER_CACHE_TTL.LONG_MS,
+      () => Package.find(getOwnerFilter(ownerScope)).sort({ price: 1 }),
+    );
     return NextResponse.json(packages);
   } catch (error) {
     logError('GET /api/packages failed:', error);
@@ -69,6 +77,7 @@ export async function POST(request: Request) {
         after: { name: pkg.name, price: pkg.price, speed: pkg.speed, description: pkg.description || '', color: pkg.color || '' },
       },
     });
+    invalidatePackageCaches();
     return NextResponse.json(pkg, { status: 201 });
   } catch (error) {
     logError('POST /api/packages failed:', error);
@@ -134,6 +143,7 @@ export async function PUT(request: Request) {
       },
     });
 
+    invalidatePackageCaches();
     return NextResponse.json(pkg);
   } catch (error) {
     logError('PUT /api/packages failed:', error);
@@ -174,6 +184,7 @@ export async function DELETE(request: Request) {
       },
     });
 
+    invalidatePackageCaches();
     return NextResponse.json({ message: 'Paket berhasil dihapus' });
   } catch (error) {
     logError('DELETE /api/packages failed:', error);

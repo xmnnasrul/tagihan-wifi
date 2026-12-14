@@ -23,9 +23,7 @@ export async function POST(request: Request) {
 
     let existingAdmin = await User.findOne({ username: 'admin' });
     if (!existingAdmin) {
-      const initialPassword = process.env.NODE_ENV === 'production'
-        ? process.env.INITIAL_ADMIN_PASSWORD
-        : 'admin123';
+      const initialPassword = process.env.INITIAL_ADMIN_PASSWORD;
       if (!initialPassword) {
         return NextResponse.json({ error: 'INITIAL_ADMIN_PASSWORD wajib dikonfigurasi' }, { status: 500 });
       }

@@ -39,7 +39,7 @@ export default function BackToTop() {
             ? { duration: 0.15, ease: 'easeOut' }
             : { type: 'spring', stiffness: 520, damping: 32, mass: 0.7 }}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-primary shadow-lg backdrop-blur-md transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background min-[60rem]:hidden"
+          className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-primary shadow-lg backdrop-blur-md transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background min-[60rem]:hidden"
         >
           <svg aria-hidden="true" viewBox="0 0 44 44" className="pointer-events-none absolute inset-0 -rotate-90 text-border" fill="none">
             <circle cx="22" cy="22" r={RADIUS} stroke="currentColor" strokeWidth="2" opacity="0.7" />

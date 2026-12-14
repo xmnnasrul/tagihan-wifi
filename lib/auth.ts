@@ -6,11 +6,10 @@ export { COOKIE_NAME };
 
 function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
-  if (secret) return secret;
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET harus dikonfigurasi di production');
+  if (!secret) {
+    throw new Error('JWT_SECRET harus dikonfigurasi');
   }
-  return 'wifi-billing-secret-change-in-development';
+  return secret;
 }
 export interface TokenPayload {
   userId?: string;

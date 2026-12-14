@@ -3,13 +3,18 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Loader2, Search, ChevronRight, UserPlus, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
+import { Loader2, Search, ChevronRight, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CustomerCard } from '@/components/CustomerCard';
+import AnimatedNumber from '@/components/AnimatedNumber';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/responsive-dialog';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames } from '@/lib/months';
-import { API_CACHE_TTL, cachedFetch, hasCachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch, invalidateApiCache } from '@/lib/api-cache.mjs';
+import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
+import { formatRupiah } from '@/lib/utils';
+import { LedgerBackdrop } from '@/components/LedgerPage';
 
 interface Stats {
   totalCustomers: number;
@@ -48,23 +53,23 @@ function getStatsUrl(month: string, year: string) {
 export default function DashboardPage() {
   const currentUser = useCurrentUser();
   const prefersReducedMotion = useReducedMotion();
-  const [stats, setStats] = useState<Stats | null>(() => {
-    const period = getCurrentStatsPeriod();
-    return peekCachedJson(getStatsUrl(period.month, period.year)) as Stats | null;
-  });
-  const [_error, setError] = useState('');
+  const [stats, setStats] = useState<Stats | null>(null);
   const [statsMonth, setStatsMonth] = useState<string | null>(() => getCurrentStatsPeriod().month);
   const [statsMonthPickerOpen, setStatsMonthPickerOpen] = useState(false);
   const [statsYear, setStatsYear] = useState<string | null>(() => getCurrentStatsPeriod().year);
-  const [statsLoading, setStatsLoading] = useState(() => {
-    const period = getCurrentStatsPeriod();
-    return !hasCachedFetch(getStatsUrl(period.month, period.year));
-  });
+  const [statsLoading, setStatsLoading] = useState(true);
   const [statsRefreshVersion, setStatsRefreshVersion] = useState(0);
-  const [customers, setCustomers] = useState<DashboardCustomer[]>(() => (peekCachedJson('/api/customers') as DashboardCustomer[] | null) ?? []);
+  const [customers, setCustomers] = useState<DashboardCustomer[]>([]);
   const [customerSearch, setCustomerSearch] = useState('');
-  const [customersLoading, setCustomersLoading] = useState(() => !hasCachedFetch('/api/customers'));
-  const [customersRefreshVersion, setCustomersRefreshVersion] = useState(0);
+  const [customersLoading, setCustomersLoading] = useState(true);
+
+  const statsCacheUrl = statsMonth && statsYear ? getStatsUrl(statsMonth, statsYear) : '';
+  useApiCacheSubscription(statsCacheUrl, (json) => {
+    if (json && typeof json === 'object') setStats(json as Stats);
+  });
+  useApiCacheSubscription('/api/customers', (json) => {
+    if (Array.isArray(json)) setCustomers(json as DashboardCustomer[]);
+  });
 
   useEffect(() => {
     if (!currentUser) return;
@@ -83,7 +88,7 @@ export default function DashboardPage() {
           }
         }
       } catch (err) {
-        if (isCurrentRequest) setError(err instanceof Error ? err.message : 'Gagal membuat tagihan bulan ini');
+        if (isCurrentRequest) toast.error(err instanceof Error ? err.message : 'Gagal membuat tagihan bulan ini');
       }
     }
     void ensureCurrentMonthBillings();
@@ -103,14 +108,13 @@ export default function DashboardPage() {
         setStatsLoading(true);
         setStats(null);
       }
-      setError('');
       try {
         const response = await cachedFetch(url, API_CACHE_TTL.SHORT_MS);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Gagal memuat statistik');
         if (isCurrentRequest) setStats(data);
       } catch (err) {
-        if (isCurrentRequest) setError(err instanceof Error ? err.message : 'Gagal memuat statistik');
+        if (isCurrentRequest) toast.error(err instanceof Error ? err.message : 'Gagal memuat statistik');
       } finally {
         if (isCurrentRequest) setStatsLoading(false);
       }
@@ -142,13 +146,7 @@ export default function DashboardPage() {
     return () => {
       isCurrentRequest = false;
     };
-  }, [customersRefreshVersion]);
-
-  const formatRupiah = (amount: number) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-  }).format(amount);
+  }, []);
 
   const normalizedCustomerSearch = customerSearch.trim().toLocaleLowerCase('id-ID');
   const matchingCustomers = customers.filter((customer) =>
@@ -167,25 +165,11 @@ export default function DashboardPage() {
   const billingStatusByCustomer = new Map(
     (stats?.billingStatuses ?? []).map((billing) => [billing.customerId, billing.status])
   );
-  const dashboardRefreshing = statsLoading || customersLoading;
-
-  const refreshDashboard = () => {
-    invalidateApiCache(['/api/stats', '/api/customers']);
-    setStatsRefreshVersion((version) => version + 1);
-    setCustomersRefreshVersion((version) => version + 1);
-  };
-
   return (
     <div className="ledger-page min-h-dvh">
-      <div className="ledger-grain" aria-hidden="true" />
-      <div className="ledger-rules" aria-hidden="true" />
-      <svg className="ledger-signal" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
-        <circle className="ledger-arc" cx="0" cy="640" r="180" />
-        <circle className="ledger-arc ledger-arc-soft" cx="0" cy="640" r="320" />
-        <circle className="ledger-arc ledger-arc-far" cx="0" cy="640" r="500" />
-      </svg>
+      <LedgerBackdrop />
 
-      <div className="relative z-10 mx-auto max-w-[520px] px-4 py-8 pb-32 sm:px-6">
+      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-5 py-8 pb-32 sm:px-8">
         <motion.header
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -193,24 +177,13 @@ export default function DashboardPage() {
           className="flex flex-col gap-6"
         >
           <div className="flex items-start justify-between">
-            <div className="ledger-reveal" style={{ '--ledger-delay': '0.05s' } as any}>
+            <div className="ledger-reveal" style={{ '--ledger-delay': '0.05s' } as React.CSSProperties}>
               <p className="ledger-mono text-[var(--ll-accent)]">Ringkasan</p>
-              <h1 className="ledger-title mt-2 text-[clamp(2.2rem,10vw,2.8rem)] font-medium leading-[0.98] tracking-[-0.045em]">
+              <h1 className="ledger-title mt-2 ledger-hero text-balance font-medium">
                 Buku<br />Tagihan
               </h1>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-11 w-11 rounded-full border border-primary/10"
-                aria-label="Muat ulang dashboard"
-                disabled={dashboardRefreshing}
-                onClick={refreshDashboard}
-              >
-                <RefreshCw className={`h-4 w-4 ${dashboardRefreshing ? 'animate-spin' : ''}`} />
-              </Button>
               <Button asChild className="h-11 w-11 rounded-full p-0">
                 <Link href="/billing/add" aria-label="Tambah pelanggan">
                   <UserPlus className="h-5 w-5" />
@@ -219,11 +192,11 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="ledger-reveal flex flex-wrap items-center gap-2" style={{ '--ledger-delay': '0.12s' } as any}>
+          <div className="ledger-reveal flex flex-wrap items-center gap-2" style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}>
             <Button
               type="button"
               variant="outline"
-              className="h-10 rounded-full bg-background/50 px-4 text-xs font-medium backdrop-blur-sm"
+              className="h-11 rounded-full bg-background/50 px-4 text-xs font-medium backdrop-blur-sm"
               onClick={() => setStatsMonthPickerOpen(true)}
             >
               {statsMonth} {statsYear}
@@ -253,7 +226,7 @@ export default function DashboardPage() {
               ))}
             </div>
             <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-4">
-              {Array.from({ length: 3 }, (_, i) => 2026 + i).map((year) => (
+              {Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - 1 + i).map((year) => (
                 <Button
                   key={year}
                   variant={statsYear === String(year) ? 'default' : 'outline'}
@@ -271,76 +244,80 @@ export default function DashboardPage() {
           initial={prefersReducedMotion ? false : { opacity: 0, y: 32 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-          className="mt-8 space-y-6"
+          className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start"
         >
-          <Link
-            href={recapHref}
-            className="group block overflow-hidden rounded-[26px] border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-6 shadow-sm transition-all hover:shadow-md sm:p-8"
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="ledger-mono text-muted-foreground">Terkumpul</p>
-                <h2 className="mt-2 text-4xl font-medium tracking-tight tabular-nums">
-                  {statsLoading ? '...' : stats ? formatRupiah(stats.totalRevenue).replace('Rp', '').trim() : '0'}
-                </h2>
-              </div>
-              <div className="text-right">
-                <p className="ledger-mono text-primary">{collectedPercent}%</p>
-                <div className="mt-2 h-1.5 w-16 overflow-hidden rounded-full bg-primary/10">
-                  <motion.div
-                    className="h-full bg-primary"
-                    initial={prefersReducedMotion ? false : { scaleX: 0 }}
-                    animate={{ scaleX: collectedPercent / 100 }}
-                    transition={{ duration: prefersReducedMotion ? 0 : 1, ease: 'easeOut' }}
-                    style={{ originX: 0 }}
-                  />
+          <div className="min-w-0 space-y-6">
+            <Link
+              href={recapHref}
+              className="group block overflow-hidden rounded-sheet border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-6 shadow-sm transition-all hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.99] sm:p-8"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="ledger-mono text-muted-foreground">Terkumpul</p>
+                  <h2 className="mt-2 text-4xl font-medium tracking-tight tabular-nums md:text-5xl">
+                    {statsLoading ? '...' : stats
+                      ? <AnimatedNumber value={stats.totalRevenue} format={(amount) => formatRupiah(amount).replace('Rp', '').trim()} />
+                      : '0'}
+                  </h2>
+                </div>
+                <div className="text-right">
+                  <p className="ledger-mono text-primary">{collectedPercent}%</p>
+                  <div className="mt-2 h-1.5 w-16 overflow-hidden rounded-full bg-primary/10">
+                    <motion.div
+                      className="h-full bg-primary"
+                      initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                      animate={{ scaleX: collectedPercent / 100 }}
+                      transition={{ duration: prefersReducedMotion ? 0 : 1, ease: 'easeOut' }}
+                      style={{ originX: 0 }}
+                    />
+                  </div>
                 </div>
               </div>
+
+              <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[var(--ll-line)] pt-6">
+                <div>
+                  <p className="ledger-mono text-micro text-muted-foreground">Target</p>
+                  <p className="mt-1 font-medium tabular-nums">
+                    {statsLoading ? '...' : stats ? formatRupiah(stats.totalDue) : '-'}
+                  </p>
+                </div>
+                <div>
+                  <p className="ledger-mono text-micro text-muted-foreground">Belum bayar</p>
+                  <p className="mt-1 font-medium tabular-nums text-destructive">
+                    {statsLoading ? '...' : stats ? stats.unpaidBillings : '-'}
+                  </p>
+                </div>
+              </div>
+            </Link>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                href="/customers/all"
+                className="flex flex-col rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-5 transition-[background-color,transform,box-shadow] hover:bg-[var(--ll-field)] motion-safe:hover:-translate-y-0.5 hover:shadow-sm"
+              >
+                <p className="ledger-mono text-micro text-muted-foreground">Aktif</p>
+                <p className="mt-2 text-2xl font-medium tabular-nums">{statsLoading ? '-' : stats?.totalCustomers ?? '0'}</p>
+              </Link>
+              <Link
+                href={unpaidCustomersHref}
+                className="flex flex-col rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-5 transition-[background-color,transform,box-shadow] hover:bg-[var(--ll-field)] motion-safe:hover:-translate-y-0.5 hover:shadow-sm"
+              >
+                <p className="ledger-mono text-micro text-muted-foreground">Nunggak</p>
+                <p className="mt-2 text-2xl font-medium tabular-nums">{statsLoading ? '-' : stats?.unpaidCustomers ?? '0'}</p>
+              </Link>
             </div>
 
-            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[var(--ll-line)] pt-6">
-              <div>
-                <p className="ledger-mono text-[10px] text-muted-foreground">Target</p>
-                <p className="mt-1 font-medium tabular-nums">
-                  {statsLoading ? '...' : stats ? formatRupiah(stats.totalDue) : '-'}
-                </p>
-              </div>
-              <div>
-                <p className="ledger-mono text-[10px] text-muted-foreground">Belum bayar</p>
-                <p className="mt-1 font-medium tabular-nums text-destructive">
-                  {statsLoading ? '...' : stats ? stats.unpaidBillings : '-'}
-                </p>
-              </div>
+            <div className="flex justify-end px-1">
+              <Link
+                href="/monthly-recap"
+                className="ledger-mono inline-flex items-center gap-1.5 text-xs text-primary transition-colors hover:underline"
+              >
+                Lihat Rekap Bulanan <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-          </Link>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Link
-              href="/customers/all"
-              className="flex flex-col rounded-[22px] border border-border/50 bg-background/40 p-5 backdrop-blur-sm transition-colors hover:bg-background/60"
-            >
-              <p className="ledger-mono text-[10px] text-muted-foreground">Aktif</p>
-              <p className="mt-2 text-2xl font-medium">{statsLoading ? '-' : stats?.totalCustomers ?? '0'}</p>
-            </Link>
-            <Link
-              href={unpaidCustomersHref}
-              className="flex flex-col rounded-[22px] border border-border/50 bg-background/40 p-5 backdrop-blur-sm transition-colors hover:bg-background/60"
-            >
-              <p className="ledger-mono text-[10px] text-muted-foreground">Nunggak</p>
-              <p className="mt-2 text-2xl font-medium">{statsLoading ? '-' : stats?.unpaidCustomers ?? '0'}</p>
-            </Link>
           </div>
 
-          <div className="flex justify-end px-1">
-            <Link
-              href="/monthly-recap"
-              className="ledger-mono inline-flex items-center gap-1.5 text-xs text-primary transition-colors hover:underline"
-            >
-              Lihat Rekap Bulanan <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <section className="space-y-5 pt-4">
+          <section className="min-w-0 space-y-5 lg:pt-0">
             <div className="flex items-end justify-between px-1">
               <div>
                 <h3 className="ledger-title text-xl font-medium">Pelanggan</h3>
@@ -354,7 +331,7 @@ export default function DashboardPage() {
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomerSearch(e.target.value)}
                   placeholder="Cari..."
                   aria-label="Cari pelanggan"
-                  className="h-9 w-32 rounded-full border-none bg-muted/50 pl-8 text-xs focus-visible:ring-1 focus-visible:ring-primary sm:w-48"
+                  className="h-11 w-32 rounded-full border-none bg-muted/50 pl-8 text-xs focus-visible:ring-1 focus-visible:ring-primary sm:h-9 sm:w-48"
                 />
               </div>
             </div>
@@ -364,7 +341,7 @@ export default function DashboardPage() {
                 <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
             ) : visibleCustomers.length === 0 ? (
-              <div className="rounded-[22px] border border-dashed border-border/60 py-12 text-center text-xs text-muted-foreground">
+              <div className="rounded-panel border border-dashed border-border/60 py-12 text-center text-xs text-muted-foreground">
                 Tidak ada data
               </div>
             ) : (
@@ -394,12 +371,14 @@ export default function DashboardPage() {
                   );
                 })}
                 {!normalizedCustomerSearch && customers.length > 6 && (
-                  <Link
-                    href="/customers/all"
-                    className="flex h-12 items-center justify-center rounded-[18px] border border-border/40 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/30"
-                  >
-                    Lihat semua ({customers.length})
-                  </Link>
+                  <li>
+                    <Link
+                      href="/customers/all"
+                      className="flex h-12 items-center justify-center rounded-card border border-[var(--ll-line)] text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/30"
+                    >
+                      Lihat semua ({customers.length})
+                    </Link>
+                  </li>
                 )}
               </ul>
             )}

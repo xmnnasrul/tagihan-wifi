@@ -10,13 +10,13 @@ export const customerLookupFillerWords = new Set([
   'data', 'info', 'informasi', 'profil', 'detail', 'nama',
   'pelanggan', 'customer', 'tolong', 'bisa', 'coba', 'saya', 'dong', 'daftar', 'semua', 'seluruh', 'kalau',
   'siapa', 'aja', 'saja', 'mana', 'ada', 'yang', 'yg', 'di', 'pada', 'untuk', 'tentang', 'alamat',
-  'berapa', 'jumlah', 'total', 'bulan', 'periode', 'tahun', 'hari', 'ini', 'apa', 'bagaimana', 'gimana',
+  'berapa', 'jumlah', 'total', 'bulan', 'periode', 'tahun', 'hari', 'minggu', 'pekan', 'ini', 'apa', 'bagaimana', 'gimana',
   'belum', 'sudah', 'masih', 'tagihan', 'tunggakan', 'nunggak', 'utang',
   'bayar', 'membayar', 'dibayar', 'pembayaran', 'transfer', 'lunas',
   'melunasi', 'dilunasi', 'cicil', 'cicilan', 'nyicil', 'piutang', 'invoice', 'billing',
   'laporan', 'statistik', 'ringkasan', 'pendapatan', 'pemasukan', 'uang', 'masuk',
   'terkumpul', 'omzet', 'dashboard', 'rekap', 'history', 'arsip', 'diarsip', 'berhenti', 'baru', 'new',
-  'lebih', 'dari',
+  'lebih', 'dari', 'kurang', 'paling', 'sedikit', 'minimal', 'maksimal', 'atau', 'ke', 'atas',
   'lalu', 'kemarin', 'sebelumnya',
   'stop', 'langganan', 'putus', 'nonaktif', 'tidak', 'aktif', 'dipulihkan',
   'pulihkan', 'kembali', 'riwayat', 'kolektor', 'penagihan', 'kunjungan',
@@ -41,7 +41,7 @@ export function getChatNewCustomerPeriod(question: string): ChatNewCustomerPerio
   if (!/\b(?:pelanggan|customer)\s+(?:yang\s+)?(?:baru|new)\b/u.test(normalized)) return null;
   if (/\b(?:bulan\s+(?:lalu|kemarin|sebelumnya)|bulan\s+yang\s+lalu)\b/u.test(normalized)) return 'previous';
   const month = CHAT_MONTHS.find((candidate) =>
-    new RegExp(`\\bbulan\\s+${candidate.toLocaleLowerCase()}\\b`, 'u').test(normalized));
+    new RegExp(`\\b(?:bulan\\s+)?${candidate.toLocaleLowerCase()}\\b`, 'u').test(normalized));
   if (month) {
     const year = normalized.match(/\b20\d{2}\b/)?.[0];
     return { month, ...(year ? { year: Number(year) } : {}) };
@@ -171,10 +171,28 @@ export function getChatUnpaidMonthThreshold(question: string): number | null {
     sembilan: 9,
     sepuluh: 10,
   };
-  const match = normalized.match(/\blebih dari (\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh) bulan\b/u);
-  if (!match) return null;
-  const count = Number(match[1]) || numberWords[match[1]];
-  return Number.isInteger(count) && count > 0 && count < 120 ? count + 1 : null;
+  const numberPattern = '(\\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)';
+  const parseCount = (raw: string) => {
+    const count = Number(raw) || numberWords[raw];
+    return Number.isInteger(count) && count > 0 && count < 120 ? count : null;
+  };
+
+  // "lebih dari N bulan" artinya minimal N+1.
+  const strictMatch = normalized.match(new RegExp(`\\blebih dari ${numberPattern} bulan\\b`, 'u'));
+  if (strictMatch) {
+    const count = parseCount(strictMatch[1]);
+    return count === null ? null : count + 1;
+  }
+
+  // "N bulan atau lebih", "N bulan ke atas", "minimal N bulan" artinya minimal N.
+  const inclusiveMatch = normalized.match(new RegExp(`${numberPattern} bulan (?:atau lebih|ke atas)\\b`, 'u'))
+    || normalized.match(new RegExp(`\\bminimal ${numberPattern} bulan\\b`, 'u'));
+  if (inclusiveMatch) return parseCount(inclusiveMatch[1]);
+
+  // "nunggak 2 bulan" tanpa pembanding tetap berarti minimal 2 bulan.
+  const bareMatch = normalized.match(new RegExp(
+    `(?:nunggak|tunggakan|utang|belum (?:bayar|membayar|dibayar|lunas))\\D{0,20}?${numberPattern} bulan`, 'u'));
+  return bareMatch ? parseCount(bareMatch[1]) : null;
 }
 
 export function selectChatCustomerMatchIds<T>(

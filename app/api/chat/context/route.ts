@@ -120,7 +120,12 @@ export async function GET(request: Request) {
       return NextResponse.json(context, { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    const topics = getChatContextTopics(question);
+    // Halaman tabel meminta ulang pertanyaan awal, yang bisa memuat baris instruksi
+    // paginasi; topik harus dibaca dari pertanyaan awal itu, bukan baris terakhirnya.
+    const topicQuestion = searchParams.get('page')
+      ? question.split('\n').filter((line) => line.trim()).at(-1) || question
+      : question;
+    const topics = getChatContextTopics(topicQuestion);
     if (topics.length === 0) {
       return NextResponse.json({ topics, data: null }, { headers: { 'Cache-Control': 'no-store' } });
     }
@@ -332,7 +337,12 @@ export async function GET(request: Request) {
       const paymentDetails = /\b(?:riwayat|history|detail|rincian|transaksi|metode|cash|transfer|tunai)\b/u
         .test(normalizedCurrentQuestion);
       const asksForBillingHistory = /\b(?:riwayat|history|transaksi)\b/u.test(normalizedCurrentQuestion);
-      const billingQuery: Record<string, unknown> = { customerId: { $in: customerIds } };
+      const asksInstallment = /\b(?:nyicil|cicil|cicilan)\b/u.test(normalizedCurrentQuestion);
+      const billingQuery: Record<string, unknown> = {
+        ...(asksInstallment
+          ? { status: 'Nyicil', ...(hasCustomerMatch ? { customerId: { $in: customerIds } } : {}) }
+          : { customerId: { $in: customerIds } }),
+      };
       if (periodRequested) {
         billingQuery.month = period.month;
         billingQuery.year = period.year;

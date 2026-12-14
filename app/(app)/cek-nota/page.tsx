@@ -4,21 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Loader2, RotateCcw, ScanLine, Search } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { cn } from '@/lib/utils';
+import { cn, formatRupiah } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface Customer {
   _id: string;
   name: string;
   address: string;
   packageId: { name: string; price: number } | null;
-}
-
-function formatRupiah(amount: number) {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(amount);
 }
 
 export default function CekNotaPage() {
@@ -106,62 +99,28 @@ export default function CekNotaPage() {
   };
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <ScanLine aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Pencocokan Nota
         </p>
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="cek-nota-title"
+        title="Cek Nota."
+        description="Pencocokan nota pembayaran pelanggan dengan data lapangan secara presisi."
+        breadcrumb={['Alamat', 'Pelanggan', 'Total']}
+        className="pb-6 pt-5"
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-6">
-        <section aria-labelledby="cek-nota-title" className="px-5 pb-6 pt-5">
-          <h1
-            id="cek-nota-title"
-            className="ledger-title ledger-reveal max-w-[11ch] text-[clamp(2.2rem,9vw,3rem)] font-medium leading-[1.02]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Cek Nota.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[31ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Pencocokan nota pembayaran pelanggan dengan data lapangan secara presisi.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Alamat</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Pelanggan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Total</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-6 pt-6 md:mb-10 md:mt-8 md:rounded-[26px] md:pb-7">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-6 pt-6 md:mb-10 md:mt-8 md:rounded-sheet md:pb-7">
           <div className="space-y-5">
             <div className="group">
               <label
                 htmlFor="address-search"
-                className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
+                className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
               >
                 Cari alamat
               </label>
@@ -185,23 +144,23 @@ export default function CekNotaPage() {
               aria-live="polite"
               className="grid grid-cols-3 gap-2.5"
             >
-              <div className="relative overflow-hidden rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5">
+              <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5">
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-[var(--ll-accent)]" />
-                <p className="text-[10px] uppercase tracking-wider text-[var(--ll-muted)]">Ditemukan</p>
+                <p className="text-micro uppercase tracking-wider text-[var(--ll-muted)]">Ditemukan</p>
                 <motion.p key={visibleCustomers.length} initial={enterAnimation} animate={{ opacity: 1, y: 0 }} className="mt-1 truncate text-base font-semibold tabular-nums text-[var(--ll-ink)] sm:text-lg">
                   {loading ? '–' : visibleCustomers.length}
                 </motion.p>
               </div>
-              <div className="relative overflow-hidden rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5">
+              <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5">
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-emerald-600 dark:bg-emerald-400" />
-                <p className="text-[10px] uppercase tracking-wider text-[var(--ll-muted)]">Dicentang</p>
+                <p className="text-micro uppercase tracking-wider text-[var(--ll-muted)]">Dicentang</p>
                 <motion.p key={checkedCustomers.length} initial={enterAnimation} animate={{ opacity: 1, y: 0 }} className="mt-1 truncate text-base font-semibold tabular-nums text-[var(--ll-ink)] sm:text-lg">
                   {checkedCustomers.length}
                 </motion.p>
               </div>
-              <div className="relative overflow-hidden rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5">
+              <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5">
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-orange-600 dark:bg-orange-400" />
-                <p className="text-[10px] uppercase tracking-wider text-[var(--ll-muted)]">Total</p>
+                <p className="text-micro uppercase tracking-wider text-[var(--ll-muted)]">Total</p>
                 <motion.p key={totalAmount} initial={enterAnimation} animate={{ opacity: 1, y: 0 }} className="mt-1 truncate text-xs font-semibold tabular-nums text-[var(--ll-ink)] sm:text-sm">
                   {formatRupiah(totalAmount)}
                 </motion.p>
@@ -222,8 +181,8 @@ export default function CekNotaPage() {
                 </button>
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)]/45">
-                <div className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2 border-b border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5 text-[11px] font-medium text-[var(--ll-muted)]">
+              <div className="overflow-hidden rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)]">
+                <div className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2 border-b border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5 text-mini font-medium text-[var(--ll-muted)]">
                   <span className="text-center">Cek</span>
                   <span>Nama & Alamat</span>
                   <span className="text-right">Nominal</span>
@@ -298,7 +257,6 @@ export default function CekNotaPage() {
             </div>
           </div>
         </section>
-      </main>
-    </div>
+    </LedgerPage>
   );
 }

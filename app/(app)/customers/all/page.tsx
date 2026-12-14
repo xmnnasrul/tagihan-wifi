@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { AlertCircle, ArrowLeft, Loader2, Search, Users } from 'lucide-react';
 import { CustomerCard } from '@/components/CustomerCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { API_CACHE_TTL, cachedFetch, hasCachedFetch, peekCachedJson } from '@/lib/api-cache.mjs';
+import { API_CACHE_TTL, cachedFetch, hasCachedFetch } from '@/lib/api-cache.mjs';
+import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface Customer {
   _id: string;
@@ -50,14 +52,21 @@ const STATUS_BADGES = {
 
 export default function AllCustomersPage() {
   const [isMounted, setIsMounted] = useState(false);
-  const [customers, setCustomers] = useState<Customer[]>(() => (peekCachedJson('/api/customers') as Customer[] | null) ?? []);
-  const [billings, setBillings] = useState<Record<string, Omit<BillingSummary, 'customerId'>[]>>(() => toBillingMap((peekCachedJson('/api/billings?summary=true') as BillingSummary[] | null) ?? []));
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [billings, setBillings] = useState<Record<string, Omit<BillingSummary, 'customerId'>[]>>({});
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [loading, setLoading] = useState(false);
-  const [dataLoaded, setDataLoaded] = useState(() => hasCachedFetch('/api/customers') && hasCachedFetch('/api/billings?summary=true'));
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [error, setError] = useState('');
   const hasSearchCriteria = Boolean(search.trim()) || statusFilter !== 'all';
+
+  useApiCacheSubscription('/api/customers', (json) => {
+    if (Array.isArray(json)) setCustomers(json as Customer[]);
+  });
+  useApiCacheSubscription('/api/billings?summary=true', (json) => {
+    if (Array.isArray(json)) setBillings(toBillingMap(json as BillingSummary[]));
+  });
 
   useEffect(() => {
     setIsMounted(true);
@@ -123,69 +132,36 @@ export default function AllCustomersPage() {
   }), [customers, billings, search, statusFilter]);
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <Users aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Buku Pelanggan
         </p>
+      }
+      headerRight={
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Dashboard
         </Link>
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="all-customers-title"
+        title="Semua Pelanggan."
+        description="Telusuri seluruh pelanggan aktif, lalu saring menurut status pembayaran terakhirnya."
+        breadcrumb={['Pelanggan', 'Pencarian', 'Status']}
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
-        <section aria-labelledby="all-customers-title" className="px-5 pb-8 pt-6 sm:px-0">
-          <h1
-            id="all-customers-title"
-            className="ledger-title ledger-reveal max-w-[11ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Semua Pelanggan.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[31ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Telusuri seluruh pelanggan aktif, lalu saring menurut status pembayaran terakhirnya.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Pelanggan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Pencarian</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Status</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
-          <div className="mx-auto w-full max-w-3xl space-y-6">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
+          <div className="mx-auto w-full max-w-5xl space-y-6">
             <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px] md:items-end">
               <div className="group">
                 <label
                   htmlFor="customer-search"
-                  className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
+                  className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
                 >
                   Cari pelanggan
                 </label>
@@ -211,7 +187,7 @@ export default function AllCustomersPage() {
               <div className="group">
                 <label
                   htmlFor="customer-status"
-                  className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
+                  className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
                 >
                   Status pembayaran
                 </label>
@@ -220,11 +196,11 @@ export default function AllCustomersPage() {
                     <SelectTrigger
                       id="customer-status"
                       aria-label="Status pembayaran"
-                      className="h-14 w-full rounded-[14px] border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-base text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"
+                      className="h-14 w-full rounded-field border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-base text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"
                     >
                       <SelectValue placeholder="Semua status" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-2xl border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)]">
+                    <SelectContent>
                       <SelectItem value="all">Semua status</SelectItem>
                       <SelectItem value="belum-bayar">Belum Bayar</SelectItem>
                       <SelectItem value="lunas-cash">Lunas Cash</SelectItem>
@@ -233,7 +209,7 @@ export default function AllCustomersPage() {
                     </SelectContent>
                   </Select>
                 ) : (
-                  <div className="flex h-14 w-full items-center justify-between rounded-[14px] border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-base text-[var(--ll-muted)]">
+                  <div className="flex h-14 w-full items-center justify-between rounded-field border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-base text-[var(--ll-muted)]">
                     <span>Semua status</span>
                   </div>
                 )}
@@ -243,7 +219,7 @@ export default function AllCustomersPage() {
             {error ? (
               <div
                 role="alert"
-                className="ledger-error flex items-start gap-2.5 rounded-xl bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
+                className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
               >
                 <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -259,8 +235,8 @@ export default function AllCustomersPage() {
                 </p>
 
                 {!hasSearchCriteria ? (
-                  <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ll-chip)] text-[var(--ll-accent)]">
+                  <div className="flex flex-col items-center justify-center gap-3 rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-field bg-[var(--ll-chip)] text-[var(--ll-accent)]">
                       <Users aria-hidden="true" className="h-6 w-6" />
                     </div>
                     <div>
@@ -276,8 +252,8 @@ export default function AllCustomersPage() {
                       <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat data pelanggan...
                     </p>
                     {Array.from({ length: 4 }, (_, index) => (
-                      <div key={index} className="flex items-center gap-4 rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-4">
-                        <div className="h-11 w-11 shrink-0 rounded-[16px] bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
+                      <div key={index} className="flex items-center gap-4 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4">
+                        <div className="h-11 w-11 shrink-0 rounded-field bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
                         <div className="flex-1 space-y-2">
                           <div className="h-4 w-40 max-w-full rounded bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
                           <div className="h-3 w-52 max-w-full rounded bg-[var(--ll-muted)]/15 motion-safe:animate-pulse" />
@@ -286,7 +262,7 @@ export default function AllCustomersPage() {
                     ))}
                   </div>
                 ) : filteredCustomers.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
+                  <div className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
                     <p className="text-sm font-medium text-[var(--ll-ink)]">
                       {customers.length ? 'Tidak ada pelanggan yang cocok.' : 'Belum ada data pelanggan.'}
                     </p>
@@ -304,7 +280,7 @@ export default function AllCustomersPage() {
                       </h2>
                       <span className="ledger-mono text-[var(--ll-muted)]">dari {customers.length}</span>
                     </div>
-                    <ul className="space-y-3">
+                    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                       {filteredCustomers.map((customer, index) => {
                         const matchingBillings = billings[customer._id] || [];
                         const hasPaidCash = matchingBillings.some((b) => b.status === 'Cash');
@@ -343,7 +319,6 @@ export default function AllCustomersPage() {
             )}
           </div>
         </section>
-      </main>
-    </div>
+    </LedgerPage>
   );
 }

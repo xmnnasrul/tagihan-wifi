@@ -15,6 +15,7 @@ import { getScheduledTheme, THEME_PREFERENCE_KEY } from '@/components/ThemeProvi
 import { USER_ROLES, UserRole } from '@/lib/roles';
 import { clearApiCache } from '@/lib/api-cache.mjs';
 import { cn } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 const roleLabels: Record<UserRole, string> = { admin: 'Admin', superadmin: 'Superadmin' };
 
@@ -197,62 +198,27 @@ export default function AdminsPage() {
   };
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <Shield aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Akun Admin
         </p>
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="admins-title"
+        title="Pengelolaan Akun."
+        description="Atur akun admin dan pengguna operasional, termasuk role dan akses fitur."
+        breadcrumb={['Akun', 'Role', 'Akses']}
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
-        <section aria-labelledby="admins-title" className="px-5 pb-8 pt-6 sm:px-0">
-          <h1
-            id="admins-title"
-            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Pengelolaan Akun.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Atur akun admin dan pengguna operasional, termasuk role dan akses fitur.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Akun</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Role</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Akses</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
-          <div className="mx-auto w-full max-w-3xl space-y-6">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
+          <div className="mx-auto w-full max-w-5xl space-y-6">
             {error && (
               <div
                 role="alert"
-                className="ledger-error flex items-start gap-2.5 rounded-xl bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
+                className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
               >
                 <Shield aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -265,7 +231,7 @@ export default function AdminsPage() {
                 Memeriksa akses admin...
               </div>
             ) : !canManageAccounts ? (
-              <div role="alert" className="rounded-[22px] border border-[var(--ll-line)] px-5 py-8 text-center">
+              <div role="alert" className="rounded-panel border border-[var(--ll-line)] px-5 py-8 text-center">
                 <Shield aria-hidden="true" className="mx-auto h-8 w-8 text-[var(--ll-muted)]/60" />
                 <h2 className="mt-3 text-sm font-semibold text-[var(--ll-ink)]">Akses terbatas</h2>
                 <p className="mx-auto mt-1 max-w-[38ch] text-sm leading-6 text-[var(--ll-muted)]">
@@ -274,9 +240,9 @@ export default function AdminsPage() {
               </div>
             ) : (
               <>
-                <section aria-labelledby="create-account-title" className="rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-4 sm:p-5">
+                <section aria-labelledby="create-account-title" className="rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4 sm:p-5">
                   <div className="mb-5 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--ll-chip)] text-[var(--ll-accent)]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-field bg-[var(--ll-chip)] text-[var(--ll-accent)]">
                       <UserPlus aria-hidden="true" className="h-4 w-4" />
                     </div>
                     <div>
@@ -289,7 +255,7 @@ export default function AdminsPage() {
 
                   <form onSubmit={handleCreate} className="grid gap-4 md:grid-cols-2">
                     <div className="group">
-                      <Label htmlFor="admin-username" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">
+                      <Label htmlFor="admin-username" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">
                         Username
                       </Label>
                       <Input
@@ -306,7 +272,7 @@ export default function AdminsPage() {
                       />
                     </div>
                     <div className="group">
-                      <Label htmlFor="admin-password" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">
+                      <Label htmlFor="admin-password" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">
                         Password awal
                       </Label>
                       <Input
@@ -321,14 +287,14 @@ export default function AdminsPage() {
                         required
                       />
                     </div>
-                    <fieldset className="rounded-[18px] border border-[var(--ll-line)] p-4 md:col-span-2">
-                      <legend className="px-1 text-[13px] font-medium text-[var(--ll-ink)]">Role akun</legend>
+                    <fieldset className="rounded-card border border-[var(--ll-line)] p-4 md:col-span-2">
+                      <legend className="px-1 text-label font-medium text-[var(--ll-ink)]">Role akun</legend>
                       <div className="grid gap-3 sm:grid-cols-2">
                         {USER_ROLES.map((role) => (
                           <label
                             key={role}
                             htmlFor={`new-role-${role}`}
-                            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl bg-[var(--ll-field)] px-3 text-sm text-[var(--ll-ink)]"
+                            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-field bg-[var(--ll-field)] px-3 text-sm text-[var(--ll-ink)]"
                           >
                             <Checkbox
                               id={`new-role-${role}`}
@@ -348,7 +314,7 @@ export default function AdminsPage() {
                         type="submit"
                         disabled={saving}
                         aria-busy={saving}
-                        className="ledger-cta inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-[13px] font-medium sm:w-auto"
+                        className="ledger-cta inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-label font-medium sm:w-auto"
                       >
                         {saving ? (
                           <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />
@@ -375,7 +341,7 @@ export default function AdminsPage() {
                       <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat akun admin...
                     </div>
                   ) : admins.length === 0 ? (
-                    <div className="rounded-[22px] border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
+                    <div className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
                       <p className="text-sm text-[var(--ll-muted)]">Tidak ada akun admin.</p>
                     </div>
                   ) : (
@@ -383,10 +349,10 @@ export default function AdminsPage() {
                       {admins.map((admin) => {
                         const isSelf = admin.username === currentUsername;
                         return (
-                          <li key={admin._id} className="rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-4">
+                          <li key={admin._id} className="rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                               <div className="min-w-0">
-                                <p className="truncate text-[15px] font-medium text-[var(--ll-ink)]">
+                                <p className="truncate text-prose font-medium text-[var(--ll-ink)]">
                                   {admin.username}
                                   {isSelf && (
                                     <span className="ledger-mono ml-2 align-middle text-[var(--ll-muted)]">(Anda)</span>
@@ -397,7 +363,7 @@ export default function AdminsPage() {
                                     <span
                                       key={role}
                                       className={cn(
-                                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-mini font-medium',
                                         role === 'superadmin'
                                           ? 'border-transparent bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]'
                                           : 'border-[var(--ll-line)] bg-[var(--ll-chip)] text-[var(--ll-ink)]',
@@ -408,7 +374,7 @@ export default function AdminsPage() {
                                   ))}
                                   <span
                                     className={cn(
-                                      'inline-flex items-center gap-1.5 rounded-full border border-[var(--ll-line)] px-2.5 py-0.5 text-[11px] font-medium',
+                                      'inline-flex items-center gap-1.5 rounded-full border border-[var(--ll-line)] px-2.5 py-0.5 text-mini font-medium',
                                       admin.isActive ? 'text-[var(--ll-accent)]' : 'text-[var(--ll-muted)]',
                                     )}
                                   >
@@ -486,10 +452,9 @@ export default function AdminsPage() {
             )}
           </div>
         </section>
-      </main>
 
       <Dialog open={Boolean(roleEditingAccount)} onOpenChange={(open) => !open && !savingRoles && setRoleEditingAccount(null)}>
-        <DialogContent className="ledger-sheet rounded-[26px] border-0 p-6 md:max-w-md">
+        <DialogContent className="ledger-sheet rounded-sheet border-0 p-6 md:max-w-md">
           <DialogHeader>
             <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Atur Role Akun</DialogTitle>
             <DialogDescription className="text-[var(--ll-ink)]">
@@ -502,7 +467,7 @@ export default function AdminsPage() {
                 <label
                   key={role}
                   htmlFor={`edit-role-${role}`}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-[var(--ll-field)] px-3.5 text-sm text-[var(--ll-ink)]"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-field bg-[var(--ll-field)] px-3.5 text-sm text-[var(--ll-ink)]"
                 >
                   <Checkbox
                     id={`edit-role-${role}`}
@@ -518,7 +483,7 @@ export default function AdminsPage() {
                 type="button"
                 onClick={() => setRoleEditingAccount(null)}
                 disabled={savingRoles}
-                className="h-12 flex-1 rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-[13px] font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                className="h-12 flex-1 rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
               >
                 Batal
               </button>
@@ -526,7 +491,7 @@ export default function AdminsPage() {
                 type="submit"
                 disabled={savingRoles}
                 aria-busy={savingRoles}
-                className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-[13px] font-medium"
+                className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-label font-medium"
               >
                 {savingRoles ? (
                   <>
@@ -541,6 +506,6 @@ export default function AdminsPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </LedgerPage>
   );
 }

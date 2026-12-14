@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Checkbox } from '@/components/ui/checkbox';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames } from '@/lib/months';
 import { cn } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 type ExportFormat = 'csv' | 'xlsx' | 'txt';
 
@@ -67,70 +68,37 @@ export default function ExportPage() {
   };
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <Download aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Ekspor Data
         </p>
+      }
+      headerRight={
         <ThemeToggle
           showLabel={false}
           size="icon"
           className="h-11 w-11 cursor-pointer text-[var(--ll-ink)] hover:bg-[var(--ll-chip)] dark:text-[var(--ll-ink)] dark:hover:bg-[var(--ll-chip)]"
         />
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="export-title"
+        title="Ekspor Data."
+        description="Unduh data tagihan sesuai periode dan format yang kamu perlukan."
+        breadcrumb={['Periode', 'Status', 'Format']}
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
-        <section aria-labelledby="export-title" className="px-5 pb-8 pt-6 sm:px-0">
-          <h1
-            id="export-title"
-            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Ekspor Data.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Unduh data tagihan sesuai periode dan format yang kamu perlukan.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Periode</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Status</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Format</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
           <div className="space-y-6">
-            <p className="text-[13px] leading-5 text-[var(--ll-muted)]">
+            <p className="text-label leading-5 text-[var(--ll-muted)]">
               Pilih periode dan status tagihan. Kolom dapat diatur untuk CSV/Excel; TXT memakai format ringkasan tetap.
             </p>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="group">
-                <span id="export-month-label" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Bulan tagihan</span>
+                <span id="export-month-label" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Bulan tagihan</span>
                 <button
                   type="button"
                   aria-labelledby="export-month-label"
@@ -143,12 +111,12 @@ export default function ExportPage() {
                 </button>
               </div>
               <div className="group">
-                <label htmlFor="export-year" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Tahun tagihan</label>
+                <label htmlFor="export-year" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Tahun tagihan</label>
                 <Select value={year} onValueChange={setYear}>
                   <SelectTrigger id="export-year" className="ledger-field flex h-14 w-full items-center justify-between border-0 px-4 text-left outline-none ring-0 focus:ring-0 focus:ring-offset-0">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] shadow-lg">
+                  <SelectContent>
                     <SelectItem value="all">Semua Tahun</SelectItem>
                     {Array.from({ length: 5 }, (_, index) => 2026 + index).map((item) => (
                       <SelectItem key={item} value={String(item)} className="focus:bg-[var(--ll-field-active)] focus:text-[var(--ll-ink)]">{item}</SelectItem>
@@ -157,12 +125,12 @@ export default function ExportPage() {
                 </Select>
               </div>
               <div className="group sm:col-span-2">
-                <label htmlFor="export-status" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Status pembayaran</label>
+                <label htmlFor="export-status" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Status pembayaran</label>
                 <Select value={status} onValueChange={setStatus}>
                   <SelectTrigger id="export-status" className="ledger-field flex h-14 w-full items-center justify-between border-0 px-4 text-left outline-none ring-0 focus:ring-0 focus:ring-offset-0">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] shadow-lg">
+                  <SelectContent>
                     <SelectItem value="all">Semua Status</SelectItem>
                     <SelectItem value="Belum Bayar">Belum Bayar + Nyicil</SelectItem>
                     <SelectItem value="Cash">Cash / Tunai</SelectItem>
@@ -175,10 +143,10 @@ export default function ExportPage() {
 
             {format !== 'txt' && (
               <div className="space-y-3">
-                <p id="export-columns-label" className="text-[13px] font-medium text-[var(--ll-ink)]">Kolom yang diekspor</p>
-                <div role="group" aria-labelledby="export-columns-label" className="grid gap-3 rounded-2xl bg-[var(--ll-field)] p-3 sm:grid-cols-2 lg:grid-cols-3">
+                <p id="export-columns-label" className="text-label font-medium text-[var(--ll-ink)]">Kolom yang diekspor</p>
+                <div role="group" aria-labelledby="export-columns-label" className="grid gap-3 rounded-card bg-[var(--ll-field)] p-3 sm:grid-cols-2 lg:grid-cols-3">
                   {exportFields.map((field) => (
-                    <label key={field.value} htmlFor={`export-column-${field.value}`} className="flex cursor-pointer items-center gap-2 text-[13px] text-[var(--ll-ink)]">
+                    <label key={field.value} htmlFor={`export-column-${field.value}`} className="flex cursor-pointer items-center gap-2 text-label text-[var(--ll-ink)]">
                       <Checkbox
                         id={`export-column-${field.value}`}
                         checked={columns.includes(field.value)}
@@ -192,12 +160,12 @@ export default function ExportPage() {
                     </label>
                   ))}
                 </div>
-                {columns.length === 0 && <p role="alert" className="text-[13px] text-[var(--ll-error-ink)]">Pilih minimal satu kolom.</p>}
+                {columns.length === 0 && <p role="alert" className="text-label text-[var(--ll-error-ink)]">Pilih minimal satu kolom.</p>}
               </div>
             )}
 
             <div className="space-y-3">
-              <p id="export-format-label" className="text-[13px] font-medium text-[var(--ll-ink)]">Format file</p>
+              <p id="export-format-label" className="text-label font-medium text-[var(--ll-ink)]">Format file</p>
               <div role="group" aria-labelledby="export-format-label" className="grid gap-2 sm:grid-cols-3">
                 {formatOptions.map((option) => {
                   const Icon = option.icon;
@@ -209,7 +177,7 @@ export default function ExportPage() {
                       aria-pressed={active}
                       onClick={() => setFormat(option.value)}
                       className={cn(
-                        'flex h-12 items-center justify-center gap-2 rounded-xl text-[13px] font-medium transition-colors sm:justify-start sm:px-4',
+                        'flex h-12 items-center justify-center gap-2 rounded-xl text-label font-medium transition-colors sm:justify-start sm:px-4',
                         active
                           ? 'bg-[var(--ll-cta)] text-[var(--ll-cta-ink)]'
                           : 'bg-[var(--ll-field)] text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)]',
@@ -224,7 +192,7 @@ export default function ExportPage() {
             </div>
 
             {exportError && (
-              <div role="alert" className="ledger-error flex items-start gap-2.5 rounded-xl bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]">
+              <div role="alert" className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]">
                 {exportError}
               </div>
             )}
@@ -244,10 +212,9 @@ export default function ExportPage() {
             </div>
           </div>
         </section>
-      </main>
 
       <Dialog open={monthPickerOpen} onOpenChange={setMonthPickerOpen}>
-        <DialogContent className="ledger-sheet rounded-[26px] border-0 p-6 md:max-w-sm">
+        <DialogContent className="ledger-sheet rounded-sheet border-0 p-6 md:max-w-sm">
           <DialogHeader>
             <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Pilih Bulan Tagihan</DialogTitle>
             <DialogDescription className="text-[var(--ll-ink)]">Pilih satu bulan atau semua data.</DialogDescription>
@@ -261,7 +228,7 @@ export default function ExportPage() {
                 setMonthPickerOpen(false);
               }}
               className={cn(
-                'flex h-12 items-center justify-center rounded-xl text-[13px] font-medium transition-colors',
+                'flex h-12 items-center justify-center rounded-xl text-label font-medium transition-colors',
                 month === 'all'
                   ? 'bg-[var(--ll-cta)] text-[var(--ll-cta-ink)]'
                   : 'bg-[var(--ll-field)] text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)]',
@@ -279,7 +246,7 @@ export default function ExportPage() {
                   setMonthPickerOpen(false);
                 }}
                 className={cn(
-                  'flex h-12 items-center justify-center rounded-xl text-[13px] font-medium transition-colors',
+                  'flex h-12 items-center justify-center rounded-xl text-label font-medium transition-colors',
                   month === item
                     ? 'bg-[var(--ll-cta)] text-[var(--ll-cta-ink)]'
                     : 'bg-[var(--ll-field)] text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)]',
@@ -291,6 +258,6 @@ export default function ExportPage() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </LedgerPage>
   );
 }

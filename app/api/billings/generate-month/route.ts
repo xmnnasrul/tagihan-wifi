@@ -9,6 +9,7 @@ import { getCurrentUser, requireAdmin } from '@/lib/session';
 import { writeAuditLog } from '@/lib/audit';
 import { getDataOwnerScope, getOwnerFilter } from '@/lib/data-ownership';
 import { MONTH_NAMES as months, getMonthPeriodIndex } from '@/lib/months';
+import { invalidateServerCache } from '@/lib/server-cache.mjs';
 
 interface PackageDetails {
   _id: { toString(): string };
@@ -38,6 +39,23 @@ export async function POST() {
 
     await connectDB();
     const ownerScope = await getDataOwnerScope();
+
+    if (!ownerScope.isSuperadmin) {
+      if (await BillingGeneration.exists({ ownerId: ownerScope.ownerId, month, year })) {
+        return NextResponse.json({ month, year, created: 0 });
+      }
+    } else {
+      const [generatedOwnerIds, accountOwnerIds, customerOwnerIds] = await Promise.all([
+        BillingGeneration.distinct('ownerId', { month, year }),
+        User.distinct('_id', { isActive: { $ne: false } }),
+        Customer.distinct('ownerId'),
+      ]);
+      const generated = new Set(generatedOwnerIds.map(String));
+      if ([...accountOwnerIds, ...customerOwnerIds].every((ownerId) => generated.has(ownerId.toString()))) {
+        return NextResponse.json({ month, year, created: 0 });
+      }
+    }
+
     const customers = await Customer.find({
       status: { $ne: 'inactive' },
       ...getOwnerFilter(ownerScope),
@@ -146,6 +164,7 @@ export async function POST() {
       }
     }
 
+    if (created > 0) invalidateServerCache(['billings', 'stats', 'arrears']);
     return NextResponse.json({ month, year, created });
   } catch (error) {
     logError('POST /api/billings/generate-month failed:', error);

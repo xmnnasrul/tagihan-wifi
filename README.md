@@ -63,13 +63,13 @@ npm run migrate
 
 Skrip ini aman dijalankan berulang: mengisi `ownerId` data lama, menghapus index usang, dan memastikan index terbaru ada. Aplikasi tidak lagi menjalankan migrasi data otomatis setiap kali server dimulai.
 
-Untuk membuat admin dan paket awal pada database kosong di mode development:
+Untuk membuat admin dan paket awal pada database kosong, set `INITIAL_ADMIN_PASSWORD` di `.env.local` lalu jalankan:
 
 ```bash
 curl -X POST http://localhost:3000/api/seed
 ```
 
-Akun development awal menggunakan username `admin` dengan role superadmin dan password `admin123`. Ganti password setelah masuk. Jangan gunakan password tersebut di production.
+Akun awal menggunakan username `admin` dengan role superadmin dan password dari `INITIAL_ADMIN_PASSWORD`. Ganti password setelah masuk.
 
 ## Production
 

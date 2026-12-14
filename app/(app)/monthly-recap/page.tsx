@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Loader2, Wallet, CreditCard, Banknote, Users, ChevronDown } from 'lucide-react';
 import { MONTH_NAMES as months, MONTHS_SHORT as shortMonths } from '@/lib/months';
+import { formatRupiah } from '@/lib/utils';
+import { LedgerBackdrop } from '@/components/LedgerPage';
 
 interface MonthlyRecap {
   month: string;
@@ -48,25 +50,11 @@ const currentMonth = () => new Intl.DateTimeFormat('id-ID', {
   month: 'long',
 }).format(new Date());
 
-const formatRupiah = (amount: number) => new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-}).format(amount);
-
 function emptyMonth(month: string, year: number): MonthlyRecap {
   return {
     month, year, customerCount: 0, billingCount: 0, totalDue: 0, totalPaid: 0, transferPaid: 0, cashPaid: 0, outstanding: 0, unpaidCustomers: 0,
   };
 }
-
-const Signal = () => (
-  <svg viewBox="0 0 640 640" className="ledger-signal" aria-hidden="true" focusable="false">
-    <circle cx="0" cy="640" r="540" className="ledger-arc ledger-arc-far" />
-    <circle cx="0" cy="640" r="420" className="ledger-arc ledger-arc-soft" />
-    <circle cx="0" cy="640" r="300" className="ledger-arc" />
-  </svg>
-);
 
 export default function MonthlyRecapPage() {
   const [recaps, setRecaps] = useState<MonthlyRecap[]>([]);
@@ -140,15 +128,13 @@ export default function MonthlyRecapPage() {
 
   return (
     <div className="ledger-page min-h-dvh theme-transition">
-      <div className="ledger-grain" aria-hidden="true" />
-      <div className="ledger-rules" aria-hidden="true" />
-      <Signal />
+      <LedgerBackdrop />
 
-      <main className="relative z-10 mx-auto flex max-w-[520px] flex-col p-5 pb-24">
-        <header className="ledger-reveal flex items-center justify-between pt-8" style={{ '--ledger-delay': '0s' } as any}>
+      <main className="relative z-10 mx-auto flex w-full max-w-[1100px] flex-col p-5 pb-24 sm:p-8">
+        <header className="ledger-reveal flex items-center justify-between pt-8" style={{ '--ledger-delay': '0s' } as React.CSSProperties}>
           <div>
             <p className="ledger-mono opacity-60">Laporan Keuangan</p>
-            <h1 className="ledger-title mt-2 text-[clamp(2.2rem,9vw,2.8rem)] font-medium leading-[0.98] tracking-[-0.045em]">
+            <h1 className="ledger-title mt-2 ledger-hero font-medium">
               Rekap Bulanan
             </h1>
           </div>
@@ -161,7 +147,7 @@ export default function MonthlyRecapPage() {
                 aria-expanded={yearDropdownOpen}
                 aria-controls="year-dropdown"
                 onClick={() => setYearDropdownOpen((prev) => !prev)}
-                className="flex h-10 items-center gap-2 rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-sm font-semibold tracking-wide backdrop-blur-md focus:ring-2 focus:ring-[var(--ll-accent)] outline-none transition-colors hover:bg-[var(--ll-field-active)]"
+                className="flex h-10 items-center gap-2 rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-sm font-semibold tracking-wide backdrop-blur-md focus:ring-2 focus:ring-[var(--ll-accent)] outline-none transition-colors hover:bg-[var(--ll-field-active)]"
               >
                 <span>{selectedYear ?? 'Pilih Tahun'}</span>
                 <ChevronDown aria-hidden="true" className={`h-4 w-4 opacity-50 transition-transform duration-200 ${yearDropdownOpen ? 'rotate-180' : ''}`} />
@@ -175,7 +161,7 @@ export default function MonthlyRecapPage() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.96 }}
                     transition={{ duration: 0.16, ease: 'easeOut' }}
-                    className="absolute right-0 z-50 mt-2 w-36 overflow-hidden rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-1.5 shadow-xl backdrop-blur-xl"
+                    className="absolute right-0 z-50 mt-2 w-36 overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-1.5 shadow-xl backdrop-blur-xl"
                   >
                     {availableYears.map((year) => {
                       const isSelected = year === selectedYear;
@@ -191,7 +177,7 @@ export default function MonthlyRecapPage() {
                           className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors ${
                             isSelected
                               ? 'bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]'
-                              : 'hover:bg-black/5 dark:hover:bg-white/10'
+                              : 'hover:bg-[var(--ll-chip)]'
                           }`}
                         >
                           <span>{year}</span>
@@ -206,7 +192,7 @@ export default function MonthlyRecapPage() {
           </div>
         </header>
 
-        <nav aria-label="Pilih bulan" className="ledger-reveal mt-8 flex gap-2 overflow-x-auto pb-4 scrollbar-hidden" style={{ '--ledger-delay': '.12s' } as any}>
+        <nav aria-label="Pilih bulan" className="ledger-reveal mt-8 flex gap-2 overflow-x-auto pb-4 scrollbar-hidden" style={{ '--ledger-delay': '.12s' } as React.CSSProperties}>
           {visibleMonths.map((row, idx) => {
             const isSelected = row.month === selectedMonth;
             return (
@@ -216,8 +202,8 @@ export default function MonthlyRecapPage() {
                 aria-pressed={isSelected}
                 aria-label={`${row.month} ${row.year}: ${row.customerCount} pelanggan`}
                 onClick={() => setSelectedMonth(row.month)}
-                className={`relative min-w-[72px] shrink-0 rounded-2xl border px-3 py-4 text-left transition-all ${
-                  isSelected ? 'border-[var(--ll-accent)] bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]' : 'border-[var(--ll-line)] bg-white/5 hover:bg-white/10'
+                className={`relative min-w-[72px] shrink-0 rounded-card border px-3 py-4 text-left transition-all ${
+                  isSelected ? 'border-[var(--ll-accent)] bg-[var(--ll-accent)] text-[var(--ll-cta-ink)]' : 'border-[var(--ll-line)] bg-[var(--ll-field)] hover:bg-[var(--ll-field-active)]'
                 }`}
               >
                 <span className="ledger-mono block opacity-60">{shortMonths[idx]}</span>
@@ -237,7 +223,7 @@ export default function MonthlyRecapPage() {
             className="mt-4 space-y-6"
           >
             {/* 1. Card Utama: Status Koleksi */}
-            <div className="ledger-sheet rounded-[26px] p-6 shadow-sm">
+            <div className="ledger-sheet rounded-sheet p-6 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="ledger-mono opacity-60">Status Koleksi</span>
                 <span className="rounded-full bg-[var(--ll-accent)]/10 px-3 py-1 text-xs font-medium text-[var(--ll-accent)]">
@@ -267,7 +253,7 @@ export default function MonthlyRecapPage() {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.min(100, Math.round((selectedRecap.totalPaid / (selectedRecap.totalDue || 1)) * 100))}
-                  className="h-2.5 w-full overflow-hidden rounded-full bg-black/5 dark:bg-white/5"
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--ll-chip)]"
                 >
                   <motion.div
                     className="h-full bg-[var(--ll-accent)] rounded-full"
@@ -296,10 +282,10 @@ export default function MonthlyRecapPage() {
                   <Link
                     key={cat.key}
                     href={getCategoryHref(cat.key, selectedRecap)}
-                    className="ledger-sheet flex items-center justify-between rounded-[22px] p-5 transition-all active:scale-[0.98] hover:bg-white/5"
+                    className="ledger-sheet flex items-center justify-between rounded-panel p-5 transition-all active:scale-[0.98] hover:bg-[var(--ll-chip)]"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-black/5 dark:bg-white/5">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-[var(--ll-chip)]">
                         <cat.icon aria-hidden="true" className="h-5 w-5 opacity-60" />
                       </div>
                       <div>
@@ -324,10 +310,10 @@ export default function MonthlyRecapPage() {
                 {/* Lunas */}
                 <Link
                   href={getCategoryHref('pelanggan', selectedRecap)}
-                  className="ledger-sheet flex items-center justify-between rounded-[22px] p-5 border-l-4 border-l-[var(--ll-accent)] transition-all active:scale-[0.98] hover:bg-white/5"
+                  className="ledger-sheet flex items-center justify-between rounded-panel p-5 border-l-4 border-l-[var(--ll-accent)] transition-all active:scale-[0.98] hover:bg-[var(--ll-chip)]"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--ll-accent)]/10 text-[var(--ll-accent)]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-field bg-[var(--ll-accent)]/10 text-[var(--ll-accent)]">
                       <Users aria-hidden="true" className="h-5 w-5" />
                     </div>
                     <div className="text-sm font-bold">Sudah Lunas</div>
@@ -345,17 +331,17 @@ export default function MonthlyRecapPage() {
                 {/* Belum Lunas / Nyicil */}
                 <Link
                   href={getCategoryHref('pelanggan-belum-bayar', selectedRecap)}
-                  className="ledger-sheet flex items-center justify-between rounded-[22px] p-5 border-l-4 border-l-red-500/50 transition-all active:scale-[0.98] hover:bg-white/5"
+                  className="ledger-sheet flex items-center justify-between rounded-panel p-5 border-l-4 border-l-[hsl(var(--status-negative)/0.5)] transition-all active:scale-[0.98] hover:bg-[var(--ll-chip)]"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-field bg-[hsl(var(--status-negative)/0.1)] text-[hsl(var(--status-negative))]">
                       <Users aria-hidden="true" className="h-5 w-5" />
                     </div>
                     <div className="text-sm font-bold">Belum Lunas</div>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <div className="text-xl font-bold tabular-nums text-red-500">
+                      <div className="text-xl font-bold tabular-nums text-[hsl(var(--status-negative))]">
                         {selectedRecap.unpaidCustomers} <span className="text-xs font-normal opacity-50">org</span>
                       </div>
                     </div>
@@ -368,7 +354,7 @@ export default function MonthlyRecapPage() {
         </AnimatePresence>
 
         {error && (
-          <div role="alert" className="ledger-error mt-6 rounded-2xl bg-[var(--ll-error-bg)] p-4 text-center text-[var(--ll-error-ink)]">
+          <div role="alert" className="ledger-error mt-6 rounded-card bg-[var(--ll-error-bg)] p-4 text-center text-[var(--ll-error-ink)]">
             <p className="text-sm font-medium">{error}</p>
             <button onClick={() => void fetchRecaps()} className="mt-2 text-xs underline underline-offset-4">Coba lagi</button>
           </div>

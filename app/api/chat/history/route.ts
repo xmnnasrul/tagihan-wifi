@@ -24,12 +24,16 @@ export async function GET() {
       expiresAt: { $gt: new Date() },
     })
       .select('role content createdAt')
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .limit(200)
       .lean();
 
     return NextResponse.json({
-      messages: messages.reverse().map(({ role, content }) => ({ role, content })),
+      messages: messages.reverse().map(({ role, content, createdAt }) => ({
+        role,
+        content,
+        createdAt: createdAt.toISOString(),
+      })),
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     logError('GET /api/chat/history failed:', error);
@@ -87,7 +91,11 @@ export async function POST(request: Request) {
     })));
 
     return NextResponse.json({
-      messages: savedMessages.map(({ role, content }) => ({ role, content })),
+      messages: savedMessages.map(({ role, content, createdAt }) => ({
+        role,
+        content,
+        createdAt: createdAt.toISOString(),
+      })),
     }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     logError('POST /api/chat/history failed:', error);

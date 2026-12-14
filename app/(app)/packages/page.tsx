@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Package as PackageIcon, Plus, Pencil, Trash2, Loader2, AlertCircle } from 'lucide-react';
-import ThemeToggle from '@/components/ThemeToggle';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -25,9 +24,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { isPositiveAmount } from '@/lib/form-validation';
-import { PACKAGE_COLOR_OPTIONS, getPackageColorClasses } from '@/lib/package-colors.mjs';
-import { API_CACHE_TTL, cachedFetch, hasCachedFetch, invalidateApiCache, peekCachedJson } from '@/lib/api-cache.mjs';
-import { cn } from '@/lib/utils';
+import { PACKAGE_COLOR_OPTIONS, getPackageColorClasses, getPackageColorTextClass } from '@/lib/package-colors.mjs';
+import { API_CACHE_TTL, cachedFetch, invalidateApiCache } from '@/lib/api-cache.mjs';
+import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
+import { cn, formatRupiah } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface Package {
   _id: string;
@@ -41,8 +42,8 @@ interface Package {
 export default function PackagesPage() {
   const currentUser = useCurrentUser();
   const canManageData = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
-  const [packages, setPackages] = useState<Package[]>(() => (peekCachedJson('/api/packages') as Package[] | null) ?? []);
-  const [loading, setLoading] = useState(() => !hasCachedFetch('/api/packages'));
+  const [packages, setPackages] = useState<Package[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -54,6 +55,10 @@ export default function PackagesPage() {
   const [description, setDescription] = useState('');
   const [color, setColor] = useState('');
   const [saving, setSaving] = useState(false);
+
+  useApiCacheSubscription('/api/packages', (json) => {
+    if (Array.isArray(json)) setPackages(json as Package[]);
+  });
 
   useEffect(() => {
     fetchPackages();
@@ -161,75 +166,31 @@ export default function PackagesPage() {
     }
   };
 
-  const formatRupiah = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-  };
-
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <PackageIcon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Paket Internet
         </p>
-        <ThemeToggle
-          showLabel={false}
-          size="icon"
-          className="h-11 w-11 cursor-pointer text-[var(--ll-ink)] hover:bg-[var(--ll-chip)] dark:text-[var(--ll-ink)] dark:hover:bg-[var(--ll-chip)]"
-        />
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="packages-title"
+        title="Paket Internet."
+        description="Kelola daftar paket internet yang ditawarkan ke pelanggan."
+        breadcrumb={['Nama', 'Kecepatan', 'Harga']}
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
-        <section aria-labelledby="packages-title" className="px-5 pb-8 pt-6 sm:px-0">
-          <h1
-            id="packages-title"
-            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Paket Internet.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Kelola daftar paket internet yang ditawarkan ke pelanggan.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Nama</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Kecepatan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Harga</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
-          <div className="mx-auto w-full max-w-3xl space-y-5">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
+          <div className="mx-auto w-full max-w-5xl space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="ledger-mono text-[var(--ll-muted)]">Daftar Paket</h2>
               {canManageData && (
                 <button
                   type="button"
                   onClick={openAdd}
-                  className="ledger-cta flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium"
+                  className="ledger-cta flex h-11 items-center gap-2 rounded-full px-4 text-label font-medium"
                 >
                   <Plus aria-hidden="true" className="h-4 w-4" />
                   Tambah Paket
@@ -238,7 +199,7 @@ export default function PackagesPage() {
             </div>
 
             {error && (
-              <div role="alert" className="ledger-error flex items-start gap-2.5 rounded-xl bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]">
+              <div role="alert" className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]">
                 <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -249,7 +210,7 @@ export default function PackagesPage() {
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat paket...
               </div>
             ) : packages.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[var(--ll-line)] px-4 py-14 text-center">
+              <div className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-14 text-center">
                 <PackageIcon aria-hidden="true" className="mx-auto mb-3 h-10 w-10 text-[var(--ll-muted)]/40" />
                 <p className="text-sm text-[var(--ll-muted)]">
                   {canManageData ? 'Belum ada paket. Klik "Tambah Paket" untuk memulai.' : 'Belum ada paket yang tersedia.'}
@@ -258,22 +219,25 @@ export default function PackagesPage() {
             ) : (
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {packages.map((pkg) => (
-                  <li key={pkg._id} className="group rounded-[22px] bg-[var(--ll-field)] p-4 transition-colors hover:bg-[var(--ll-field-active)]">
+                  <li
+                    key={pkg._id}
+                    className="group flex flex-col rounded-panel border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-4 transition-[background-color,border-color,box-shadow,transform] hover:border-[var(--ll-accent)]/40 hover:bg-[var(--ll-field)] motion-safe:hover:-translate-y-0.5 hover:shadow-sm"
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="truncate text-[15px] font-medium text-[var(--ll-ink)]">{pkg.name}</h3>
-                        <span className={cn('mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium', getPackageColorClasses(pkg.color))}>
+                        <p className={cn('truncate text-xl font-medium leading-none tracking-tight', getPackageColorTextClass(pkg.color))}>
                           {pkg.speed}
-                        </span>
+                        </p>
+                        <h3 className="mt-2 truncate text-prose font-medium text-[var(--ll-ink)]">{pkg.name}</h3>
                       </div>
 
                       {canManageData && (
-                        <div className="flex shrink-0 items-center gap-1">
+                        <div className="-mr-2 -mt-2 flex shrink-0 items-center">
                           <button
                             type="button"
                             onClick={() => openEdit(pkg)}
                             aria-label={`Edit ${pkg.name}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                            className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] sm:h-9 sm:w-9"
                           >
                             <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
@@ -281,7 +245,7 @@ export default function PackagesPage() {
                             type="button"
                             onClick={() => setDeleteId(pkg._id)}
                             aria-label={`Hapus ${pkg.name}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-error-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                            className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-error-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] sm:h-9 sm:w-9"
                           >
                             <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
@@ -289,12 +253,15 @@ export default function PackagesPage() {
                       )}
                     </div>
 
-                    <div className="mt-4 border-t border-[var(--ll-line)] pt-3">
-                      <p className="text-xl font-medium tabular-nums text-[var(--ll-ink)]">
+                    {pkg.description && (
+                      <p className="mt-2 line-clamp-2 text-xs leading-5 text-[var(--ll-muted)]">{pkg.description}</p>
+                    )}
+
+                    <div className="mt-4 flex items-baseline justify-between gap-2 border-t border-[var(--ll-line)] pt-3">
+                      <p className="text-lg font-medium tabular-nums text-[var(--ll-ink)]">
                         {formatRupiah(pkg.price)}
                         <span className="ml-1 text-xs font-normal text-[var(--ll-muted)]">/bulan</span>
                       </p>
-                      {pkg.description && <p className="mt-1.5 text-xs leading-5 text-[var(--ll-muted)]">{pkg.description}</p>}
                     </div>
                   </li>
                 ))}
@@ -302,11 +269,10 @@ export default function PackagesPage() {
             )}
           </div>
         </section>
-      </main>
 
       {/* Add/Edit Dialog */}
       {canManageData && <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="ledger-sheet rounded-[26px] border-0 p-6">
+        <DialogContent className="ledger-sheet rounded-sheet border-0 p-6">
           <DialogHeader>
             <DialogTitle className="ledger-mono text-[var(--ll-muted)]">{editingPkg ? 'Edit Paket' : 'Tambah Paket Baru'}</DialogTitle>
             <DialogDescription className="text-[var(--ll-ink)]">
@@ -315,7 +281,7 @@ export default function PackagesPage() {
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             <div className="group">
-              <Label htmlFor="pkg-name" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Nama Paket</Label>
+              <Label htmlFor="pkg-name" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Nama Paket</Label>
               <Input
                 id="pkg-name"
                 placeholder="Contoh: Paket 20 Mbps"
@@ -329,7 +295,7 @@ export default function PackagesPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="group">
-                <Label htmlFor="pkg-price" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Harga (Rp)</Label>
+                <Label htmlFor="pkg-price" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Harga (Rp)</Label>
                 <Input
                   id="pkg-price"
                   type="number"
@@ -342,7 +308,7 @@ export default function PackagesPage() {
                 />
               </div>
               <div className="group">
-                <Label htmlFor="pkg-speed" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Kecepatan</Label>
+                <Label htmlFor="pkg-speed" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Kecepatan</Label>
                 <Input
                   id="pkg-speed"
                   value={speed}
@@ -354,7 +320,7 @@ export default function PackagesPage() {
               </div>
             </div>
             <div className="group">
-              <Label htmlFor="pkg-desc" className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)]">Deskripsi</Label>
+              <Label htmlFor="pkg-desc" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Deskripsi</Label>
               <Input
                 id="pkg-desc"
                 value={description}
@@ -364,7 +330,7 @@ export default function PackagesPage() {
               />
             </div>
             <div className="space-y-2">
-              <p id="pkg-color-label" className="text-[13px] font-medium text-[var(--ll-ink)]">Warna Label</p>
+              <p id="pkg-color-label" className="text-label font-medium text-[var(--ll-ink)]">Warna Label</p>
               <div className="flex flex-wrap gap-2" role="group" aria-labelledby="pkg-color-label">
                 {PACKAGE_COLOR_OPTIONS.map((option) => (
                   <button
@@ -398,7 +364,7 @@ export default function PackagesPage() {
                 </button>
               </div>
               <p className="text-xs text-[var(--ll-muted)]">Dipakai untuk label paket di kartu pelanggan.</p>
-              <div className="rounded-2xl bg-[var(--ll-field)] p-3">
+              <div className="rounded-card bg-[var(--ll-field)] p-3">
                 <span className={cn('inline-flex max-w-full items-center gap-1.5 truncate rounded-full border px-2.5 py-1 text-xs font-medium', getPackageColorClasses(color))}>
                   {name.trim() || 'Nama paket'}
                   <span aria-hidden="true">·</span>
@@ -412,7 +378,7 @@ export default function PackagesPage() {
               <button
                 type="button"
                 onClick={() => setDialogOpen(false)}
-                className="h-12 flex-1 rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-[13px] font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                className="h-12 flex-1 rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
               >
                 Batal
               </button>
@@ -420,7 +386,7 @@ export default function PackagesPage() {
                 type="submit"
                 disabled={saving}
                 aria-busy={saving}
-                className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-[13px] font-medium"
+                className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-label font-medium"
               >
                 {saving ? (
                   <>
@@ -438,7 +404,7 @@ export default function PackagesPage() {
 
       {/* Delete confirmation */}
       {canManageData && <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <AlertDialogContent className="ledger-sheet rounded-[26px] border-0">
+        <AlertDialogContent className="ledger-sheet rounded-sheet border-0">
           <AlertDialogHeader>
             <AlertDialogTitle className="ledger-mono text-[var(--ll-muted)]">Hapus Paket?</AlertDialogTitle>
             <AlertDialogDescription className="text-[var(--ll-ink)]">
@@ -456,6 +422,6 @@ export default function PackagesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>}
-    </div>
+    </LedgerPage>
   );
 }

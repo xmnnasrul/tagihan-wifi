@@ -73,7 +73,7 @@ export default function ChatSettingsDialog({
 }: ChatSettingsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="chat-settings-dialog ledger-sheet gap-5 rounded-[26px] border-0 p-6 md:max-h-[min(85dvh,52rem)] md:overflow-y-auto">
+      <DialogContent className="chat-settings-dialog ledger-sheet gap-5 rounded-sheet border-0 p-6 md:max-h-[min(85dvh,52rem)] md:overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Pengaturan Koneksi AI</DialogTitle>
           <DialogDescription className="text-[var(--ll-ink)]">
@@ -82,7 +82,7 @@ export default function ChatSettingsDialog({
         </DialogHeader>
           <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-2 md:col-span-2">
-              <p className="text-[13px] font-medium leading-none text-[var(--ll-ink)]">Penyedia AI</p>
+              <p className="text-label font-medium leading-none text-[var(--ll-ink)]">Penyedia AI</p>
               <div className="-mx-1 overflow-x-auto px-1 scrollbar-hidden">
                 <div className="flex min-w-max border-b border-[var(--ll-line)]" role="group" aria-label="Pilih penyedia AI">
                   {CHAT_AI_PROVIDERS.map((provider) => (
@@ -105,7 +105,7 @@ export default function ChatSettingsDialog({
             </div>
             {selectedProvider === 'cloudflare' && (
               <div className="grid gap-2">
-                <Label htmlFor="chat-ai-cloudflare-account-id" className="text-[13px] font-medium text-[var(--ll-ink)]">Cloudflare Account ID</Label>
+                <Label htmlFor="chat-ai-cloudflare-account-id" className="text-label font-medium text-[var(--ll-ink)]">Cloudflare Account ID</Label>
                 <input
                   id="chat-ai-cloudflare-account-id"
                   type="text"
@@ -132,7 +132,7 @@ export default function ChatSettingsDialog({
               </div>
             )}
             <div className="grid gap-2">
-              <Label htmlFor="chat-ai-base-url" className="text-[13px] font-medium text-[var(--ll-ink)]">Base URL</Label>
+              <Label htmlFor="chat-ai-base-url" className="text-label font-medium text-[var(--ll-ink)]">Base URL</Label>
               <input
                 id="chat-ai-base-url"
                 type="url"
@@ -156,7 +156,7 @@ export default function ChatSettingsDialog({
               )}
             </div>
             <div className="grid gap-2 md:col-span-2">
-              <Label htmlFor="chat-ai-api-key" className="text-[13px] font-medium text-[var(--ll-ink)]">
+              <Label htmlFor="chat-ai-api-key" className="text-label font-medium text-[var(--ll-ink)]">
                 {selectedProvider === 'cloudflare' ? 'Cloudflare API Token' : 'API Key'}
               </Label>
               <input
@@ -193,7 +193,7 @@ export default function ChatSettingsDialog({
               )}
             </div>
             <div className="grid gap-2 md:col-span-2">
-              <Label htmlFor="chat-ai-model" className="text-[13px] font-medium text-[var(--ll-ink)]">Model AI</Label>
+              <Label htmlFor="chat-ai-model" className="text-label font-medium text-[var(--ll-ink)]">Model AI</Label>
               {selectedProvider === 'cloudflare' ? (
                 <input
                   id="chat-ai-model"
@@ -226,7 +226,7 @@ export default function ChatSettingsDialog({
                     setSettingsSaved(false);
                   }}
                   required
-                  className="h-14 w-full rounded-[14px] border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-base text-[var(--ll-ink)] outline-none transition-shadow focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"
+                  className="h-14 w-full rounded-field border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 text-base text-[var(--ll-ink)] outline-none transition-shadow focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"
                 >
                   <option value="" disabled>
                     {loadingModels

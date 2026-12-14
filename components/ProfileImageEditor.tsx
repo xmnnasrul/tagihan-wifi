@@ -255,7 +255,7 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
           </DialogHeader>
           <div className="flex flex-col items-center gap-4">
             <div
-              className="relative h-72 w-72 max-w-full touch-none overflow-hidden rounded-md bg-black/90 cursor-move"
+              className="relative h-72 w-72 max-w-full touch-none overflow-hidden rounded-field bg-black/90 cursor-move"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={() => { dragRef.current = null; }}
@@ -312,11 +312,11 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
       </Dialog>
 
       <Dialog open={isViewingPhoto} onOpenChange={(open) => { if (!open) closeOriginalPhoto(); }}>
-        <DialogContent className="popup-appear gap-5 md:max-w-2xl md:gap-6 md:rounded-xl md:p-7 md:pt-16 data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0">
+        <DialogContent className="popup-appear gap-5 md:max-w-2xl md:gap-6 md:rounded-panel md:p-7 md:pt-16 data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0">
           <DialogTitle className="sr-only">Foto profil {username}</DialogTitle>
           {isLoadingOriginalPhoto && <div role="status" className="flex min-h-56 items-center justify-center"><Loader2 aria-hidden="true" className="h-6 w-6 animate-spin text-primary" /><span className="sr-only">Memuat foto profil…</span></div>}
-          {originalPhotoError && <p role="alert" className="mx-1 rounded-md border border-border bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground">{originalPhotoError}</p>}
-          {originalPhotoUrl && <div className="flex min-h-48 max-h-[65dvh] items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/30 p-3 sm:p-5">
+          {originalPhotoError && <p role="alert" className="mx-1 rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 py-3 text-center text-sm text-muted-foreground">{originalPhotoError}</p>}
+          {originalPhotoUrl && <div className="flex min-h-48 max-h-[65dvh] items-center justify-center overflow-hidden rounded-field border border-border bg-muted/30 p-3 sm:p-5">
             <Image
               src={originalPhotoUrl}
               alt={`Foto utuh profil ${username}`}
@@ -327,7 +327,7 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
                 width: event.currentTarget.naturalWidth,
                 height: event.currentTarget.naturalHeight,
               })}
-              className="max-h-[55dvh] w-auto max-w-full rounded-md object-contain"
+              className="max-h-[55dvh] w-auto max-w-full rounded-field object-contain"
             />
           </div>}
           <DialogFooter className="mt-1 flex-row justify-end gap-3 border-t border-border pt-5">

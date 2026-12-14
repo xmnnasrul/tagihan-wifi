@@ -1,1 +1,11 @@
-{"0": "connectDB", "1": "context/route.ts", "2": "cn", "3": "ChatClient.tsx", "4": "responsive-dialog.tsx", "5": "react", "6": "admins/page.tsx", "7": "dependencies", "8": "dashboard/page.tsx", "9": "completion/route.ts", "10": "arrears/page.tsx", "11": "[id]/page.tsx", "12": "framer-motion", "13": "package.json", "14": "use-toast.ts", "15": "chat-answer.ts", "16": "utils.ts", "17": "ci.yml", "18": "devDependencies", "19": "archived/page.tsx", "20": "sheet.tsx", "21": "login-rate-limit.ts", "22": "compilerOptions", "23": "replies.ts", "24": "form.tsx", "25": "ChatSettingsDialog.tsx", "26": "components.json", "27": "carousel.tsx", "28": "notes/page.tsx", "29": "command.tsx", "30": "chat-ai-proxy.ts", "31": "chart.tsx", "32": "knowledge.ts", "33": "db-migrations.ts", "34": "loadTablePage", "35": "pagination.tsx", "36": "eslint.config.mjs", "37": "app/layout.tsx", "38": "ChatSignal.tsx", "39": "breadcrumb.tsx", "40": "navigation-menu.tsx", "41": "scripts", "42": "middleware.ts", "43": "input-otp.tsx", "44": "login-validation.ts", "45": "overrides", "46": "@radix-ui/react-aspect-ratio", "47": "@radix-ui/react-collapsible", "48": "next.config.js", "49": "login/loading.tsx", "50": "cmdk", "51": "embla-carousel-react", "52": "input-otp", "53": "jose", "54": "@radix-ui/react-alert-dialog", "55": "@radix-ui/react-avatar", "56": "@radix-ui/react-radio-group", "57": "@radix-ui/react-slider", "58": "react-day-picker", "59": "react-resizable-panels", "60": "@supabase/supabase-js@^2.58.0", "61": "tailwind-merge", "62": "@types/node@20.6.2", "63": "vaul@^0.9.9", "64": "postcss.config.js"}
+{
+  "4": "responsive-dialog.tsx",
+  "17": "ci.yml",
+  "18": "devDependencies",
+  "22": "compilerOptions",
+  "26": "components.json",
+  "41": "scripts",
+  "45": "overrides",
+  "48": "next.config.js",
+  "64": "postcss.config.js"
+}

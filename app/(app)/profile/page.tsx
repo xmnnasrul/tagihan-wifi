@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ProfileImageEditor from '@/components/ProfileImageEditor';
 import { useCurrentUser, useCurrentUserLoading } from '@/components/CurrentUserProvider';
+import { LedgerBackdrop } from '@/components/LedgerPage';
 
 interface CurrentUser {
   id: string;
@@ -116,28 +117,21 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="ledger-page min-h-dvh flex flex-col justify-between">
-        <div className="ledger-grain" aria-hidden="true" />
-        <div className="ledger-rules" aria-hidden="true" />
+        <LedgerBackdrop />
 
-        <main className="relative z-10 mx-auto w-full max-w-[520px] px-5 pt-8 pb-16">
+        <main className="relative z-10 mx-auto w-full max-w-[900px] px-5 pt-8 pb-16 sm:px-8">
           <header className="ledger-reveal space-y-1.5 pb-6 border-b border-[var(--ll-line)]">
             <span className="ledger-mono text-[var(--ll-muted)]">Pengaturan Akun</span>
-            <h1 className="ledger-title text-[clamp(2.2rem,8vw,2.75rem)] font-medium leading-[1] tracking-[-0.045em]">
+            <h1 className="ledger-title ledger-hero font-medium">
               Profil Petugas
             </h1>
           </header>
 
-          <div className="ledger-sheet ledger-reveal mt-6 p-6 rounded-[26px] flex items-center justify-center gap-3 text-[var(--ll-muted)] min-h-[200px]" role="status">
+          <div className="ledger-sheet ledger-reveal mt-6 p-6 rounded-sheet flex items-center justify-center gap-3 text-[var(--ll-muted)] min-h-[200px]" role="status">
             <Loader2 className="h-5 w-5 animate-spin text-[var(--ll-accent)]" />
             <span className="ledger-mono">Memuat Data...</span>
           </div>
         </main>
-
-        <svg className="ledger-signal" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
-          <circle className="ledger-arc ledger-arc-far" cx="0" cy="640" r="580" />
-          <circle className="ledger-arc ledger-arc-soft" cx="0" cy="640" r="440" />
-          <circle className="ledger-arc" cx="0" cy="640" r="300" />
-        </svg>
       </div>
     );
   }
@@ -150,19 +144,18 @@ export default function ProfilePage() {
 
   return (
     <div className="ledger-page min-h-dvh flex flex-col justify-between">
-      <div className="ledger-grain" aria-hidden="true" />
-      <div className="ledger-rules" aria-hidden="true" />
+      <LedgerBackdrop />
 
-      <main className="relative z-10 mx-auto w-full max-w-[520px] px-5 pt-8 pb-16">
+      <main className="relative z-10 mx-auto w-full max-w-[900px] px-5 pt-8 pb-16 sm:px-8">
         <header className="ledger-reveal space-y-1.5 pb-6 border-b border-[var(--ll-line)]" style={{ '--ledger-delay': '0s' } as React.CSSProperties}>
           <span className="ledger-mono text-[var(--ll-muted)]">Pengaturan Akun</span>
-          <h1 className="ledger-title text-[clamp(2.2rem,8vw,2.75rem)] font-medium leading-[1] tracking-[-0.045em]">
+          <h1 className="ledger-title ledger-hero font-medium">
             Profil
           </h1>
         </header>
 
-        <div className="ledger-sheet ledger-reveal mt-6 space-y-8 rounded-[26px] p-6 shadow-xl" style={{ '--ledger-delay': '0.08s' } as React.CSSProperties}>
-          <div className="flex items-center gap-4 p-4 rounded-2xl bg-[var(--ll-field)] border border-[var(--ll-line)]">
+        <div className="ledger-sheet ledger-reveal mt-6 space-y-8 rounded-sheet p-6 shadow-xl md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-10 md:space-y-0 md:p-8" style={{ '--ledger-delay': '0.08s' } as React.CSSProperties}>
+          <div className="flex items-center gap-4 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4">
             <ProfileImageEditor
               username={currentUser.username}
               profileImage={currentUser.profileImage}
@@ -181,13 +174,13 @@ export default function ProfilePage() {
 
               <form onSubmit={handleChangeUsername} className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="profile-username" className="text-[13px] font-medium text-[var(--ll-muted)]">Username</Label>
+                  <Label htmlFor="profile-username" className="text-label font-medium text-[var(--ll-muted)]">Username</Label>
                   <Input
                     id="profile-username"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
                     autoComplete="username"
-                    className="ledger-field text-[16px]"
+                    className="ledger-field text-base"
                     required
                   />
                 </div>
@@ -203,21 +196,21 @@ export default function ProfilePage() {
             </section>
           )}
 
-          <section id="security-settings" className="space-y-4 border-t border-[var(--ll-line)] pt-6" aria-labelledby="security-heading">
+          <section id="security-settings" className="space-y-4 border-t border-[var(--ll-line)] pt-6 md:col-start-2 md:row-span-2 md:row-start-1 md:border-l md:border-t-0 md:pl-10 md:pt-0" aria-labelledby="security-heading">
             <div className="flex items-center gap-2">
               <Shield aria-hidden="true" className="h-4 w-4 text-[var(--ll-accent)]" />
               <h2 id="security-heading" className="ledger-mono text-[var(--ll-muted)]">Keamanan & Sandi</h2>
             </div>
 
             {error && (
-              <div className="ledger-error flex items-center gap-2 rounded-xl bg-[var(--ll-error-bg)] p-3 text-[13px] text-[var(--ll-error-ink)] font-medium" role="alert">
+              <div className="ledger-error flex items-center gap-2 rounded-card bg-[var(--ll-error-bg)] p-3 text-label text-[var(--ll-error-ink)] font-medium" role="alert">
                 <p>{error}</p>
               </div>
             )}
 
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="current-password" className="text-[13px] font-medium text-[var(--ll-muted)]">Password saat ini</Label>
+                <Label htmlFor="current-password" className="text-label font-medium text-[var(--ll-muted)]">Password saat ini</Label>
                 <div className="relative">
                   <Input
                     id="current-password"
@@ -225,7 +218,7 @@ export default function ProfilePage() {
                     value={currentPassword}
                     onChange={(event) => setCurrentPassword(event.target.value)}
                     autoComplete="current-password"
-                    className="ledger-field pr-12 text-[16px]"
+                    className="ledger-field pr-12 text-base"
                     required
                   />
                   <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} aria-label={showCurrentPassword ? 'Sembunyikan password saat ini' : 'Tampilkan password saat ini'} aria-pressed={showCurrentPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
@@ -235,7 +228,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="new-password" className="text-[13px] font-medium text-[var(--ll-muted)]">Password baru</Label>
+                <Label htmlFor="new-password" className="text-label font-medium text-[var(--ll-muted)]">Password baru</Label>
                 <div className="relative">
                   <Input
                     id="new-password"
@@ -243,7 +236,7 @@ export default function ProfilePage() {
                     value={newPassword}
                     onChange={(event) => setNewPassword(event.target.value)}
                     autoComplete="new-password"
-                    className="ledger-field pr-12 text-[16px]"
+                    className="ledger-field pr-12 text-base"
                     required
                   />
                   <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} aria-label={showNewPassword ? 'Sembunyikan password baru' : 'Tampilkan password baru'} aria-pressed={showNewPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
@@ -253,7 +246,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="confirm-password" className="text-[13px] font-medium text-[var(--ll-muted)]">Ulangi password baru</Label>
+                <Label htmlFor="confirm-password" className="text-label font-medium text-[var(--ll-muted)]">Ulangi password baru</Label>
                 <div className="relative">
                   <Input
                     id="confirm-password"
@@ -261,7 +254,7 @@ export default function ProfilePage() {
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     autoComplete="new-password"
-                    className="ledger-field pr-12 text-[16px]"
+                    className="ledger-field pr-12 text-base"
                     required
                   />
                   <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'} aria-pressed={showConfirmPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
@@ -282,12 +275,6 @@ export default function ProfilePage() {
           </section>
         </div>
       </main>
-
-      <svg className="ledger-signal" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
-        <circle className="ledger-arc ledger-arc-far" cx="0" cy="640" r="580" />
-        <circle className="ledger-arc ledger-arc-soft" cx="0" cy="640" r="440" />
-        <circle className="ledger-arc" cx="0" cy="640" r="300" />
-      </svg>
     </div>
   );
 }

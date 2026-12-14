@@ -26,15 +26,9 @@ import {
   type ArrearsStatusFilter,
 } from '@/lib/arrears-summary';
 import { API_CACHE_TTL, cachedFetch, hasCachedFetch, peekCachedJson } from '@/lib/api-cache.mjs';
-
-function formatRupiah(amount: number) {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
+import { formatRupiah } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 const sortLabels: Record<ArrearsSortKey, string> = {
   name: 'nama pelanggan',
@@ -48,13 +42,13 @@ function PeriodList({ periods }: { periods: ArrearsPeriodSlice[] }) {
       {periods.map((period) => (
         <li
           key={`${period.year}-${period.month}`}
-          className="rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)] px-3.5 py-3 transition-colors hover:bg-[var(--ll-field-active)]"
+          className="rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-3.5 py-3 transition-colors hover:bg-[var(--ll-field-active)]"
         >
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xs font-medium text-[var(--ll-ink)]">{period.month} {period.year}</span>
             <span className="text-xs font-semibold tabular-nums text-[var(--ll-ink)]">Sisa {formatRupiah(period.outstandingAmount)}</span>
           </div>
-          <p className="mt-1 text-[11px] leading-4 text-[var(--ll-muted)]">
+          <p className="mt-1 text-mini leading-4 text-[var(--ll-muted)]">
             Tagihan {formatRupiah(period.billedAmount)} · dibayar {formatRupiah(period.paidAmount)} · <span className="font-medium text-[var(--ll-ink)]">{period.status}</span>
           </p>
         </li>
@@ -67,19 +61,19 @@ function SummarySkeleton() {
   return (
     <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" aria-hidden="true">
       <div className="space-y-3 p-4 sm:p-6 lg:p-7">
-        <div className="h-4 w-28 rounded-sm bg-[var(--ll-muted)]/20 animate-pulse" />
-        <div className="h-10 w-56 max-w-full rounded-sm bg-[var(--ll-muted)]/20 animate-pulse" />
-        <div className="h-3 w-44 max-w-full rounded-sm bg-[var(--ll-muted)]/15 animate-pulse" />
-        <div className="h-3 w-72 max-w-full rounded-sm bg-[var(--ll-muted)]/10 animate-pulse" />
+        <div className="h-4 w-28 rounded-sm bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
+        <div className="h-10 w-56 max-w-full rounded-sm bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
+        <div className="h-3 w-44 max-w-full rounded-sm bg-[var(--ll-muted)]/15 motion-safe:animate-pulse" />
+        <div className="h-3 w-72 max-w-full rounded-sm bg-[var(--ll-muted)]/10 motion-safe:animate-pulse" />
       </div>
       <div className="space-y-5 border-t border-[var(--ll-line)] p-4 sm:p-6 lg:border-l lg:border-t-0 lg:p-7">
         {Array.from({ length: 3 }, (_, index) => (
           <div key={index} className="space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <div className="h-3 w-16 rounded-sm bg-[var(--ll-muted)]/25 animate-pulse" />
-              <div className="h-3 w-20 rounded-sm bg-[var(--ll-muted)]/20 animate-pulse" />
+              <div className="h-3 w-16 rounded-sm bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
+              <div className="h-3 w-20 rounded-sm bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
             </div>
-            <div className="h-1.5 rounded-full bg-[var(--ll-muted)]/20 animate-pulse" />
+            <div className="h-1.5 rounded-full bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
           </div>
         ))}
       </div>
@@ -88,7 +82,7 @@ function SummarySkeleton() {
 }
 
 export default function ArrearsPage() {
-  const [report, setReport] = useState<ArrearsCustomerInput[]>(() => (peekCachedJson('/api/arrears') as ArrearsCustomerInput[] | null) ?? []);
+  const [report, setReport] = useState<ArrearsCustomerInput[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [monthFilter, setMonthFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<ArrearsStatusFilter>('all');
@@ -96,10 +90,14 @@ export default function ArrearsPage() {
   const [sortDirection, setSortDirection] = useState<ArrearsSortDirection>('desc');
   const [hasSorted, setHasSorted] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(() => !hasCachedFetch('/api/arrears'));
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const prefersReducedMotion = useReducedMotion();
+
+  useApiCacheSubscription('/api/arrears', (json) => {
+    if (Array.isArray(json)) setReport(json as ArrearsCustomerInput[]);
+  });
 
   useEffect(() => {
     let isCurrentRequest = true;
@@ -198,69 +196,36 @@ export default function ArrearsPage() {
   };
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <ArrowUp aria-hidden="true" className="h-3.5 w-3.5 rotate-180" strokeWidth={2.2} />
           Buku Tunggakan
         </p>
+      }
+      headerRight={
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Dashboard
         </Link>
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="arrears-title"
+        title="Tunggakan."
+        description="Pantau dan telusuri sisa tagihan pelanggan WiFi secara presisi per periode lapangan."
+        breadcrumb={['Pelanggan', 'Umur Tagihan', 'Sisa']}
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
-        <section aria-labelledby="arrears-title" className="px-5 pb-8 pt-6 sm:px-0">
-          <h1
-            id="arrears-title"
-            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Tunggakan.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[32ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Pantau dan telusuri sisa tagihan pelanggan WiFi secara presisi per periode lapangan.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Pelanggan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Umur Tagihan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Sisa</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
           <div className="space-y-6">
             {!error && (isInitialLoading || view.customers.length > 0) && (
               <div
                 aria-label="Ringkasan tunggakan"
                 aria-busy={isInitialLoading}
-                className="overflow-hidden rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-field)]/50"
+                className="overflow-hidden rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)]"
               >
                 {isInitialLoading ? (
                   <SummarySkeleton />
@@ -269,7 +234,7 @@ export default function ArrearsPage() {
                     <div className="p-5 sm:p-6">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ll-muted)]">Sisa tunggakan aktif</h2>
-                        {isFiltered && <span className="text-[11px] text-[var(--ll-muted)]">Mengikuti filter</span>}
+                        {isFiltered && <span className="text-mini text-[var(--ll-muted)]">Mengikuti filter</span>}
                       </div>
                       <p className="mt-1.5 break-words text-3xl font-semibold leading-none tracking-tight tabular-nums text-[var(--ll-ink)] sm:text-4xl">
                         {formatRupiah(view.totalOutstanding)}
@@ -307,7 +272,7 @@ export default function ArrearsPage() {
                                   transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: 'easeOut' }}
                                 />
                               </div>
-                              <div className="mt-1 flex items-baseline justify-between gap-3 text-[11px] tabular-nums text-[var(--ll-muted)]">
+                              <div className="mt-1 flex items-baseline justify-between gap-3 text-mini tabular-nums text-[var(--ll-muted)]">
                                 <span>{formatRupiah(bucket.totalOutstanding)}</span>
                                 <span>{formatArrearsPercent(bucket)}</span>
                               </div>
@@ -321,7 +286,7 @@ export default function ArrearsPage() {
               </div>
             )}
 
-            <div className="sticky top-2 z-20 space-y-3 rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-sheet)]/95 p-3 shadow-xl backdrop-blur-xl">
+            <div className="sticky top-2 z-20 space-y-3 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-3 shadow-xl backdrop-blur-xl">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="relative sm:col-span-1">
                   <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]" />
@@ -338,25 +303,25 @@ export default function ArrearsPage() {
                 </div>
                 <div className="sm:col-span-1">
                   <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ArrearsStatusFilter)}>
-                    <SelectTrigger aria-label="Status tunggakan" className="h-11 w-full rounded-xl border-0 bg-[var(--ll-field)] px-3.5 text-sm font-medium text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)] focus:ring-2 focus:ring-inset focus:ring-[var(--ll-accent)] focus:ring-offset-0">
+                    <SelectTrigger aria-label="Status tunggakan" className="h-11 w-full rounded-field border-0 bg-[var(--ll-field)] px-3.5 text-sm font-medium text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)] focus:ring-2 focus:ring-inset focus:ring-[var(--ll-accent)] focus:ring-offset-0">
                       <SelectValue placeholder="Semua status" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-1.5 shadow-xl backdrop-blur-xl text-[var(--ll-ink)]">
-                      <SelectItem value="all" className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Semua status</SelectItem>
-                      <SelectItem value="Belum Bayar" className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Belum Bayar</SelectItem>
-                      <SelectItem value="Nyicil" className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Nyicil</SelectItem>
+                    <SelectContent>
+                      <SelectItem value="all" className="py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Semua status</SelectItem>
+                      <SelectItem value="Belum Bayar" className="py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Belum Bayar</SelectItem>
+                      <SelectItem value="Nyicil" className="py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Nyicil</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="sm:col-span-1">
                   <Select value={monthFilter} onValueChange={setMonthFilter}>
-                    <SelectTrigger aria-label="Sampai bulan" className="h-11 w-full rounded-xl border-0 bg-[var(--ll-field)] px-3.5 text-sm font-medium text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)] focus:ring-2 focus:ring-inset focus:ring-[var(--ll-accent)] focus:ring-offset-0">
+                    <SelectTrigger aria-label="Sampai bulan" className="h-11 w-full rounded-field border-0 bg-[var(--ll-field)] px-3.5 text-sm font-medium text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)] focus:ring-2 focus:ring-inset focus:ring-[var(--ll-accent)] focus:ring-offset-0">
                       <SelectValue placeholder="Semua bulan" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-1.5 shadow-xl backdrop-blur-xl text-[var(--ll-ink)] max-h-60 overflow-y-auto">
-                      <SelectItem value="all" className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Semua bulan</SelectItem>
+                    <SelectContent className="max-h-60">
+                      <SelectItem value="all" className="py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">Semua bulan</SelectItem>
                       {monthOptions.map((month) => (
-                        <SelectItem key={month.value} value={month.value} className="rounded-xl py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">{month.label}</SelectItem>
+                        <SelectItem key={month.value} value={month.value} className="py-2 pl-8 pr-3 text-sm font-medium focus:bg-[var(--ll-accent)] focus:text-[var(--ll-cta-ink)] data-[highlighted]:bg-[var(--ll-accent)] data-[highlighted]:text-[var(--ll-cta-ink)]">{month.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -397,7 +362,7 @@ export default function ArrearsPage() {
                       <SelectTrigger aria-label="Urutkan daftar pelanggan" className="h-9 border-none bg-transparent px-2 text-xs font-medium text-[var(--ll-muted)] shadow-none hover:text-[var(--ll-ink)]">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="border-[var(--ll-line)] bg-[var(--ll-surface)] text-[var(--ll-ink)]">
+                      <SelectContent>
                         <SelectItem value="age:desc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Terlama</SelectItem>
                         <SelectItem value="age:asc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Terbaru</SelectItem>
                         <SelectItem value="amount:desc" className="focus:bg-[var(--ll-chip)] focus:text-[var(--ll-ink)]">Sisa terbesar</SelectItem>
@@ -417,12 +382,12 @@ export default function ArrearsPage() {
               {loading ? (
                 <div className="space-y-3 py-6" role="status" aria-label="Memuat laporan tunggakan">
                   {Array.from({ length: 4 }, (_, index) => (
-                    <div key={index} className="flex items-center justify-between gap-4 rounded-xl border border-[var(--ll-line)] bg-[var(--ll-field)]/30 p-4">
+                    <div key={index} className="flex items-center justify-between gap-4 rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)]/30 p-4">
                       <div className="space-y-2">
-                        <div className="h-4 w-40 rounded bg-[var(--ll-muted)]/20 animate-pulse" />
-                        <div className="h-3 w-56 rounded bg-[var(--ll-muted)]/15 animate-pulse" />
+                        <div className="h-4 w-40 rounded bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
+                        <div className="h-3 w-56 rounded bg-[var(--ll-muted)]/15 motion-safe:animate-pulse" />
                       </div>
-                      <div className="h-5 w-24 rounded bg-[var(--ll-muted)]/20 animate-pulse" />
+                      <div className="h-5 w-24 rounded bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
                     </div>
                   ))}
                 </div>
@@ -434,7 +399,7 @@ export default function ArrearsPage() {
                   </Button>
                 </Alert>
               ) : sortedCustomers.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
+                <div className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-12 text-center">
                   <p className="text-sm font-medium text-[var(--ll-ink)]">
                     {report.length === 0 ? 'Tidak ada tagihan yang menunggak.' : 'Tidak ada pelanggan yang cocok dengan pencarian / filter ini.'}
                   </p>
@@ -462,7 +427,7 @@ export default function ArrearsPage() {
                         key={customer.customerId}
                         initial={false}
                         animate={{ opacity: 1, y: 0 }}
-                        className="overflow-hidden rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-field)]/40 transition-colors hover:bg-[var(--ll-field)]"
+                        className="overflow-hidden rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] transition-colors hover:bg-[var(--ll-field)]"
                       >
                         <div className="p-4 sm:p-5">
                           <div className="flex items-start justify-between gap-4">
@@ -481,7 +446,7 @@ export default function ArrearsPage() {
                             <div className="shrink-0 text-right">
                               <p className="text-base font-semibold tabular-nums text-[var(--ll-ink)]">{formatRupiah(customer.totalOutstanding)}</p>
                               {paidTotal > 0 && (
-                                <p className="text-[11px] tabular-nums text-[var(--ll-muted)]">dibayar {formatRupiah(paidTotal)}</p>
+                                <p className="text-mini tabular-nums text-[var(--ll-muted)]">dibayar {formatRupiah(paidTotal)}</p>
                               )}
                             </div>
                           </div>
@@ -523,7 +488,6 @@ export default function ArrearsPage() {
             </section>
           </div>
         </section>
-      </main>
-    </div>
+    </LedgerPage>
   );
 }

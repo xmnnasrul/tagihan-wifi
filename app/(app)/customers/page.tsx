@@ -14,7 +14,9 @@ import {
   Users,
   Wifi,
 } from 'lucide-react';
-import { API_CACHE_TTL, cachedFetch, hasCachedFetch, peekCachedJson } from '@/lib/api-cache.mjs';
+import { API_CACHE_TTL, cachedFetch } from '@/lib/api-cache.mjs';
+import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface Customer {
   _id: string;
@@ -49,12 +51,19 @@ const STATUS_BADGES = {
 };
 
 export default function CustomersPage() {
-  const [customers, setCustomers] = useState<Customer[]>(() => (peekCachedJson('/api/customers') as Customer[] | null) ?? []);
-  const [billings, setBillings] = useState<Record<string, BillingSummary[]>>(() => toBillingMap((peekCachedJson('/api/billings?summary=true') as BillingSummaryResponse[] | null) ?? []));
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [billings, setBillings] = useState<Record<string, BillingSummary[]>>({});
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [loading, setLoading] = useState(() => !hasCachedFetch('/api/customers') || !hasCachedFetch('/api/billings?summary=true'));
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useApiCacheSubscription('/api/customers', (json) => {
+    if (Array.isArray(json)) setCustomers(json as Customer[]);
+  });
+  useApiCacheSubscription('/api/billings?summary=true', (json) => {
+    if (Array.isArray(json)) setBillings(toBillingMap(json as BillingSummaryResponse[]));
+  });
 
   useEffect(() => {
     async function fetchCustomers() {
@@ -100,68 +109,35 @@ export default function CustomersPage() {
     : '-';
 
   return (
-    <div className="ledger-page flex min-h-dvh flex-col">
-      <div aria-hidden="true" className="ledger-rules" />
-      <div aria-hidden="true" className="ledger-grain" />
-
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="ledger-signal"
-        viewBox="0 0 640 640"
-        fill="none"
-      >
-        <path className="ledger-arc" d="M0 360A280 280 0 0 1 280 640" />
-        <path className="ledger-arc ledger-arc-soft" d="M0 220A420 420 0 0 1 420 640" />
-        <path className="ledger-arc ledger-arc-far" d="M0 80A560 560 0 0 1 560 640" />
-      </svg>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[520px] items-center justify-between px-5 pb-1 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:max-w-none sm:px-8">
+    <LedgerPage
+      header={
         <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
           <Users aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
           Buku Pelanggan
         </p>
+      }
+      headerRight={
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Dashboard
         </Link>
-      </header>
+      }
+    >
+      <LedgerPageIntro
+        id="customers-title"
+        title="Pelanggan Aktif."
+        description="Daftar seluruh pelanggan aktif beserta ringkasan status pembayarannya."
+        breadcrumb={['Pelanggan', 'Pencarian', 'Status']}
+      />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[520px] flex-1 flex-col pb-10 sm:max-w-none sm:px-8">
-        <section aria-labelledby="customers-title" className="px-5 pb-8 pt-6 sm:px-0">
-          <h1
-            id="customers-title"
-            className="ledger-title ledger-reveal max-w-[12ch] text-[clamp(2.65rem,11.5vw,3.4rem)] font-medium leading-[0.98]"
-            style={{ '--ledger-delay': '0.04s' } as React.CSSProperties}
-          >
-            Pelanggan Aktif.
-          </h1>
-          <p
-            className="ledger-reveal mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.12s' } as React.CSSProperties}
-          >
-            Daftar seluruh pelanggan aktif beserta ringkasan status pembayarannya.
-          </p>
-          <p
-            className="ledger-mono ledger-reveal mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ll-muted)]"
-            style={{ '--ledger-delay': '0.2s' } as React.CSSProperties}
-          >
-            <span>Pelanggan</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Pencarian</span>
-            <span aria-hidden="true" className="text-[var(--ll-line)]">/</span>
-            <span>Status</span>
-          </p>
-        </section>
-
-        <section className="ledger-sheet mt-auto rounded-t-[26px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-[26px] md:pb-8">
-          <div className="mx-auto w-full max-w-3xl space-y-5">
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
+          <div className="mx-auto w-full max-w-5xl space-y-5">
             <div className="group">
               <label
                 htmlFor="active-customer-search"
-                className="mb-2 block text-[13px] font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
+                className="mb-2 block text-label font-medium text-[var(--ll-ink)] transition-colors group-focus-within:text-[var(--ll-accent)]"
               >
                 Cari pelanggan
               </label>
@@ -186,7 +162,7 @@ export default function CustomersPage() {
             {error ? (
               <div
                 role="alert"
-                className="ledger-error flex items-start gap-2.5 rounded-xl bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
+                className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]"
               >
                 <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -199,9 +175,9 @@ export default function CustomersPage() {
                 {Array.from({ length: 4 }, (_, index) => (
                   <div
                     key={index}
-                    className="flex items-center gap-4 rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-4"
+                    className="flex items-center gap-4 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4"
                   >
-                    <div className="h-11 w-11 shrink-0 rounded-[16px] bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
+                    <div className="h-11 w-11 shrink-0 rounded-field bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
                     <div className="flex-1 space-y-2">
                       <div className="h-4 w-40 max-w-full rounded bg-[var(--ll-muted)]/20 motion-safe:animate-pulse" />
                       <div className="h-3 w-52 max-w-full rounded bg-[var(--ll-muted)]/15 motion-safe:animate-pulse" />
@@ -218,7 +194,7 @@ export default function CustomersPage() {
                 </p>
 
                 {filteredCustomers.length === 0 ? (
-                  <div className="rounded-[22px] border border-dashed border-[var(--ll-line)] px-4 py-14 text-center">
+                  <div className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-14 text-center">
                     <Wifi aria-hidden="true" className="mx-auto mb-3 h-10 w-10 text-[var(--ll-muted)]/40" />
                     <p className="text-sm font-medium text-[var(--ll-ink)]">
                       {debouncedSearch ? 'Tidak ada pelanggan yang cocok.' : 'Belum ada pelanggan aktif.'}
@@ -240,22 +216,22 @@ export default function CustomersPage() {
                         <li key={customer._id}>
                           <Link
                             href={`/customers/${customer._id}?name=${encodeURIComponent(customer.name)}`}
-                            className="group flex items-start gap-4 rounded-[22px] border border-[var(--ll-line)] bg-[var(--ll-field)]/40 p-4 transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] motion-safe:animate-fade-in"
+                            className="group flex items-start gap-4 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)] p-4 transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] motion-safe:animate-fade-in"
                             style={{ animationDelay: `${Math.min(index, 9) * 35}ms` }}
                           >
                             <div
                               aria-hidden="true"
-                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[var(--ll-chip)] text-sm font-semibold text-[var(--ll-accent)]"
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-[var(--ll-chip)] text-sm font-semibold text-[var(--ll-accent)]"
                             >
                               {customer.name.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-[15px] font-medium text-[var(--ll-ink)]">{customer.name}</p>
+                              <p className="truncate text-prose font-medium text-[var(--ll-ink)]">{customer.name}</p>
                               <p className="mt-1 flex items-start gap-1.5 text-xs text-[var(--ll-muted)]">
                                 <MapPin aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate">{customer.address || 'Alamat belum diisi'}</span>
                               </p>
-                              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--ll-muted)]">
+                              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-mini text-[var(--ll-muted)]">
                                 <span className="inline-flex items-center gap-1">
                                   <CalendarDays aria-hidden="true" className="h-3 w-3" />
                                   {formatDateTime(customer.createdAt)}
@@ -267,22 +243,22 @@ export default function CustomersPage() {
                               </div>
                               <div className="mt-2.5 flex flex-wrap gap-1.5">
                                 {hasPaid && (
-                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${STATUS_BADGES.lunas}`}>
+                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-micro font-semibold ${STATUS_BADGES.lunas}`}>
                                     Lunas
                                   </span>
                                 )}
                                 {hasInstallment && (
-                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${STATUS_BADGES.nyicil}`}>
+                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-micro font-semibold ${STATUS_BADGES.nyicil}`}>
                                     Nyicil
                                   </span>
                                 )}
                                 {!hasPaid && !hasInstallment && statuses.length > 0 && (
-                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${STATUS_BADGES.belum}`}>
+                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-micro font-semibold ${STATUS_BADGES.belum}`}>
                                     Belum Bayar
                                   </span>
                                 )}
                                 {statuses.length === 0 && (
-                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${STATUS_BADGES.baru}`}>
+                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-micro font-semibold ${STATUS_BADGES.baru}`}>
                                     Baru
                                   </span>
                                 )}
@@ -302,7 +278,6 @@ export default function CustomersPage() {
             )}
           </div>
         </section>
-      </main>
-    </div>
+    </LedgerPage>
   );
 }

@@ -9,6 +9,7 @@ import { ArrowLeft, Loader2, Search } from 'lucide-react';
 import { getBillingPaidAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { MONTH_NAMES as months } from '@/lib/months';
 import type { PaymentStatus } from '@/lib/models/Billing';
+import { LedgerBackdrop } from '@/components/LedgerPage';
 
 interface BillingListItem {
   _id: string; customerId: string; customerName: string; address: string;
@@ -25,14 +26,6 @@ function getMethodAmount(billing: BillingListItem, method: 'TF' | 'Cash') {
   }
   return billing.status === method ? getBillingPaidAmount(billing) : 0;
 }
-
-const Signal = () => (
-  <svg viewBox="0 0 640 640" className="ledger-signal" aria-hidden="true" focusable="false">
-    <circle cx="0" cy="640" r="540" className="ledger-arc ledger-arc-far" />
-    <circle cx="0" cy="640" r="420" className="ledger-arc ledger-arc-soft" />
-    <circle cx="0" cy="640" r="300" className="ledger-arc" />
-  </svg>
-);
 
 export default function BillingListPage() {
   const params = useParams<{ type: string }>();
@@ -96,23 +89,18 @@ export default function BillingListPage() {
     return billings.filter(b => b.customerName.toLowerCase().includes(q) || b.address?.toLowerCase().includes(q));
   }, [billings, searchQuery]);
 
-// formatRupiah kept for type compatibility if needed
-// no unused formatRupiah needed
-
   const title = monthlyRecapTitles[type as string] || 'Daftar Pelanggan';
 
   return (
     <div className="ledger-page min-h-dvh theme-transition">
-      <div className="ledger-grain" aria-hidden="true" />
-      <div className="ledger-rules" aria-hidden="true" />
-      <Signal />
+      <LedgerBackdrop />
 
-      <main className="relative z-10 mx-auto flex max-w-[520px] flex-col p-5 pb-24">
-        <header className="ledger-reveal pt-8" style={{ '--ledger-delay': '0s' } as any}>
+      <main className="relative z-10 mx-auto flex w-full max-w-[1000px] flex-col p-5 pb-24 sm:p-8">
+        <header className="ledger-reveal pt-8" style={{ '--ledger-delay': '0s' } as React.CSSProperties}>
           <Link href="/monthly-recap" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity">
             <ArrowLeft aria-hidden="true" className="h-3 w-3" /> Kembali ke Rekap
           </Link>
-          <h1 className="ledger-title mt-4 text-[clamp(2rem,8vw,2.6rem)] font-medium leading-[0.98] tracking-[-0.045em]">
+          <h1 className="ledger-title mt-4 ledger-hero font-medium">
             {title}
           </h1>
           <p className="mt-2 text-sm opacity-60">Periode {month} {year}</p>
@@ -130,14 +118,14 @@ export default function BillingListPage() {
           </div>
         </header>
 
-        <section className="ledger-reveal mt-8" style={{ '--ledger-delay': '.12s' } as any}>
+        <section className="ledger-reveal mt-8" style={{ '--ledger-delay': '.12s' } as React.CSSProperties}>
           {loading ? (
             <div role="status" className="flex flex-col items-center justify-center py-12 text-sm opacity-40">
               <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin" />
               <p className="mt-4">Memuat daftar...</p>
             </div>
           ) : error ? (
-            <div role="alert" className="rounded-2xl bg-[var(--ll-error-bg)] p-6 text-center text-[var(--ll-error-ink)]">
+            <div role="alert" className="rounded-card bg-[var(--ll-error-bg)] p-6 text-center text-[var(--ll-error-ink)]">
               <p className="text-sm font-medium">{error}</p>
             </div>
           ) : filteredBillings.length === 0 ? (
@@ -145,7 +133,7 @@ export default function BillingListPage() {
               <p className="text-sm">Tidak ada data ditemukan.</p>
             </div>
           ) : (
-            <ul className="space-y-3">
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {filteredBillings.map((billing, i) => {
                 const totalDue = getBillingTotalDue(billing);
                 const paidAmount = getBillingPaidAmount(billing);

@@ -5,9 +5,9 @@ import type { ChatPendingLearning } from './learning.ts';
 import { getChatPromptFromRequestBody, selectRelevantChatKnowledge } from './knowledge.ts';
 
 export function getRecentChatHistory(history: readonly ChatConversationMessage[]): ChatConversationMessage[] {
-  const maxMessages = 8;
-  const maxCharacters = 6000;
-  const maxCharactersPerMessage = 2000;
+  const maxMessages = 12;
+  const maxCharacters = 9000;
+  const maxCharactersPerMessage = 2500;
   let remainingCharacters = maxCharacters;
   const recentMessages: ChatConversationMessage[] = [];
 

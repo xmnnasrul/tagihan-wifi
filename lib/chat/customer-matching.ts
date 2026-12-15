@@ -24,6 +24,8 @@ export const customerLookupFillerWords = new Set([
   'penagih', 'petugas', 'paket', 'internet', 'kecepatan', 'harga', 'status',
   'januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus',
   'september', 'oktober', 'november', 'desember',
+  'dia', 'beliau', 'itu', 'tersebut', 'tadi', 'orangnya', 'pelanggannya',
+  'pak', 'bu', 'bapak', 'ibu', 'mas', 'mbak', 'kak', 'bang', 'mba', 'om', 'tante',
 ]);
 
 export function normalizeChatSearchText(value: string) {
@@ -105,7 +107,7 @@ export function getChatContextFollowUpQuestion(
     previousQuestion,
   );
   const isContextReference = (value: string) =>
-    /\b(?:dia|beliau|itu|tersebut|tadi|yang\s+(?:sama|tadi|itu)|(?:history|riwayat)\s+(?:tagihan|pembayaran|transaksi)|(?:tagihan|alamat|paket|status|pembayaran|tunggakan|nomor|kontak|kunjungan|pelanggan|nama|harga|periode|sisa)nya)\b/iu
+    /\b(?:dia|beliau|itu|tersebut|tadi|orangnya|yang\s+(?:sama|tadi|itu)|(?:history|riwayat)\s+(?:tagihan|pembayaran|transaksi)|(?:tagihan|alamat|paket|status|pembayaran|tunggakan|nomor|kontak|kunjungan|pelanggan|nama|harga|periode|sisa)nya)\b/iu
       .test(normalizeChatSearchText(value));
   if (!isContextReference(expandedQuestion)) {
     return expandedQuestion;
@@ -118,7 +120,30 @@ export function getChatContextFollowUpQuestion(
   }
   if (contextQuestions.length === 0) return expandedQuestion;
 
-  return `${contextQuestions.reverse().join('\n')}\n${expandedQuestion}`;
+  const askedTopics = getChatContextTopics(expandedQuestion);
+  const normalizedExpanded = normalizeChatSearchText(expandedQuestion);
+  const previousContext = contextQuestions.reverse().join('\n');
+  const hasCustomerTopic = getChatContextTopics(previousContext).includes('customers');
+  const asksAboutPerson = /\b(?:siapa|dia|beliau|orangnya)\b/u.test(normalizedExpanded)
+    && normalizedExpanded
+      .split(/\s+/u)
+      .every((term) => term.length < 2
+        || customerLookupFillerWords.has(term)
+        || getChatContextTopics(term).length > 0);
+  const asksForData = /\b(?:tagihan|tunggakan|nunggak|utang|paket|harga|alamat|laporan|pendapatan|pemasukan|omzet|rekap|statistik|kunjungan|setoran|catatan|arsip)\b/u
+    .test(normalizedExpanded);
+  if (
+    asksAboutPerson
+    && !asksForData
+    && !askedTopics.includes('customers')
+    && !hasCustomerTopic
+    && !/[A-Z]/u.test(expandedQuestion)
+  ) {
+    // "dia itu siapa" tanpa nama/topik data di pertanyaannya sendiri: orangnya
+    // tetap harus dicari, tapi kata rujukan tidak boleh dianggap nama pelanggan.
+    return `${previousContext}\n${expandedQuestion}\ndaftar pelanggan`;
+  }
+  return `${previousContext}\n${expandedQuestion}`;
 }
 
 export function matchesChatCustomerNameQuery(question: string, customerName: string): boolean {

@@ -1,27 +1,51 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { ArrowUp } from 'lucide-react';
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 
 const SCROLL_THRESHOLD = 360;
 const RADIUS = 20;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function BackToTop() {
-  const { scrollY, scrollYProgress } = useScroll();
   const prefersReducedMotion = useReducedMotion();
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
-  const progress = useSpring(scrollYProgress, { stiffness: 220, damping: 32, restDelta: 0.001 });
+  // On mobile the tab panes scroll instead of the window, so remember which
+  // element actually scrolled: the click and the progress ring follow it.
+  const scrollTarget = useRef<HTMLElement | null>(null);
+  const rawProgress = useMotionValue(0);
+  const progress = useSpring(rawProgress, { stiffness: 220, damping: 32, restDelta: 0.001 });
   const dashOffset = useTransform(progress, [0, 1], [CIRCUMFERENCE, 0]);
 
-  useMotionValueEvent(scrollY, 'change', (latest) => {
-    const next = latest > SCROLL_THRESHOLD;
-    setVisible((current) => (current === next ? current : next));
-  });
+  useEffect(() => {
+    const handleScroll = (event: Event) => {
+      const pane = event.target instanceof HTMLElement && event.target.matches('.tabs-pane') ? event.target : null;
+      scrollTarget.current = pane;
+      const top = pane ? pane.scrollTop : window.scrollY;
+      const max = pane ? pane.scrollHeight - pane.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
+      rawProgress.set(max > 0 ? Math.min(1, top / max) : 0);
+      setVisible(top > SCROLL_THRESHOLD);
+    };
+    // Scroll events don't bubble, so listen in the capture phase to also catch
+    // the mobile tab panes.
+    document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', handleScroll, { capture: true });
+  }, [rawProgress]);
+
+  // A tab swipe shows a fresh pane at its top: drop the previous pane's state.
+  useEffect(() => {
+    scrollTarget.current = null;
+    rawProgress.set(0);
+    setVisible(false);
+  }, [pathname, rawProgress]);
 
   const handleClick = () => {
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    const behavior = prefersReducedMotion ? 'auto' : 'smooth';
+    if (scrollTarget.current) scrollTarget.current.scrollTo({ top: 0, behavior });
+    else window.scrollTo({ top: 0, behavior });
   };
 
   return (

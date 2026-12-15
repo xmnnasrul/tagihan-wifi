@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   AnimatePresence,
+  animate,
   motion,
   useDragControls,
   useMotionValue,
@@ -145,8 +146,10 @@ const DrawerContent = React.forwardRef<
                   }
                 }}
                 onDragEnd={(_event, info) => {
-                  if (info.velocity.y > CLOSE_VELOCITY) {
+                  if (info.velocity.y > CLOSE_VELOCITY || info.offset.y > sheetHeight * 0.3) {
                     close();
+                  } else {
+                    animate(dragY, 0, SHEET_SPRING);
                   }
                 }}
               >
@@ -199,7 +202,7 @@ const DrawerFooter = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('mt-auto flex flex-col gap-2 p-4', className)}
+    className={cn('mt-auto grid gap-2 p-4', className)}
     {...props}
   />
 );

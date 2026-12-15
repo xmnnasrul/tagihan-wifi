@@ -80,7 +80,7 @@ export default function ChatSettingsDialog({
             Atur penyedia, API key, dan model untuk chat ini.
           </DialogDescription>
         </DialogHeader>
-          <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
+        <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-2 md:col-span-2">
               <p className="text-label font-medium leading-none text-[var(--ll-ink)]">Penyedia AI</p>
               <div className="-mx-1 overflow-x-auto px-1 scrollbar-hidden">
@@ -283,7 +283,7 @@ export default function ChatSettingsDialog({
                 Simpan pengaturan
               </button>
             </div>
-          </form>
+        </form>
       </DialogContent>
     </Dialog>
   );

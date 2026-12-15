@@ -284,7 +284,13 @@ export default function PackagesPage() {
 
       {/* Add/Edit Dialog */}
       {canManageData && <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="ledger-sheet rounded-sheet border-0 p-6">
+        <DialogContent
+          className="ledger-sheet rounded-sheet border-0 p-6"
+          onOpenAutoFocus={(event) => {
+            // Mobile sheet: keep the keyboard closed until the user taps a field.
+            if (window.matchMedia('(max-width: 767px)').matches) event.preventDefault();
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="ledger-mono text-[var(--ll-muted)]">{editingPkg ? 'Edit Paket' : 'Tambah Paket Baru'}</DialogTitle>
             <DialogDescription className="text-[var(--ll-ink)]">

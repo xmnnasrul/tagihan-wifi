@@ -92,6 +92,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
   const [streamingResponse, setStreamingResponse] = useState(false);
   const [pageLoadingIndex, setPageLoadingIndex] = useState<number | null>(null);
   const [chatError, setChatError] = useState('');
+  const [learningError, setLearningError] = useState('');
   const {
     config, configLoaded, selectedProvider, baseURL, cloudflareAccountID, setCloudflareAccountID,
     model, setModel, apiKeyInput, setApiKeyInput, availableModels, setAvailableModels,
@@ -274,7 +275,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
         const data: unknown = await readResponseData(response);
         if (!response.ok) throw new Error(getResponseError(data, 'Pemahaman Rexxaa gagal disimpan.'));
       } catch (error) {
-        setHistoryError(error instanceof TypeError
+        setLearningError(error instanceof TypeError
           ? 'Jawaban diterima, tetapi pemahaman Rexxaa belum tersimpan.'
           : error instanceof Error ? error.message : 'Pemahaman Rexxaa gagal disimpan.');
       }
@@ -378,6 +379,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
     if (!trimmed || chatBusy || pageLoadingIndex !== null || historyLoading || !configLoaded || !config) return;
     setLastQuestion(trimmed);
     setChatError('');
+    setLearningError('');
     setRetryable(false);
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
@@ -538,10 +540,13 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
       sawAssistantReply = true;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        setChatError(sawStreamingText
-          ? 'Jawaban dihentikan. Sebagian jawaban mungkin sudah tampil.'
-          : 'Permintaan dihentikan.');
-        setRetryable(!sawStreamingText);
+        // Potongan jawaban yang dihentikan tidak pernah tersimpan, jadi jangan
+        // biarkan tertinggal di layar: kirim ulang pertanyaan harus bersih.
+        if (sawStreamingText) {
+          setMessages((current) => current.at(-1)?.role === 'assistant' ? current.slice(0, -1) : current);
+        }
+        setChatError('Permintaan dihentikan.');
+        setRetryable(true);
       } else if (error instanceof TypeError) {
         setChatError(requestingProvider
           ? 'Tidak dapat terhubung ke server aplikasi untuk meneruskan permintaan AI.'
@@ -768,6 +773,12 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
                     />
                   ))}
                 </span>
+              </div>
+            )}
+            {learningError && (
+              <div role="alert" className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]">
+                <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{learningError}</span>
               </div>
             )}
             {chatError && (

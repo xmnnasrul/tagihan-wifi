@@ -145,7 +145,7 @@ export function attachChatTablePagination(
 ): string {
   if (
     !metadata || (metadata.page === 1 && !metadata.hasNext)
-    || !/\n\|[^\n]+\|\n\|[-:| ]+\|/u.test(content)
+    || !/(?:^|\n)\|[^\n]+\|\n\|[-:| ]+\|/u.test(content)
   ) return content;
   return appendChatTablePageMetadata(content, metadata);
 }

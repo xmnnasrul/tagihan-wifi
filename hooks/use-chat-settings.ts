@@ -130,7 +130,8 @@ export function useChatSettings(canManageSettings: boolean): ChatSettingsControl
     }
   }
 
-  function chooseProvider(provider: ChatAIProvider) {    if (provider === selectedProvider) return;
+  function chooseProvider(provider: ChatAIProvider) {
+    if (provider === selectedProvider) return;
     setSelectedProvider(provider);
     setBaseURL(getChatProviderBaseURL(provider));
     setCloudflareAccountID('');

@@ -1,16 +1,11 @@
 import type { IBilling } from './models/Billing';
+import { MONTH_NAMES as months, MONTHS_SHORT as shortMonths } from './months.ts';
 
 type TxtBilling = Pick<
   IBilling,
   'customerId' | 'customerName' | 'address' | 'month' | 'year' | 'packagePrice' | 'paidAmount' | 'installmentAmount' | 'status'
 >;
 
-const months = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-
-const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const getPeriodIndex = (year: number, month: string) => year * 12 + months.indexOf(month);
 
 function formatMonths(periods: Array<{ month: string; year: number }>) {
@@ -70,9 +65,9 @@ export function formatTxtBillingExport(
         .map((value) => String(value ?? '').replace(/[\t\r\n]+/g, ' ').trim())
         .filter(Boolean)
         .join(' ');
-      const amountAndMonths = customer.periods.length > 1
-        ? ` ${customer.outstandingAmount / 1000} (${formatMonths(customer.periods)})`
-        : '';
+      const amountAndMonths = ` ${customer.outstandingAmount / 1000}${
+        customer.periods.length > 1 ? ` (${formatMonths(customer.periods)})` : ''
+      }`;
 
       return `${index + 1}. ${customerDetails}${amountAndMonths}`;
     })

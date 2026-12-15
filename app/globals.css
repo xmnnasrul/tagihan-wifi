@@ -5,69 +5,75 @@
 @layer base {
   :root {
     color-scheme: light;
-    --background: 210 18% 96%;
-    --chrome: 204 24% 93%;
-    --foreground: 216 26% 12%;
-    --card: 0 0% 100%;
-    --card-foreground: 216 26% 12%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 216 26% 12%;
-    --primary: 198 78% 34%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 204 20% 92%;
-    --secondary-foreground: 216 23% 19%;
-    --muted: 204 18% 95%;
-    --muted-foreground: 214 12% 42%;
-    --accent: 204 20% 90%;
-    --accent-foreground: 216 23% 19%;
-    --destructive: 0 72% 45%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 210 16% 87%;
-    --input: 210 16% 82%;
-    --ring: 198 78% 34%;
-    --chart-1: 198 78% 34%;
-    --chart-2: 151 49% 34%;
-    --chart-3: 39 78% 42%;
-    --chart-4: 3 62% 46%;
-    --chart-5: 268 35% 48%;
-    --status-positive: 151 61% 29%;
+    --background: 33.7 47.1% 93.3%;
+    --chrome: 34 40.5% 85.5%;
+    --foreground: 23.5 36.5% 12.4%;
+    --card: 33.7 47.1% 93.3%;
+    --card-foreground: 23.5 36.5% 12.4%;
+    --popover: 33.7 47.1% 93.3%;
+    --popover-foreground: 23.5 36.5% 12.4%;
+    --primary: 22.9 48.7% 40%;
+    --primary-foreground: 33.7 47.1% 96%;
+    --secondary: 34 40.5% 85.5%;
+    --secondary-foreground: 23.5 36.5% 12.4%;
+    --muted: 34 33% 89%;
+    --muted-foreground: 29.1 13.4% 37%;
+    --accent: 34 40.5% 85.5%;
+    --accent-foreground: 23.5 36.5% 12.4%;
+    --destructive: 6 66% 44%;
+    --destructive-foreground: 33.7 47.1% 96%;
+    --border: 32 22% 79%;
+    --input: 32 22% 77%;
+    --ring: 22.9 48.7% 40%;
+    --chart-1: 22.9 48.7% 44.3%;
+    --chart-2: 84 28% 38%;
+    --chart-3: 41.4 53.8% 54.1%;
+    --chart-4: 8 55% 46%;
+    --chart-5: 320 18% 40%;
+    --status-positive: 145 50% 30%;
     --status-warning: 32 84% 34%;
-    --status-negative: 0 66% 43%;
-    --status-info: 198 83% 33%;
+    --status-negative: 6 66% 43%;
+    --status-info: 205 25% 42%;
     --radius: 0.5rem;
+    --radius-field: 14px;
+    --radius-card: 18px;
+    --radius-panel: 22px;
+    --radius-sheet: 26px;
+    --motion-fast: 150ms;
+    --motion-base: 180ms;
   }
 
   .dark {
     color-scheme: dark;
-    --background: 216 20% 8%;
-    --chrome: 216 17% 10%;
-    --foreground: 210 24% 95%;
-    --card: 216 17% 11%;
-    --card-foreground: 210 24% 95%;
-    --popover: 216 17% 11%;
-    --popover-foreground: 210 24% 95%;
-    --primary: 194 74% 58%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 216 15% 16%;
-    --secondary-foreground: 210 24% 92%;
-    --muted: 216 15% 14%;
-    --muted-foreground: 211 12% 66%;
-    --accent: 216 15% 18%;
-    --accent-foreground: 210 24% 92%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 216 14% 22%;
-    --input: 216 14% 24%;
-    --ring: 194 74% 58%;
-    --chart-1: 194 74% 58%;
-    --chart-2: 151 55% 52%;
-    --chart-3: 39 86% 58%;
-    --chart-4: 3 72% 60%;
-    --chart-5: 268 42% 68%;
-    --status-positive: 145 61% 56%;
-    --status-warning: 42 90% 62%;
-    --status-negative: 0 75% 67%;
-    --status-info: 194 77% 63%;
+    --background: 240 6.7% 5.9%;
+    --chrome: 240 5% 8.5%;
+    --foreground: 38.6 38.9% 92.9%;
+    --card: 240 5.5% 10.8%;
+    --card-foreground: 38.6 38.9% 92.9%;
+    --popover: 240 5.5% 10.8%;
+    --popover-foreground: 38.6 38.9% 92.9%;
+    --primary: 41.4 53.8% 54.1%;
+    --primary-foreground: 240 6.7% 5.9%;
+    --secondary: 240 5% 16%;
+    --secondary-foreground: 38 30% 90%;
+    --muted: 240 5% 14%;
+    --muted-foreground: 40 7.1% 50.6%;
+    --accent: 240 5% 18%;
+    --accent-foreground: 38 30% 92%;
+    --destructive: 6 70% 52%;
+    --destructive-foreground: 38 30% 96%;
+    --border: 240 5% 22%;
+    --input: 240 5% 24%;
+    --ring: 41.4 53.8% 54.1%;
+    --chart-1: 41.4 53.8% 60%;
+    --chart-2: 84 30% 58%;
+    --chart-3: 28 60% 62%;
+    --chart-4: 8 65% 62%;
+    --chart-5: 320 25% 68%;
+    --status-positive: 145 55% 58%;
+    --status-warning: 42 85% 62%;
+    --status-negative: 6 75% 67%;
+    --status-info: 205 45% 68%;
     --radius: 0.5rem;
   }
 }
@@ -75,25 +81,21 @@
 @layer base {
   * {
     @apply border-border;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-inter, "Inter"), ui-sans-serif, system-ui, -apple-system,
+      "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     overflow-x: hidden;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
   main h1 {
     letter-spacing: 0;
-  }
-  html.theme-transition,
-  html.theme-transition body,
-  html.theme-transition body * {
-    transition-duration: 100ms !important;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
   }
 }
 
@@ -106,29 +108,671 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  .ledger-page,
+  .ledger-page *,
+  .ledger-reveal,
+  .ledger-shake,
+  .ledger-stamp,
+  .ledger-icon-swap,
+  .ledger-check-in,
+  .ledger-photo-in {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Swap depth is written as inline styles by the tab carousel. */
+  [data-tab-depth] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .ledger-arc {
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+@keyframes ledger-sheet-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes swap-in-from-right {
+  from {
+    transform: translateX(32px);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes swap-in-from-left {
+  from {
+    transform: translateX(-32px);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+.swap-in-from-right {
+  animation: swap-in-from-right 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.swap-in-from-left {
+  animation: swap-in-from-left 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes ledger-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ledger-arc-in {
+  from {
+    stroke-dashoffset: 900;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ledger-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes ledger-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ledger-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  15% {
+    transform: translateX(-5px);
+  }
+
+  30% {
+    transform: translateX(4px);
+  }
+
+  45% {
+    transform: translateX(-3px);
+  }
+
+  60% {
+    transform: translateX(2px);
+  }
+
+  75% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes ledger-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-6deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(0.96) rotate(1deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes ledger-icon-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-20deg);
+    filter: blur(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+@keyframes ledger-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ledger-photo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @layer utilities {
+  /* Defined at the root so portalled surfaces (dialog, drawer, popover, toast)
+     inherit the same material as the page. */
+  :root {
+    --ll-ground-top: #efe4d5;
+    --ll-ground-bottom: #f6efe6;
+    --ll-ink: #2b1d14;
+    --ll-muted: #6b5e52;
+    --ll-sheet: #e9dccb;
+    --ll-sheet-edge: rgba(43, 29, 20, 0.12);
+    --ll-sheet-shadow: rgba(43, 29, 20, 0.18);
+    --ll-field: #f3eadc;
+    --ll-field-active: #efe3d2;
+    --ll-placeholder: #6b5e52;
+    --ll-line: rgba(43, 29, 20, 0.16);
+    --ll-accent: #985a34;
+    --ll-cta: #985a34;
+    --ll-cta-ink: #fbf6ee;
+    --ll-cta-hover: #8a4e2c;
+    --ll-chip: rgba(43, 29, 20, 0.07);
+    --ll-error-bg: #f7ded5;
+    --ll-error-ink: #7a2a18;
+    --ll-arc: rgba(168, 100, 58, 0.28);
+    --ll-arc-soft: rgba(168, 100, 58, 0.11);
+    --ll-rules: rgba(43, 29, 20, 0.07);
+  }
+
+  .dark {
+    --ll-ground-top: #0e0e10;
+    --ll-ground-bottom: #141416;
+    --ll-ink: #f4efe6;
+    --ll-muted: #8a8478;
+    --ll-sheet: #1a1a1d;
+    --ll-sheet-edge: rgba(244, 239, 230, 0.09);
+    --ll-sheet-shadow: rgba(0, 0, 0, 0.65);
+    --ll-field: #242428;
+    --ll-field-active: #2b2b30;
+    --ll-placeholder: #8a8478;
+    --ll-line: rgba(244, 239, 230, 0.15);
+    --ll-accent: #c9a24b;
+    --ll-cta: #c9a24b;
+    --ll-cta-ink: #0e0e10;
+    --ll-cta-hover: #d8b563;
+    --ll-chip: rgba(244, 239, 230, 0.08);
+    --ll-error-bg: #3a1e18;
+    --ll-error-ink: #ffc9bd;
+    --ll-arc: rgba(201, 162, 75, 0.34);
+    --ll-arc-soft: rgba(201, 162, 75, 0.12);
+    --ll-rules: rgba(244, 239, 230, 0.06);
+  }
+
+  .ledger-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--ll-ink);
+  }
+
+  /* Painted once behind the app shell, so a page swap moves only the content. */
+  .ledger-ground {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .ledger-page,
+  .ledger-ground {
+    background:
+      radial-gradient(120% 70% at 8% 0%, rgba(255, 252, 245, 0.55) 0%, transparent 60%),
+      linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
+  }
+
+  /* Inside the app shell the frame already subtracts its own chrome
+     (mobile top bar + bottom nav, desktop top offset), so the page should not
+     add another full viewport of height. */
+  .app-page .ledger-page {
+    min-height: calc(100dvh - 8.5rem - env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 60rem) {
+    .app-page .ledger-page {
+      min-height: calc(100dvh - 5rem - 2px);
+    }
+  }
+
+  .dark .ledger-page,
+  .dark .ledger-ground {
+    background:
+      radial-gradient(120% 70% at 8% 0%, rgba(201, 162, 75, 0.1) 0%, transparent 60%),
+      linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
+  }
+
+  .ledger-glass {
+    background: color-mix(in srgb, var(--ll-sheet) 40%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  /* Decorative layers live on pseudo-elements so they never become the LCP element. */
+  .ledger-page::before,
+  .ledger-ground::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .dark .ledger-page::before,
+  .dark .ledger-ground::before {
+    opacity: 0.08;
+    mix-blend-mode: overlay;
+  }
+
+  .ledger-page::after,
+  .ledger-ground::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 0;
+    height: 58vh;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0 31px,
+      var(--ll-rules) 31px 32px
+    );
+    mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
+    -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
+  }
+
+  /* The shell paints the ground once; pages stay transparent so a swap travels only the content. */
+  .app-page .ledger-page {
+    background: none;
+  }
+
+  .app-page .ledger-page::before,
+  .app-page .ledger-page::after {
+    content: none;
+  }
+
+  .app-page .ledger-page .ledger-signal-frame {
+    display: none;
+  }
+
+  .ledger-signal-frame {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 0;
+    height: 100dvh;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .ledger-signal {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: min(170vw, 760px);
+    height: auto;
+    pointer-events: none;
+    color: var(--ll-arc);
+    opacity: 0.85;
+  }
+
+  .ledger-arc {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    stroke-dasharray: 900;
+    stroke-dashoffset: 900;
+    animation:
+      ledger-arc-in 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+      ledger-breathe 5s ease-in-out 2s infinite;
+  }
+
+  .ledger-arc-soft {
+    stroke: var(--ll-arc-soft);
+    stroke-dasharray: 2 7;
+    stroke-width: 1.5;
+    animation-delay: 0.14s;
+  }
+
+  .ledger-arc-far {
+    stroke-dasharray: 900;
+    animation-delay: 0.28s;
+    animation:
+      ledger-arc-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.28s forwards,
+      ledger-breathe 6s ease-in-out 1.6s infinite;
+  }
+
+  .ledger-reveal {
+    animation: ledger-rise-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--ledger-delay, 0s);
+  }
+
+  .ledger-sheet {
+    background: var(--ll-sheet);
+    border-top: 1px solid var(--ll-sheet-edge);
+    box-shadow: 0 -18px 60px -30px var(--ll-sheet-shadow);
+    animation: ledger-sheet-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+  }
+
+  @media (min-width: 768px) {
+    .ledger-sheet {
+      border: 1px solid var(--ll-sheet-edge);
+      border-radius: var(--radius-sheet);
+      box-shadow: 0 24px 60px -34px var(--ll-sheet-shadow);
+    }
+  }
+
+  .ledger-title {
+    letter-spacing: -0.045em;
+  }
+
+  .ledger-hero {
+    font-size: clamp(2.2rem, 1.2rem + 6vw, 3.4rem);
+    line-height: 0.98;
+  }
+
+  .ledger-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.6875rem;
+    line-height: 1.1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .ledger-field {
+    width: 100%;
+    height: 3.5rem;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: var(--ll-field);
+    padding: 0 1rem;
+    color: var(--ll-ink);
+    font-size: 1rem;
+    line-height: 1.5;
+    caret-color: var(--ll-accent);
+    outline: none;
+    transition:
+      background-color var(--motion-fast) cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow var(--motion-fast) cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .ledger-field.ledger-field-with-icon {
+    padding-left: 2.75rem;
+  }
+
+  .ledger-field.ledger-field-sm {
+    height: 2.75rem;
+    border-radius: var(--radius-field);
+    font-size: 0.875rem;
+  }
+
+  .ledger-field::placeholder {
+    color: var(--ll-placeholder);
+    opacity: 1;
+  }
+
+  .ledger-field:hover {
+    background: var(--ll-field-active);
+  }
+
+  .ledger-field:focus {
+    background: var(--ll-field-active);
+    box-shadow: inset 0 0 0 2px var(--ll-accent);
+  }
+
+  .ledger-textarea {
+    height: auto;
+    min-height: 6.5rem;
+    padding: 0.875rem 1rem;
+    resize: none;
+  }
+
+  .ledger-field:is(:autofill, :-webkit-autofill) {
+    box-shadow:
+      inset 0 0 0 2px var(--ll-accent),
+      inset 0 0 0 100vmax var(--ll-field);
+    -webkit-text-fill-color: var(--ll-ink);
+    caret-color: var(--ll-ink);
+  }
+
+  .ledger-error {
+    animation:
+      ledger-error-in 0.22s cubic-bezier(0.4, 0, 0.2, 1) both,
+      ledger-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  /* For alerts already inside a shaking container, so the motion isn't doubled. */
+  .ledger-error-plain {
+    animation: ledger-error-in 0.22s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .ledger-field[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 2px var(--ll-error-ink);
+  }
+
+  .ledger-shake {
+    animation: ledger-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  .ledger-stamp {
+    animation: ledger-stamp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .ledger-icon-swap {
+    animation: ledger-icon-swap 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .ledger-check-in {
+    animation: ledger-check-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .ledger-photo-in {
+    animation: ledger-photo-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .ledger-details > summary {
+    list-style: none;
+  }
+
+  .ledger-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ledger-details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+
+  .ledger-details:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ledger-details::details-content {
+      transition: block-size 0.28s cubic-bezier(0.16, 1, 0.3, 1), content-visibility 0.28s allow-discrete, display 0.28s allow-discrete;
+    }
+
+    .ledger-details > summary .ledger-chevron {
+      transition: rotate 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+
+  .ledger-details[open] > summary .ledger-chevron {
+    rotate: 180deg;
+  }
+
+  .ledger-cta {
+    background: var(--ll-cta);
+    color: var(--ll-cta-ink);
+    transition:
+      background-color var(--motion-fast) cubic-bezier(0.4, 0, 0.2, 1),
+      transform var(--motion-base) cubic-bezier(0.4, 0, 0.2, 1),
+      opacity var(--motion-fast) cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .ledger-cta:hover:not(:disabled) {
+    background: var(--ll-cta-hover);
+  }
+
+  .ledger-cta:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .ledger-cta:disabled {
+    opacity: 0.62;
+  }
+
   .theme-transition,
   .theme-transition *,
   .theme-transition *::before,
   .theme-transition *::after {
     transition-property: background-color, color, border-color, fill, stroke;
-    transition-duration: 240ms;
-    transition-timing-function: ease;
+    transition-duration: 700ms;
+    transition-timing-function: cubic-bezier(0.2, 0.82, 0.25, 1);
   }
   .app-page {
     min-width: 0;
   }
-  .app-page h1 {
-    font-size: 1.375rem;
-    font-weight: 600;
-    line-height: 1.25;
+  @media (prefers-reduced-motion: no-preference) {
+    [data-chat-page="true"] button:not(:disabled),
+    .chat-settings-dialog button:not(:disabled),
+    .chat-clear-dialog button:not(:disabled) {
+      transition-property: scale, background-color, border-color, color, opacity, box-shadow;
+      transition-duration: var(--motion-base);
+      transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    [data-chat-page="true"] button:not(:disabled):hover,
+    .chat-settings-dialog button:not(:disabled):hover,
+    .chat-clear-dialog button:not(:disabled):hover {
+      scale: 1.025;
+    }
+    [data-chat-page="true"] button:not(:disabled):active,
+    .chat-settings-dialog button:not(:disabled):active,
+    .chat-clear-dialog button:not(:disabled):active {
+      scale: 0.97;
+    }
+    [data-chat-page="true"] textarea,
+    .chat-settings-dialog input,
+    .chat-settings-dialog select {
+      transition: height var(--motion-fast) ease, border-color var(--motion-base) ease, box-shadow var(--motion-base) ease;
+    }
+    [data-chat-page="true"] a {
+      transition: color var(--motion-fast) ease, opacity var(--motion-fast) ease;
+    }
+  }
+  html:has([data-chat-page="true"]),
+  body:has([data-chat-page="true"]) {
+    overflow: hidden;
+  }
+  .app-page:has([data-chat-page="true"]) {
+    height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom));
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-page:has([data-chat-page="true"]) > div,
+  .app-page:has([data-chat-page="true"]) > div > [data-chat-page="true"] {
+    height: 100%;
+    min-height: 0;
+  }
+  @media (min-width: 1024px) {
+    .app-page:has([data-chat-page="true"]) {
+      height: calc(100dvh - 4rem);
+    }
+  }
+  /* Tab carousel: the shell becomes a fixed viewport and every pane scrolls on its own. */
+  html:has([data-tabs-page="true"]),
+  body:has([data-tabs-page="true"]) {
+    overflow: hidden;
+  }
+  .app-page:has([data-tabs-page="true"]) {
+    height: calc(100dvh - 8.5rem - env(safe-area-inset-bottom));
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-page:has([data-tabs-page="true"]) > div {
+    height: 100%;
+  }
+  [data-tabs-page="true"] .ledger-page {
+    min-height: 100%;
+  }
+  [data-tabs-page="true"] [data-slot="carousel-viewport"] {
+    height: 100%;
+  }
+  [data-tabs-page="true"] .tabs-pane {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  @media (min-width: 60rem) {
+    .app-page:has([data-tabs-page="true"]) {
+      height: calc(100dvh - 5.5rem);
+    }
   }
   .app-page input,
   .app-page select,
   .app-page textarea {
     max-width: 100%;
+  }
+  /* iOS Safari zooms the whole page when a focused field is under 16px. */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
   .app-page .text-emerald-400,
   .app-page .text-green-400 {
@@ -145,12 +789,6 @@
   .app-page .text-cyan-400 {
     color: hsl(var(--status-info));
   }
-  .date-input-calendar::-webkit-calendar-picker-indicator {
-    opacity: 0;
-  }
-  input[type="date"][data-empty="true"]::-webkit-datetime-edit {
-    color: transparent;
-  }
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -164,6 +802,13 @@
   }
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground));
+  }
+  .scrollbar-hidden {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
   }
 }
 

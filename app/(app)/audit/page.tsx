@@ -1,14 +1,27 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useState } from 'react';
-import { CalendarDays, ChevronDown, History, Loader2 } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCallback, useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  History,
+  Loader2,
+  ScrollText,
+} from 'lucide-react';
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@/components/ui/responsive-dialog';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
+import { DatePicker } from '@/components/ui/date-picker';
+import { cn } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface AuditEntry {
   _id: string;
@@ -95,8 +108,26 @@ const actionLabels: Record<string, string> = {
   'user.deactivated': 'Pengguna dinonaktifkan',
 };
 
+const formatTime = (value: string) =>
+  new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+
+const formatTimeParts = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return { day: value, clock: '' };
+  return {
+    day: new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short' }).format(date),
+    clock: new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date),
+  };
+};
+
+const rowVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
+};
+
 export default function AuditPage() {
   const currentUser = useCurrentUser();
+  const reduced = useReducedMotion();
   const canViewAudit = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
   const [category, setCategory] = useState('all');
   const [dateFilter, setDateFilter] = useState('');
@@ -106,7 +137,8 @@ export default function AuditPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
-  const [expandedItems, setExpandedItems] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const fetchItems = useCallback(async (requestedPage: number, replace: boolean) => {
     if (replace) setLoading(true);
@@ -122,7 +154,7 @@ export default function AuditPage() {
       const response = await fetch(`/api/audit?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal memuat log aktivitas');
-      setItems((current) => replace ? data.items : [...current, ...data.items]);
+      setItems((current) => (replace ? data.items : [...current, ...data.items]));
       setPage(requestedPage);
       setHasMore(data.hasMore);
     } catch (fetchError) {
@@ -133,160 +165,318 @@ export default function AuditPage() {
     }
   }, [category, dateFilter]);
 
-  const toggleExpanded = (id: string) => {
-    setExpandedItems((current) => current.includes(id)
-      ? current.filter((itemId) => itemId !== id)
-      : [...current, id]);
-  };
-
   useEffect(() => {
     if (canViewAudit) void fetchItems(1, true);
   }, [canViewAudit, fetchItems]);
 
+  useEffect(() => {
+    if (selectedId && !items.find((item) => item._id === selectedId)) {
+      setSelectedId(null);
+      setOpen(false);
+    }
+  }, [items, selectedId]);
+
+  const item = items.find((entry) => entry._id === selectedId);
+  const todayCount = items.filter(
+    (entry) => new Date(entry.createdAt).toDateString() === new Date().toDateString()
+  ).length;
+  const isFiltered = category !== 'all' || dateFilter !== '';
+
   if (!canViewAudit) {
-    return <div role="alert" className="rounded-lg border border-border bg-card px-5 py-4 text-sm text-muted-foreground">Log aktivitas hanya dapat diakses admin.</div>;
+    return (
+      <div role="alert" className="rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] px-5 py-4 text-sm text-[var(--ll-muted)]">
+        Log aktivitas hanya dapat diakses admin.
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Log Aktivitas</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Catatan perubahan data dan akun admin.</p>
-        </div>
-        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="audit-date" className="text-xs text-muted-foreground">Tanggal aktivitas</Label>
-            <div className="relative">
-              <Input
-                id="audit-date"
-                type="date"
-                value={dateFilter}
-                data-empty={dateFilter === ""}
-                onChange={(event) => setDateFilter(event.target.value)}
-                className="date-input-calendar min-w-0 w-full px-2 pr-9 text-xs sm:px-3 sm:text-sm"
-              />
-              <CalendarDays aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+    <LedgerPage
+      header={
+        <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
+          <ScrollText aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+          Buku Aktivitas
+        </p>
+      }
+      maxWidth="wide"
+    >
+      <LedgerPageIntro
+        id="audit-title"
+        title="Log Aktivitas."
+        description="Catatan perubahan data dan akun petugas, urut dari yang terbaru."
+        className="pb-5 pt-5"
+      />
+
+        <section aria-labelledby="audit-recap-title" className="px-5 pb-5">
+          <h2 id="audit-recap-title" className="sr-only">Ringkasan aktivitas</h2>
+          <div
+            aria-live="polite"
+            className="ledger-reveal grid grid-cols-2 gap-2.5"
+            style={{ '--ledger-delay': '0.18s' } as React.CSSProperties}
+          >
+            <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] px-3.5 py-3">
+              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-[var(--ll-accent)]" />
+              <p className="ledger-mono text-[var(--ll-muted)]">Entri dimuat</p>
+              <p className="mt-1.5 text-xl font-semibold tabular-nums text-[var(--ll-ink)]">
+                {loading ? '–' : items.length}
+              </p>
+            </div>
+            <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-sheet)] px-3.5 py-3">
+              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-[var(--ll-line)]" />
+              <p className="ledger-mono text-[var(--ll-muted)]">Hari ini</p>
+              <p className="mt-1.5 text-xl font-semibold tabular-nums text-[var(--ll-ink)]">
+                {loading ? '–' : todayCount}
+              </p>
             </div>
           </div>
-          <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="audit-category" className="text-xs text-muted-foreground">Kategori</Label>
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger id="audit-category" aria-label="Filter kategori aktivitas" className="min-w-0 w-full px-2 sm:px-3"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {Object.entries(categoryLabels).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>{label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        </section>
+
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-6 pt-6 md:mb-10 md:rounded-sheet md:pb-7">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <label htmlFor="audit-date" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">
+                Tanggal
+              </label>
+              <DatePicker id="audit-date" value={dateFilter} onChange={setDateFilter} ariaLabel="Tanggal" />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="audit-category" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">
+                Kategori
+              </label>
+              <div className="relative">
+                <select
+                  id="audit-category"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  className="ledger-field appearance-none pr-10 text-prose"
+                >
+                  {Object.entries(categoryLabels).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]"
+                />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-medium text-[var(--ll-ink)]">Riwayat</h2>
+            {isFiltered && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory('all');
+                  setDateFilter('');
+                }}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]"
+              >
+                <History aria-hidden="true" className="h-3.5 w-3.5" />
+                Hapus filter
+              </button>
+            )}
+          </div>
 
-      {loading ? (
-        <div className="flex items-center gap-2 py-12 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Memuat log...
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-16 text-center text-muted-foreground">
-          <History className="h-8 w-8 opacity-50" />
-          <p className="text-sm">Tidak ada aktivitas untuk filter yang dipilih.</p>
-        </div>
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border border-border">
-            <Table className="min-w-[720px]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-40">Waktu</TableHead>
-                  <TableHead>Admin</TableHead>
-                  <TableHead>Aktivitas</TableHead>
-                  <TableHead>Ringkasan</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => {
-                  const isExpanded = expandedItems.includes(item._id);
+          {error ? (
+            <div role="alert" className="ledger-error mt-4 rounded-card border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-4 py-3.5">
+              <p className="text-sm font-medium text-[var(--ll-error-ink)]">Log aktivitas gagal dimuat.</p>
+              <p className="mt-0.5 text-xs text-[var(--ll-error-ink)]/80">{error}</p>
+              <button
+                type="button"
+                onClick={() => void fetchItems(1, true)}
+                className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--ll-ink)] px-3.5 text-xs font-medium text-[var(--ll-sheet)]"
+              >
+                Coba lagi
+              </button>
+            </div>
+          ) : loading ? (
+            <div role="status" aria-label="Memuat log aktivitas" className="mt-4 overflow-hidden rounded-panel border border-[var(--ll-line)]">
+              <div className="border-b border-[var(--ll-line)] bg-[var(--ll-field)] px-3.5 py-2.5">
+                <div className="h-2.5 w-28 motion-safe:animate-pulse rounded-full bg-[var(--ll-line)]" />
+              </div>
+              <div className="divide-y divide-[var(--ll-line)]">
+                {[0, 1, 2, 3].map((row) => (
+                  <div key={row} className="grid grid-cols-[52px_minmax(0,1fr)] gap-3 px-3.5 py-3.5">
+                    <div className="h-9 motion-safe:animate-pulse rounded-lg bg-[var(--ll-field)]" />
+                    <div className="space-y-2 py-0.5">
+                      <div className="h-3 w-2/3 motion-safe:animate-pulse rounded-full bg-[var(--ll-field)]" />
+                      <div className="h-2.5 w-1/2 motion-safe:animate-pulse rounded-full bg-[var(--ll-field)]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <span className="sr-only">Memuat log aktivitas…</span>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="mt-4 rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-10 text-center">
+              <History aria-hidden="true" className="mx-auto h-6 w-6 text-[var(--ll-placeholder)]" />
+              <p className="mt-2.5 text-sm font-medium text-[var(--ll-ink)]">Belum ada aktivitas tercatat</p>
+              <p className="mt-1 text-xs text-[var(--ll-muted)]">
+                {isFiltered ? 'Coba hapus filter untuk melihat semua entri.' : 'Perubahan data akan muncul di sini.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="mt-4 overflow-hidden rounded-panel border border-[var(--ll-line)]">
+                <div className="grid grid-cols-[52px_minmax(0,1fr)_20px] items-center gap-3 border-b border-[var(--ll-line)] bg-[var(--ll-field)] px-3.5 py-2.5">
+                  <span className="ledger-mono text-[var(--ll-muted)]">Waktu</span>
+                  <span className="ledger-mono text-[var(--ll-muted)]">Aktivitas</span>
+                  <span aria-hidden="true" />
+                </div>
+                {items.map((entry) => {
+                  const { day, clock } = formatTimeParts(entry.createdAt);
+                  const hasChanges =
+                    !!entry.changes &&
+                    (Object.keys(entry.changes.before || {}).length > 0 ||
+                      Object.keys(entry.changes.after || {}).length > 0);
+                  return (
+                    <motion.button
+                      key={entry._id}
+                      type="button"
+                      variants={rowVariants}
+                      initial={reduced ? false : 'hidden'}
+                      animate="visible"
+                      whileTap={reduced ? undefined : { scale: 0.995 }}
+                      aria-haspopup="dialog"
+                      aria-label={`${actionLabels[entry.action] || entry.action}, ${entry.entityLabel}, ${formatTime(entry.createdAt)}`}
+                      onClick={() => {
+                        setSelectedId(entry._id);
+                        setOpen(true);
+                      }}
+                      className={cn(
+                        'grid min-h-[64px] w-full grid-cols-[52px_minmax(0,1fr)_20px] items-center gap-3 border-b border-[var(--ll-line)] px-3.5 py-3 text-left transition-colors last:border-b-0',
+                        'hover:bg-[var(--ll-field)] focus-visible:bg-[var(--ll-field)] focus-visible:outline-none',
+                        selectedId === entry._id && 'bg-[var(--ll-field)]'
+                      )}
+                    >
+                      <span className="flex flex-col leading-tight text-[var(--ll-muted)]">
+                        <span className="text-mini font-medium uppercase tracking-wider">{day}</span>
+                        <span className="mt-0.5 text-mini tabular-nums">{clock}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-sm font-medium text-[var(--ll-ink)]">
+                            {actionLabels[entry.action] || entry.action}
+                          </span>
+                          {hasChanges && <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-[var(--ll-accent)]" />}
+                        </span>
+                        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-[var(--ll-muted)]">
+                          <span className="shrink-0 rounded bg-[var(--ll-chip)] px-1.5 py-0.5 text-micro">
+                            {categoryLabels[entry.entityType] || entry.entityType}
+                          </span>
+                          <span className="truncate" title={entry.entityLabel}>{entry.entityLabel}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="truncate" title={entry.actorUsername}>{entry.actorUsername}</span>
+                        </span>
+                      </span>
+                      <ChevronRight aria-hidden="true" className="h-4 w-4 text-[var(--ll-placeholder)]" />
+                    </motion.button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <p className="ledger-mono text-[var(--ll-muted)]">
+                  {items.length} entri{hasMore ? ' · sebagian' : ''}
+                </p>
+                {hasMore && (
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={() => void fetchItems(page + 1, false)}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-panel border border-[var(--ll-line)] px-4 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-field)] disabled:opacity-60"
+                  >
+                    {loadingMore && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
+                    {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+
+      <ResponsiveDialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setSelectedId(null);
+        }}
+      >
+        <ResponsiveDialogContent className="border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] md:max-w-lg md:rounded-sheet md:p-6">
+          {item ? (
+            <>
+              <ResponsiveDialogHeader className="p-0 text-left">
+                <p className="ledger-mono text-[var(--ll-accent)]">Rincian entri</p>
+                <ResponsiveDialogTitle className="ledger-title pr-8 text-xl font-semibold leading-tight">
+                  {actionLabels[item.action] || item.action}
+                </ResponsiveDialogTitle>
+                <ResponsiveDialogDescription className="text-xs text-[var(--ll-muted)]">
+                  {item.actorUsername} · {item.entityLabel} · {formatTime(item.createdAt)}
+                </ResponsiveDialogDescription>
+              </ResponsiveDialogHeader>
+
+              <div>
+                {(() => {
                   const before = item.changes?.before || {};
                   const after = item.changes?.after || {};
                   const fields = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]));
+                  if (fields.length === 0) {
+                    return (
+                      <p className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-6 text-center text-sm text-[var(--ll-muted)]">
+                        Rincian sebelum/sesudah tidak tersedia untuk aktivitas ini.
+                      </p>
+                    );
+                  }
                   return (
-                    <Fragment key={item._id}>
-                      <TableRow key={item._id}>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-expanded={isExpanded}
-                            aria-label={`${isExpanded ? 'Tutup' : 'Buka'} rincian perubahan ${item.entityLabel}`}
-                            onClick={() => toggleExpanded(item._id)}
-                            className="h-auto gap-1 px-1 py-1 text-left font-normal text-muted-foreground"
-                          >
-                            <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                            {new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.createdAt))}
-                          </Button>
-                        </TableCell>
-                        <TableCell className="font-medium">{item.actorUsername}</TableCell>
-                        <TableCell>
-                          <div>{actionLabels[item.action] || item.action}</div>
-                          <div className="text-xs text-muted-foreground">{categoryLabels[item.entityType] || item.entityType}</div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium">{item.entityLabel}</div>
-                          <div className="max-w-xl text-sm text-muted-foreground">{item.summary}</div>
-                        </TableCell>
-                      </TableRow>
-                      {isExpanded && (
-                        <TableRow key={`${item._id}-changes`}>
-                          <TableCell colSpan={4} className="bg-muted/20">
-                            {fields.length === 0 ? (
-                              <p className="py-2 text-sm text-muted-foreground">Rincian sebelum/sesudah tidak tersedia untuk aktivitas lama ini.</p>
-                            ) : (
-                              <div className="space-y-2 py-1">
-                                <div className="hidden border-b border-border pb-2 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[minmax(120px,0.8fr)_1fr_1fr]">
-                                  <span>Data</span><span>Sebelum</span><span>Sesudah</span>
-                                </div>
-                                {fields.map((field) => {
-                                  const beforeExists = Object.prototype.hasOwnProperty.call(before, field);
-                                  const afterExists = Object.prototype.hasOwnProperty.call(after, field);
-                                  const beforeValue = beforeExists
-                                    ? formatChangeValue(field, before[field])
-                                    : item.changes?.before === null ? 'Belum ada' : '—';
-                                  const afterValue = afterExists
-                                    ? formatChangeValue(field, after[field])
-                                    : item.changes?.after === null ? 'Dihapus' : '—';
-                                  return (
-                                    <div key={field} className="grid gap-1 border-b border-border/60 py-2 last:border-0 sm:grid-cols-[minmax(120px,0.8fr)_1fr_1fr] sm:gap-3">
-                                      <span className="text-sm font-medium">{changeFieldLabels[field] || field}</span>
-                                      <span className="break-words text-sm text-muted-foreground"><span className="font-medium sm:hidden">Sebelum: </span>{beforeValue}</span>
-                                      <span className="break-words text-sm"><span className="font-medium text-muted-foreground sm:hidden">Sesudah: </span>{afterValue}</span>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </Fragment>
+                    <ul className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-panel border border-[var(--ll-line)]">
+                      {fields.map((field) => {
+                        const beforeExists = Object.prototype.hasOwnProperty.call(before, field);
+                        const afterExists = Object.prototype.hasOwnProperty.call(after, field);
+                        const beforeValue = beforeExists
+                          ? formatChangeValue(field, before[field])
+                          : item.changes?.before === null ? 'Belum ada' : '—';
+                        const afterValue = afterExists
+                          ? formatChangeValue(field, after[field])
+                          : item.changes?.after === null ? 'Dihapus' : '—';
+                        return (
+                          <li key={field} className="bg-[var(--ll-field)]/50 px-3.5 py-3">
+                            <p className="ledger-mono text-[var(--ll-muted)]">{changeFieldLabels[field] || field}</p>
+                            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+                              <span className="break-words text-[var(--ll-muted)] line-through">{beforeValue}</span>
+                              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--ll-placeholder)]" />
+                              <span className="break-words font-medium text-[var(--ll-ink)]">{afterValue}</span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          {hasMore && (
-            <div className="flex justify-center">
-              <Button variant="outline" disabled={loadingMore} onClick={() => void fetchItems(page + 1, false)}>
-                {loadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Muat aktivitas sebelumnya
-              </Button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
+                })()}
+              </div>
+
+              <p className="text-xs leading-relaxed text-[var(--ll-muted)]">
+                Entri mencatat pelaku, waktu, dan nilai sebelum-sesudah perubahan.
+              </p>
+
+              <ResponsiveDialogFooter className="p-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setSelectedId(null);
+                  }}
+                  className="ledger-cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium md:w-auto"
+                >
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 rotate-180" />
+                  Kembali ke daftar
+                </button>
+              </ResponsiveDialogFooter>
+            </>
+          ) : null}
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    </LedgerPage>
   );
 }

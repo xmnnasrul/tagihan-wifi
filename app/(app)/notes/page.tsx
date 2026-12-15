@@ -1,12 +1,13 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Check, Loader2, Plus, Trash2 } from 'lucide-react';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Check, Loader2, NotebookPen, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface Note {
   _id: string;
@@ -15,11 +16,15 @@ interface Note {
   createdAt: string;
 }
 
+type Filter = 'all' | 'open' | 'done';
+
 export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
+  const reduced = useReducedMotion();
 
   const loadNotes = useCallback(async () => {
     try {
@@ -39,7 +44,15 @@ export default function NotesPage() {
   const addNote = async (event: FormEvent) => {
     event.preventDefault();
     const value = text.trim();
-    if (!value || saving) return;
+    if (!value) {
+      toast.error('Catatan tidak boleh kosong.');
+      return;
+    }
+    if (value.length > 500) {
+      toast.error('Catatan maksimal 500 karakter.');
+      return;
+    }
+    if (saving) return;
     setSaving(true);
     try {
       const response = await fetch('/api/notes', {
@@ -69,8 +82,7 @@ export default function NotesPage() {
       });
       if (!response.ok) throw new Error('Gagal memperbarui checklist');
       setNotes((current) => current
-        .slice()
-        .sort((a, b) => Number(a.completed) - Number(b.completed) || Date.parse(b.createdAt) - Date.parse(a.createdAt)));
+        .toSorted((a, b) => Number(a.completed) - Number(b.completed) || Date.parse(b.createdAt) - Date.parse(a.createdAt)));
     } catch {
       setNotes((current) => current.map((item) => item._id === note._id ? { ...item, completed: note.completed } : item));
       toast.error('Gagal memperbarui checklist');
@@ -90,72 +102,204 @@ export default function NotesPage() {
   };
 
   const openCount = notes.filter((note) => !note.completed).length;
+  const doneCount = notes.filter((note) => note.completed).length;
+  const totalCount = notes.length;
+
+  const visibleNotes = useMemo(() => {
+    if (filter === 'open') return notes.filter((note) => !note.completed);
+    if (filter === 'done') return notes.filter((note) => note.completed);
+    return notes;
+  }, [notes, filter]);
+
+  const filterOptions: Array<{ key: Filter; label: string; count: number }> = [
+    { key: 'all', label: 'Semua', count: totalCount },
+    { key: 'open', label: 'Belum', count: openCount },
+    { key: 'done', label: 'Selesai', count: doneCount },
+  ];
+
+  const transition = reduced ? { duration: 0 } : { duration: 0.22, ease: 'easeOut' as const };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Catatan</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Pengingat operasional pelanggan, tersimpan untuk akun admin ini.</p>
-      </header>
+    <LedgerPage
+      header={
+        <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
+          <NotebookPen aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+          Catatan
+        </p>
+      }
+    >
+      <LedgerPageIntro
+        id="notes-title"
+        title="Catatan."
+        description="Pengingat operasional pelanggan WiFi, tersimpan untuk akun admin ini."
+        breadcrumb={['Pengingat', 'Pelanggan', 'Lapangan']}
+      />
 
-      <Card className="border-border/70">
-        <CardContent className="p-4 sm:p-5">
-          <form onSubmit={addNote} className="space-y-3">
-            <label htmlFor="note-text" className="text-sm font-medium">Tulis catatan</label>
-            <Textarea
-              id="note-text"
-              value={text}
-              onChange={(event) => setText(event.target.value.slice(0, 500))}
-              maxLength={500}
-              rows={3}
-              required
-            />
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-muted-foreground">{text.length}/500</span>
-              <Button type="submit" disabled={!text.trim() || saving}>
-                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-                Tambah catatan
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      <section aria-labelledby="notes-list-title">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 id="notes-list-title" className="text-base font-medium">Daftar catatan</h2>
-          <span className="text-sm text-muted-foreground">{openCount} belum selesai</span>
+      <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
+        <div className="space-y-6">
+          <CardForm />
+          <NotesList />
         </div>
-        {loading ? (
-          <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Memuat catatan…</div>
-        ) : notes.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">Belum ada catatan.</div>
-        ) : (
-          <ul className="divide-y divide-border">
-            {notes.map((note) => (
-              <li key={note._id} className="flex items-start gap-3 py-4">
-                <Checkbox
-                  id={`note-${note._id}`}
-                  checked={note.completed}
-                  onCheckedChange={(checked) => void toggleNote(note, checked === true)}
-                  aria-label={`Tandai catatan ${note.completed ? 'belum selesai' : 'selesai'}`}
-                  className="mt-0.5"
-                />
-                <label
-                  htmlFor={`note-${note._id}`}
-                  className={`min-w-0 flex-1 cursor-pointer whitespace-pre-wrap break-words text-sm leading-6 ${note.completed ? 'text-muted-foreground line-through' : 'text-foreground'}`}
+      </section>
+    </LedgerPage>
+  );
+
+  function CardForm() {
+    return (
+      <div className="rounded-panel border border-[var(--ll-line)] bg-[var(--ll-sheet)]">
+        <div className="p-4 sm:p-5">
+          <div className="space-y-3">
+          <form onSubmit={addNote} className="space-y-3">
+            <label htmlFor="note-text" className="block text-label font-medium text-[var(--ll-ink)]">
+              Tulis catatan
+            </label>
+            <textarea
+            id="note-text"
+            value={text}
+            onChange={(event) => setText(event.target.value.slice(0, 500))}
+            maxLength={500}
+            rows={3}
+            required
+            aria-describedby="note-text-counter"
+            className={cn('ledger-textarea ledger-field focus-visible:outline-none', reduced ? '' : 'transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]')}
+          />
+          <div className="flex items-center justify-between gap-3">
+            <span id="note-text-counter" className="text-mini text-[var(--ll-muted)] tabular-nums">
+              {text.length}/500 karakter
+            </span>
+            <Button type="submit" disabled={!text.trim() || saving} aria-busy={saving} className="min-h-auto h-11 px-4 text-label">
+              {saving ? <Loader2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Plus aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />}
+              Simpan
+            </Button>
+          </div>
+          </form>
+        </div>
+        </div>
+      </div>
+    );
+  }
+
+  function NotesList() {
+    return (
+      <>
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between">
+          <h2 id="notes-list-title" className="text-base font-medium text-[var(--ll-ink)]">Daftar catatan</h2>
+          <div className="inline-flex w-fit items-center gap-1 rounded-field border border-[var(--ll-line)] bg-[var(--ll-field)] p-1" role="group" aria-label="Filter catatan">
+            {filterOptions.map((option) => {
+              const isActive = filter === option.key;
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setFilter(option.key)}
+                  className={`relative rounded-sm px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] ${
+                    isActive ? 'text-[var(--ll-cta-ink)] bg-[var(--ll-cta)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)] hover:bg-[var(--ll-field)]'
+                  }`}
                 >
-                  {note.text}
-                </label>
-                {note.completed && <Check className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                <Button type="button" variant="ghost" size="icon" onClick={() => void deleteNote(note)} aria-label="Hapus catatan" className="-mt-1 shrink-0 text-muted-foreground hover:text-destructive">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </li>
-            ))}
+                  <span className="relative z-10">{option.label}</span>
+                  <span className={`relative z-10 ml-1.5 tabular-nums ${isActive ? 'text-[var(--ll-cta-ink)]/90' : 'text-[var(--ll-muted)]/70'}`}>
+                    {option.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {loading ? (
+          <div role="status" className="flex items-center gap-2 py-10 text-sm text-[var(--ll-muted)]">
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat catatan…
+          </div>
+        ) : visibleNotes.length === 0 ? (
+          <motion.div
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={transition}
+            className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-10 text-center text-sm text-[var(--ll-muted)]"
+          >
+            {filter === 'all'
+              ? 'Belum ada catatan. Tulis satu di atas untuk mulai.'
+              : filter === 'open'
+                ? 'Tidak ada catatan yang belum selesai. Bagus.'
+                : 'Belum ada catatan yang selesai.'}
+          </motion.div>
+        ) : (
+          <ul className="relative divide-y divide-[var(--ll-line)] rounded-panel border border-[var(--ll-line)]">
+              <AnimatePresence initial={false}>
+              {visibleNotes.map((note) => (
+                <motion.li
+                  key={note._id}
+                  layout
+                  initial={reduced ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, x: -12 }}
+                  transition={transition}
+                  className={cn(
+                    'group relative flex items-start gap-3 px-3 py-3.5 rounded-card border border-transparent transition-colors duration-150',
+                    note.completed
+                      ? 'bg-[var(--ll-field)]/40'
+                      : 'hover:bg-[var(--ll-field)]/50 focus-within:border-[var(--ll-line)] focus-within:outline-none'
+                  )}
+                >
+                  <div className="mt-0.5 shrink-0">
+                    <motion.div
+                      whileTap={reduced ? undefined : { scale: 0.92 }}
+                      className="flex items-center justify-center h-5 w-5"
+                    >
+                      <Checkbox
+                        id={`note-${note._id}`}
+                        checked={note.completed}
+                        onCheckedChange={(checked) => void toggleNote(note, checked === true)}
+                        aria-label={`Tandai catatan ${note.completed ? 'belum selesai' : 'selesai'}`}
+                        className="h-5 w-5"
+                      />
+                    </motion.div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor={`note-${note._id}`}
+                      className={`block cursor-pointer whitespace-pre-wrap break-words text-sm leading-6 transition-colors duration-150 ${
+                        note.completed
+                          ? 'text-[var(--ll-muted)] line-through'
+                          : 'font-medium text-[var(--ll-ink)] group-hover:text-[var(--ll-accent)]'
+                      }`}
+                    >
+                      {note.text}
+                    </label>
+                    {note.completed && (
+                      <motion.span
+                        initial={reduced ? false : { opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={reduced ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
+                        className="mt-1.5 flex items-center gap-1 shrink-0 text-micro font-medium text-[var(--ll-accent)]"
+                        aria-hidden="true"
+                      >
+                        <Check className="h-3 w-3 shrink-0" />
+                        Selesai
+                      </motion.span>
+                    )}
+                  </div>
+                  <div className="shrink-0 flex items-start">
+                    <motion.div whileTap={reduced ? undefined : { scale: 0.92 }}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => void deleteNote(note)}
+                        aria-label="Hapus catatan"
+                        className="text-[var(--ll-muted)] group-hover:text-destructive transition-colors duration-150"
+                      >
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
+                      </Button>
+                    </motion.div>
+                  </div>
+                </motion.li>
+              ))}
+            </AnimatePresence>
           </ul>
         )}
-      </section>
-    </div>
-  );
+      </>
+    );
+  }
 }

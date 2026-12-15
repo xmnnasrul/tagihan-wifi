@@ -1,3 +1,4 @@
+import { logError } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import User from '@/lib/models/User';
@@ -22,21 +23,24 @@ export async function POST(request: Request) {
 
     let existingAdmin = await User.findOne({ username: 'admin' });
     if (!existingAdmin) {
-      const initialPassword = process.env.NODE_ENV === 'production'
-        ? process.env.INITIAL_ADMIN_PASSWORD
-        : 'admin123';
+      const initialPassword = process.env.INITIAL_ADMIN_PASSWORD;
       if (!initialPassword) {
         return NextResponse.json({ error: 'INITIAL_ADMIN_PASSWORD wajib dikonfigurasi' }, { status: 500 });
       }
       const hashedPassword = await bcrypt.hash(initialPassword, 10);
-      existingAdmin = await User.create({ username: 'admin', password: hashedPassword, role: 'admin' });
+      existingAdmin = await User.create({
+        username: 'admin',
+        password: hashedPassword,
+        role: 'superadmin',
+        roles: ['superadmin'],
+      });
     }
 
     const packages = [
-      { name: 'Paket 10 Mbps', price: 150000, speed: '10 Mbps', description: 'Cocok untuk rumah kecil' },
-      { name: 'Paket 20 Mbps', price: 200000, speed: '20 Mbps', description: 'Cocok untuk keluarga' },
-      { name: 'Paket 50 Mbps', price: 350000, speed: '50 Mbps', description: 'Cocok untuk streaming & gaming' },
-      { name: 'Paket 100 Mbps', price: 500000, speed: '100 Mbps', description: 'Cocok untuk bisnis kecil' },
+      { name: 'Paket 10 Mbps', price: 150000, speed: '10 Mbps', description: 'Cocok untuk rumah kecil', color: 'blue' },
+      { name: 'Paket 20 Mbps', price: 200000, speed: '20 Mbps', description: 'Cocok untuk keluarga', color: 'green' },
+      { name: 'Paket 50 Mbps', price: 350000, speed: '50 Mbps', description: 'Cocok untuk streaming & gaming', color: 'amber' },
+      { name: 'Paket 100 Mbps', price: 500000, speed: '100 Mbps', description: 'Cocok untuk bisnis kecil', color: 'red' },
     ];
 
     for (const pkg of packages) {
@@ -48,6 +52,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ message: 'Seed berhasil' });
   } catch (error) {
+    logError('POST /api/seed failed:', error);
     return NextResponse.json({ error: 'Seed gagal: ' + (error as Error).message }, { status: 500 });
   }
 }

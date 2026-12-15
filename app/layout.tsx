@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { Toaster } from '@/components/ui/sonner';
 import ThemeProvider from '@/components/ThemeProvider';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: 'Tagihan WiFi',
@@ -22,7 +22,7 @@ export default async function RootLayout({
 
   return (
     <html lang="id" suppressHydrationWarning>
-      <body suppressHydrationWarning className={`${inter.className} bg-background text-foreground antialiased`}>
+      <body suppressHydrationWarning className={`${inter.variable} bg-background text-foreground antialiased`}>
         <ThemeProvider nonce={nonce}>
           {children}
           <Toaster position="top-right" richColors closeButton />

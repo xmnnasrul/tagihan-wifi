@@ -1,19 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, FileSpreadsheet, FileText } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Check, Download, FileSpreadsheet, FileText } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/responsive-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-
-const months = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-
-const monthShortNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames } from '@/lib/months';
+import { cn } from '@/lib/utils';
+import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 type ExportFormat = 'csv' | 'xlsx' | 'txt';
 
@@ -21,6 +16,12 @@ const exportFields = [
   { value: 'customerName', label: 'Nama pelanggan' },
   { value: 'address', label: 'Alamat' },
 ] as const;
+
+const formatOptions: Array<{ value: ExportFormat; label: string; icon: typeof FileText }> = [
+  { value: 'csv', label: 'CSV', icon: FileText },
+  { value: 'xlsx', label: 'Excel (.xlsx)', icon: FileSpreadsheet },
+  { value: 'txt', label: 'Teks (.txt)', icon: FileText },
+];
 
 export default function ExportPage() {
   const [month, setMonth] = useState('all');
@@ -30,6 +31,7 @@ export default function ExportPage() {
   const [columns, setColumns] = useState<string[]>(exportFields.map((field) => field.value));
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportDone, setExportDone] = useState(false);
   const [exportError, setExportError] = useState('');
 
   const handleExport = async () => {
@@ -40,6 +42,7 @@ export default function ExportPage() {
     if (format !== 'txt') params.set('columns', columns.join(','));
 
     setIsExporting(true);
+    setExportDone(false);
     setExportError('');
     try {
       const response = await fetch(`/api/billings/export?${params.toString()}`);
@@ -59,6 +62,8 @@ export default function ExportPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      setExportDone(true);
+      window.setTimeout(() => setExportDone(false), 2000);
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'Gagal mengekspor data.');
     } finally {
@@ -67,136 +72,205 @@ export default function ExportPage() {
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Ekspor Data</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Unduh data tagihan sesuai periode dan format yang kamu perlukan.</p>
-      </div>
+    <LedgerPage
+      header={
+        <p className="ledger-mono flex items-center gap-2 text-[var(--ll-ink)]">
+          <Download aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+          Ekspor Data
+        </p>
+      }
+      headerRight={
+        <ThemeToggle
+          showLabel={false}
+          size="icon"
+          className="h-11 w-11 cursor-pointer text-[var(--ll-ink)] hover:bg-[var(--ll-chip)] dark:text-[var(--ll-ink)] dark:hover:bg-[var(--ll-chip)]"
+        />
+      }
+    >
+      <LedgerPageIntro
+        id="export-title"
+        title="Ekspor Data."
+        description="Unduh data tagihan sesuai periode dan format yang kamu perlukan."
+        breadcrumb={['Periode', 'Status', 'Format']}
+      />
 
-      <Card className="border-border/60">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Download className="h-5 w-5 text-primary" />
-            Pengaturan Ekspor
-          </CardTitle>
-          <CardDescription>Pilih periode dan status tagihan. Kolom dapat diatur untuk CSV/Excel; TXT memakai format ringkasan tetap.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Bulan tagihan</label>
-              <Button type="button" variant="outline" className="w-full justify-between font-normal" onClick={() => setMonthPickerOpen(true)}>
-                {month === 'all' ? 'Semua Bulan' : month}
-                <span className="text-xs text-muted-foreground">Pilih</span>
-              </Button>
+        <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
+          <div className="space-y-6">
+            <p className="text-label leading-5 text-[var(--ll-muted)]">
+              Pilih periode dan status tagihan. Kolom dapat diatur untuk CSV/Excel; TXT memakai format ringkasan tetap.
+            </p>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="group">
+                <span id="export-month-label" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Bulan tagihan</span>
+                <button
+                  type="button"
+                  aria-labelledby="export-month-label"
+                  aria-haspopup="dialog"
+                  onClick={() => setMonthPickerOpen(true)}
+                  className="ledger-field flex items-center justify-between"
+                >
+                  {month === 'all' ? 'Semua Bulan' : month}
+                  <span aria-hidden="true" className="text-xs text-[var(--ll-muted)]">Pilih</span>
+                </button>
+              </div>
+              <div className="group">
+                <label htmlFor="export-year" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Tahun tagihan</label>
+                <Select value={year} onValueChange={setYear}>
+                  <SelectTrigger id="export-year" className="ledger-field flex h-14 w-full items-center justify-between border-0 px-4 text-left outline-none ring-0 focus:ring-0 focus:ring-offset-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Semua Tahun</SelectItem>
+                    {Array.from({ length: 5 }, (_, index) => 2026 + index).map((item) => (
+                      <SelectItem key={item} value={String(item)} className="focus:bg-[var(--ll-field-active)] focus:text-[var(--ll-ink)]">{item}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="group sm:col-span-2">
+                <label htmlFor="export-status" className="mb-2 block text-label font-medium text-[var(--ll-ink)]">Status pembayaran</label>
+                <Select value={status} onValueChange={setStatus}>
+                  <SelectTrigger id="export-status" className="ledger-field flex h-14 w-full items-center justify-between border-0 px-4 text-left outline-none ring-0 focus:ring-0 focus:ring-offset-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Semua Status</SelectItem>
+                    <SelectItem value="Belum Bayar">Belum Bayar + Nyicil</SelectItem>
+                    <SelectItem value="Cash">Cash / Tunai</SelectItem>
+                    <SelectItem value="TF">Transfer</SelectItem>
+                    <SelectItem value="Lunas">Lunas</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Tahun tagihan</label>
-              <Select value={year} onValueChange={setYear}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua Tahun</SelectItem>
-                  {Array.from({ length: 5 }, (_, index) => 2026 + index).map((item) => (
-                    <SelectItem key={item} value={String(item)}>{item}</SelectItem>
+
+            {format !== 'txt' && (
+              <div className="space-y-3">
+                <p id="export-columns-label" className="text-label font-medium text-[var(--ll-ink)]">Kolom yang diekspor</p>
+                <div role="group" aria-labelledby="export-columns-label" className="grid gap-3 rounded-card bg-[var(--ll-field)] p-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {exportFields.map((field) => (
+                    <label key={field.value} htmlFor={`export-column-${field.value}`} className="flex cursor-pointer items-center gap-2 text-label text-[var(--ll-ink)]">
+                      <Checkbox
+                        id={`export-column-${field.value}`}
+                        checked={columns.includes(field.value)}
+                        onCheckedChange={(checked) => setColumns((current) => (
+                          checked
+                            ? [...current, field.value]
+                            : current.filter((column) => column !== field.value)
+                        ))}
+                      />
+                      {field.label}
+                    </label>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="export-status" className="text-sm font-medium">Status pembayaran</label>
-              <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger id="export-status"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua Status</SelectItem>
-                  <SelectItem value="Belum Bayar">Belum Bayar</SelectItem>
-                  <SelectItem value="Nyicil">Nyicil</SelectItem>
-                  <SelectItem value="Cash">Cash / Tunai</SelectItem>
-                  <SelectItem value="TF">Transfer</SelectItem>
-                  <SelectItem value="Lunas">Lunas</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+                </div>
+                {columns.length === 0 && <p role="alert" className="ledger-error text-label text-[var(--ll-error-ink)]">Pilih minimal satu kolom.</p>}
+              </div>
+            )}
 
-          {format !== 'txt' && (
             <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium">Kolom yang diekspor</label>
+              <p id="export-format-label" className="text-label font-medium text-[var(--ll-ink)]">Format file</p>
+              <div role="group" aria-labelledby="export-format-label" className="grid gap-2 sm:grid-cols-3">
+                {formatOptions.map((option) => {
+                  const Icon = option.icon;
+                  const active = format === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFormat(option.value)}
+                      className={cn(
+                        'flex h-12 items-center justify-center gap-2 rounded-xl text-label font-medium transition-colors sm:justify-start sm:px-4',
+                        active
+                          ? 'bg-[var(--ll-cta)] text-[var(--ll-cta-ink)]'
+                          : 'bg-[var(--ll-field)] text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)]',
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="h-4 w-4" />
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
-              <div className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2 lg:grid-cols-3">
-                {exportFields.map((field) => (
-                  <label key={field.value} htmlFor={`export-column-${field.value}`} className="flex cursor-pointer items-center gap-2 text-sm">
-                    <Checkbox
-                      id={`export-column-${field.value}`}
-                      checked={columns.includes(field.value)}
-                      onCheckedChange={(checked) => setColumns((current) => (
-                        checked
-                          ? [...current, field.value]
-                          : current.filter((column) => column !== field.value)
-                      ))}
-                    />
-                    {field.label}
-                  </label>
-                ))}
-              </div>
-              {columns.length === 0 && <p role="alert" className="text-sm text-destructive">Pilih minimal satu kolom.</p>}
             </div>
-          )}
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Format file</label>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Button type="button" variant={format === 'csv' ? 'default' : 'outline'} className="justify-start gap-2" onClick={() => setFormat('csv')}>
-                <FileText className="h-4 w-4" />
-                CSV
-              </Button>
-              <Button type="button" variant={format === 'xlsx' ? 'default' : 'outline'} className="justify-start gap-2" onClick={() => setFormat('xlsx')}>
-                <FileSpreadsheet className="h-4 w-4" />
-                Excel (.xlsx)
-              </Button>
-              <Button type="button" variant={format === 'txt' ? 'default' : 'outline'} className="justify-start gap-2" onClick={() => setFormat('txt')}>
-                <FileText className="h-4 w-4" />
-                Teks (.txt)
-              </Button>
+            {exportError && (
+              <div role="alert" className="ledger-error flex items-start gap-2.5 rounded-card bg-[var(--ll-error-bg)] px-3.5 py-3 text-sm leading-5 text-[var(--ll-error-ink)]">
+                {exportError}
+              </div>
+            )}
+
+            <div className="border-t border-[var(--ll-line)] pt-5">
+              <button
+                type="button"
+                onClick={() => void handleExport()}
+                disabled={(format !== 'txt' && !columns.length) || isExporting}
+                aria-busy={isExporting}
+                className="ledger-cta flex h-14 w-full items-center justify-center gap-2 rounded-full font-medium"
+              >
+                {exportDone ? (
+                  <span className="ledger-stamp flex items-center gap-2">
+                    <Check aria-hidden="true" className="h-4 w-4" />
+                    Selesai
+                  </span>
+                ) : (
+                  <>
+                    <Download aria-hidden="true" className="h-4 w-4" />
+                    {isExporting ? 'Menyiapkan…' : 'Unduh file'}
+                  </>
+                )}
+              </button>
+              {isExporting && <span role="status" className="sr-only">Menyiapkan ekspor...</span>}
             </div>
           </div>
-
-          {exportError && <p role="alert" className="text-sm text-destructive">{exportError}</p>}
-
-          <div className="flex justify-end border-t border-border pt-5">
-            <Button type="button" className="gap-2" onClick={() => void handleExport()} disabled={(format !== 'txt' && !columns.length) || isExporting}>
-              <Download className="h-4 w-4" />
-              Unduh file
-            </Button>
-            {isExporting && <span role="status" className="sr-only">Menyiapkan ekspor...</span>}
-          </div>
-        </CardContent>
-      </Card>
+        </section>
 
       <Dialog open={monthPickerOpen} onOpenChange={setMonthPickerOpen}>
-        <DialogContent className="rounded-2xl sm:max-w-sm">
+        <DialogContent className="ledger-sheet rounded-sheet border-0 p-6 md:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Pilih Bulan Tagihan</DialogTitle>
-            <DialogDescription>Pilih satu bulan atau semua data.</DialogDescription>
+            <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Pilih Bulan Tagihan</DialogTitle>
+            <DialogDescription className="text-[var(--ll-ink)]">Pilih satu bulan atau semua data.</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-3 gap-3">
-            <Button type="button" variant={month === 'all' ? 'default' : 'outline'} onClick={() => {
-              setMonth('all');
-              setMonthPickerOpen(false);
-            }}>
-              Semua
-            </Button>
-            {months.map((item, index) => (
-              <Button key={item} type="button" variant={month === item ? 'default' : 'outline'} onClick={() => {
-                setMonth(item);
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              aria-pressed={month === 'all'}
+              onClick={() => {
+                setMonth('all');
                 setMonthPickerOpen(false);
-              }}>
+              }}
+              className={cn(
+                'flex h-12 items-center justify-center rounded-xl text-label font-medium transition-colors',
+                month === 'all'
+                  ? 'bg-[var(--ll-cta)] text-[var(--ll-cta-ink)]'
+                  : 'bg-[var(--ll-field)] text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)]',
+              )}
+            >
+              Semua
+            </button>
+            {months.map((item, index) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={month === item}
+                onClick={() => {
+                  setMonth(item);
+                  setMonthPickerOpen(false);
+                }}
+                className={cn(
+                  'flex h-12 items-center justify-center rounded-xl text-label font-medium transition-colors',
+                  month === item
+                    ? 'bg-[var(--ll-cta)] text-[var(--ll-cta-ink)]'
+                    : 'bg-[var(--ll-field)] text-[var(--ll-ink)] hover:bg-[var(--ll-field-active)]',
+                )}
+              >
                 {monthShortNames[index]}
-              </Button>
+              </button>
             ))}
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </LedgerPage>
   );
 }

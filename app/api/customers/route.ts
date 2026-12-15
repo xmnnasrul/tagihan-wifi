@@ -1,3 +1,4 @@
+import { logError } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Customer from '@/lib/models/Customer';
@@ -6,6 +7,11 @@ import Billing from '@/lib/models/Billing';
 import { getCurrentUser, requireAdmin, requireAuthenticatedUser } from '@/lib/session';
 import { writeAuditLog } from '@/lib/audit';
 import { getDataOwnerScope, getOwnerFilter } from '@/lib/data-ownership';
+import { isValidOptionalPhoneNumber } from '@/lib/form-validation';
+import { escapeRegex } from '@/lib/regex';
+import { cachedServerQuery, invalidateServerCache, SERVER_CACHE_TTL } from '@/lib/server-cache.mjs';
+
+const invalidateCustomerCaches = () => invalidateServerCache(['customers', 'stats', 'arrears', 'billings']);
 
 export async function GET(request: Request) {
   try {
@@ -38,17 +44,25 @@ export async function GET(request: Request) {
       filter.$or = searchFields.map((field) => ({ [field]: searchRegex }));
     }
 
-    const query = Customer.find(filter);
-    const customers = id
-      ? await query.populate('packageId').lean()
-      : await query
-        .select('name address packageId createdAt createdBy status archivedAt')
-        .populate('packageId', 'name speed price')
-        .sort({ name: 1 })
-        .lean();
-    return NextResponse.json(id ? customers[0] || null : customers);
+    const customers = await cachedServerQuery(
+      `${ownerScope.ownerId.toString()}:customers:${new URL(request.url).search}`,
+      ['customers'],
+      SERVER_CACHE_TTL.LONG_MS,
+      async () => {
+        const customerQuery = Customer.find(filter);
+        const result = id
+          ? await customerQuery.populate('packageId').lean()
+          : await customerQuery
+            .select('name address packageId createdAt createdBy status archivedAt')
+            .populate('packageId', 'name speed price color')
+            .sort({ name: 1 })
+            .lean();
+        return id ? result[0] || null : result;
+      },
+    );
+    return NextResponse.json(customers);
   } catch (error) {
-    console.error('GET /api/customers failed:', error);
+    logError('GET /api/customers failed:', error);
     return NextResponse.json({ error: 'Gagal mengambil data pelanggan' }, { status: 500 });
   }
 }
@@ -70,6 +84,9 @@ export async function POST(request: Request) {
     if (!normalizedName || !normalizedAddress || typeof packageId !== 'string' || !packageId) {
       return NextResponse.json({ error: 'Nama, alamat, dan paket wajib diisi' }, { status: 400 });
     }
+    if (!isValidOptionalPhoneNumber(normalizedPhone)) {
+      return NextResponse.json({ error: 'Nomor HP harus berisi 8-15 angka' }, { status: 400 });
+    }
     const selectedPackage = await Package.findOne({
       _id: packageId,
       ...getOwnerFilter(ownerScope),
@@ -79,7 +96,7 @@ export async function POST(request: Request) {
     }
 
     const existing = await Customer.findOne({
-      name: { $regex: new RegExp(`^${normalizedName}$`, 'i') },
+      name: { $regex: new RegExp(`^${escapeRegex(normalizedName)}$`, 'i') },
       address: normalizedAddress,
       ownerId: ownerScope.ownerId,
     });
@@ -115,8 +132,10 @@ export async function POST(request: Request) {
         },
       },
     });
+    invalidateCustomerCaches();
     return NextResponse.json(customer, { status: 201 });
   } catch (error) {
+    logError('POST /api/customers failed:', error);
     return NextResponse.json({ error: 'Gagal menambah pelanggan' }, { status: 500 });
   }
 }
@@ -160,6 +179,7 @@ export async function DELETE(request: Request) {
         summary: `Pelanggan ${customer.name} dipulihkan dari arsip`,
         changes: { before, after: { status: customer.status, archivedAt: null } },
       });
+      invalidateCustomerCaches();
       return NextResponse.json({ message: 'Pelanggan berhasil dipulihkan' });
     }
 
@@ -186,6 +206,7 @@ export async function DELETE(request: Request) {
         summary: `Data pelanggan ${customer.name} dan ${deletedBillings.deletedCount} riwayat tagihan dihapus permanen`,
         changes: { before, after: null },
       });
+      invalidateCustomerCaches();
       return NextResponse.json({
         message: 'Pelanggan dan riwayat tagihannya berhasil dihapus permanen',
         deletedBillings: deletedBillings.deletedCount,
@@ -210,8 +231,10 @@ export async function DELETE(request: Request) {
       changes: { before, after: { status: customer.status, archivedAt: customer.archivedAt?.toISOString() || null } },
     });
 
+    invalidateCustomerCaches();
     return NextResponse.json({ message: 'Pelanggan berhasil diarsipkan dan tidak dihapus dari database' });
   } catch (error) {
+    logError('DELETE /api/customers failed:', error);
     return NextResponse.json({ error: 'Gagal mengarsipkan pelanggan' }, { status: 500 });
   }
 }
@@ -225,9 +248,13 @@ export async function PUT(request: Request) {
     const ownerScope = await getDataOwnerScope();
     const body = await request.json();
     const { id, address, phone, packageId } = body;
+    const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
 
     if (!id) {
       return NextResponse.json({ error: 'ID pelanggan wajib diisi' }, { status: 400 });
+    }
+    if (!isValidOptionalPhoneNumber(normalizedPhone)) {
+      return NextResponse.json({ error: 'Nomor HP harus berisi 8-15 angka' }, { status: 400 });
     }
 
     const previousCustomer = await Customer.findOne({ _id: id, ...getOwnerFilter(ownerScope) });
@@ -247,7 +274,7 @@ export async function PUT(request: Request) {
       { _id: id, ...getOwnerFilter(ownerScope) },
       {
         address: address || '',
-        phone: typeof phone === 'string' ? phone.trim() : previousCustomer.phone || '',
+        phone: normalizedPhone || (typeof phone === 'string' ? '' : previousCustomer.phone || ''),
         packageId: packageId || null,
       },
       { returnDocument: 'after', runValidators: true }
@@ -286,8 +313,10 @@ export async function PUT(request: Request) {
       },
     });
 
+    invalidateCustomerCaches();
     return NextResponse.json(customer);
   } catch (error) {
+    logError('PUT /api/customers failed:', error);
     return NextResponse.json({ error: 'Gagal memperbarui data pelanggan' }, { status: 500 });
   }
 }

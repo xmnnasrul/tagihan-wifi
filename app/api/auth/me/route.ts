@@ -1,3 +1,4 @@
+import { logError } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 import { COOKIE_NAME, signToken } from '@/lib/auth';
 import { connectDB } from '@/lib/mongodb';
@@ -111,13 +112,13 @@ export async function PATCH(request: Request) {
     }), {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       maxAge: 60 * 60 * 24 * 7,
       path: '/',
     });
     return response;
   } catch (error) {
-    console.error('PATCH /api/auth/me failed:', error);
+    logError('PATCH /api/auth/me failed:', error);
     return NextResponse.json({ error: 'Gagal memperbarui profil' }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { logError } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Billing, { IBilling, PaymentMethod } from '@/lib/models/Billing';
@@ -8,13 +9,11 @@ import { writeAuditLog } from '@/lib/audit';
 import { applyPaymentToPreviousBillings, getBillingOutstandingAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import mongoose from 'mongoose';
 import { getDataOwnerScope, getOwnerFilter } from '@/lib/data-ownership';
+import { getMonthPeriodIndex } from '@/lib/months';
+import { buildBillingFilter, getVisibleCustomerFilter } from '@/lib/billing-query';
+import { cachedServerQuery, invalidateServerCache, SERVER_CACHE_TTL } from '@/lib/server-cache.mjs';
 
-const billingMonths = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-
-const getBillingPeriod = (month: string, year: number) => year * 12 + billingMonths.indexOf(month);
+const invalidateBillingCaches = () => invalidateServerCache(['billings', 'stats', 'arrears']);
 
 const getBillingAuditSnapshot = (billing: IBilling) => ({
   status: billing.status,
@@ -68,37 +67,50 @@ export async function GET(request: Request) {
     const status = searchParams.get('status');
     const summaryOnly = searchParams.get('summary') === 'true';
 
-    const query: Record<string, unknown> = {};
-    if (month) query.month = month;
-    if (year) query.year = Number(year);
-    if (customerName) query.customerName = { $regex: customerName, $options: 'i' };
-    if (status && status !== 'all') query.status = status;
-    const includeArchivedCustomer = searchParams.get('includeArchived') === 'true' && Boolean(customerId);
-    const visibleCustomerIds = await Customer.distinct('_id', {
-      ...getOwnerFilter(ownerScope),
-      ...(includeArchivedCustomer
-        ? { _id: customerId, status: 'inactive' }
-        : {
-            ...(customerId ? { _id: customerId } : {}),
-            status: { $ne: 'inactive' },
-          }),
-    });
-    query.customerId = { $in: visibleCustomerIds };
+    const data = await cachedServerQuery(
+      `${ownerScope.ownerId.toString()}:billings:${new URL(request.url).search}`,
+      ['billings'],
+      SERVER_CACHE_TTL.SHORT_MS,
+      async () => {
+        const query = buildBillingFilter({ month, year, customerName, status });
+        const includeArchivedCustomer = searchParams.get('includeArchived') === 'true' && Boolean(customerId);
+        const visibleCustomerIds = await Customer.distinct('_id', getVisibleCustomerFilter(ownerScope, {
+          customerId,
+          includeArchived: includeArchivedCustomer,
+        }));
+        query.customerId = { $in: visibleCustomerIds };
 
-    if (summaryOnly) {
-      const summaries = await Billing.find(query).select('customerId status month year createdAt').lean();
-      return NextResponse.json(summaries.map((billing) => ({
-        customerId: billing.customerId.toString(),
-        status: billing.status,
-        month: billing.month,
-        year: billing.year,
-        createdAt: billing.createdAt,
-      })));
-    }
+        if (summaryOnly) {
+          const summaries = await Billing.find(query).select('customerId status month year createdAt').lean();
+          return summaries.map((billing) => ({
+            customerId: billing.customerId.toString(),
+            status: billing.status,
+            month: billing.month,
+            year: billing.year,
+            createdAt: billing.createdAt,
+          }));
+        }
 
-    const billings = await Billing.find(query).sort({ year: -1, createdAt: -1 });
-    return NextResponse.json(billings);
+        const billings = await Billing.find(query).populate({
+          path: 'customerId',
+          select: 'name address packageId status',
+          populate: { path: 'packageId', select: 'name price speed color' },
+        }).sort({ year: -1, createdAt: -1 });
+
+        // Format agar membawa data paket dengan aman ke frontend
+        return billings.map((b: any) => {
+          const obj = b.toObject();
+          if (obj.customerId && typeof obj.customerId === 'object') {
+            obj.packageId = obj.customerId.packageId || null;
+            obj.customerId = obj.customerId._id.toString();
+          }
+          return obj;
+        });
+      },
+    );
+    return NextResponse.json(data);
   } catch (error) {
+    logError('GET /api/billings failed:', error);
     return NextResponse.json({ error: 'Gagal mengambil data tagihan' }, { status: 500 });
   }
 }
@@ -154,10 +166,10 @@ export async function POST(request: Request) {
     }
 
     const previousBillings = await Billing.find({ customerId });
-    const targetPeriod = getBillingPeriod(month, Number(year));
+    const targetPeriod = getMonthPeriodIndex(month, Number(year));
     const olderOutstandingBillings = previousBillings
-      .filter((bill) => getBillingPeriod(bill.month, bill.year) < targetPeriod)
-      .sort((first, second) => getBillingPeriod(first.month, first.year) - getBillingPeriod(second.month, second.year))
+      .filter((bill) => getMonthPeriodIndex(bill.month, bill.year) < targetPeriod)
+      .sort((first, second) => getMonthPeriodIndex(first.month, first.year) - getMonthPeriodIndex(second.month, second.year))
       .filter((bill) => getBillingOutstandingAmount(bill) > 0);
     const monthlyDue = existingBilling?.packagePrice ?? pkg.price;
     const currentPaid = existingBilling
@@ -232,6 +244,7 @@ export async function POST(request: Request) {
         summary: `Pembayaran ${paymentAmount} diterima dan dialokasikan ke tagihan tertua; total saldo pelanggan sebelum pembayaran ${totalOutstanding}`,
         changes: { before, after: getBillingAuditSnapshot(existingBilling) },
       });
+      invalidateBillingCaches();
       return NextResponse.json({
         ...existingBilling.toObject(),
         allocationUpdates: affectedBillings.map(getBillingAllocationSnapshot),
@@ -295,12 +308,14 @@ export async function POST(request: Request) {
       changes: { before: null, after: getBillingAuditSnapshot(billing) },
     });
 
+    invalidateBillingCaches();
     return NextResponse.json({
       ...billing.toObject(),
       allocationUpdates: transactionResult.affectedBillings.map(getBillingAllocationSnapshot),
       paymentReceipt: receipt ? { ...receipt, customerName: customer.name, month, year: Number(year) } : null,
     }, { status: 201 });
   } catch (error) {
+    logError('POST /api/billings failed:', error);
     return NextResponse.json({ error: 'Gagal menambah tagihan' }, { status: 500 });
   }
 }
@@ -367,8 +382,10 @@ export async function PUT(request: Request) {
       });
     }
 
+    invalidateBillingCaches();
     return NextResponse.json(updatedBilling);
   } catch (error) {
+    logError('PUT /api/billings failed:', error);
     return NextResponse.json({ error: 'Gagal mengedit tagihan' }, { status: 500 });
   }
 }
@@ -407,8 +424,10 @@ export async function DELETE(request: Request) {
       changes: { before: getBillingAuditSnapshot(billing), after: null },
     });
 
+    invalidateBillingCaches();
     return NextResponse.json({ message: 'Tagihan berhasil dihapus' });
   } catch (error) {
+    logError('DELETE /api/billings failed:', error);
     return NextResponse.json({ error: 'Gagal menghapus tagihan' }, { status: 500 });
   }
 }

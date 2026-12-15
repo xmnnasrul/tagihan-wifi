@@ -1,9 +1,15 @@
+import { logError } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Package from '@/lib/models/Package';
 import { getCurrentUser, requireAdmin, requireAuthenticatedUser } from '@/lib/session';
 import { writeAuditLog } from '@/lib/audit';
 import { getDataOwnerScope, getOwnerFilter } from '@/lib/data-ownership';
+import { isPositiveAmount } from '@/lib/form-validation';
+import { isPackageColor } from '@/lib/package-colors.mjs';
+import { cachedServerQuery, invalidateServerCache, SERVER_CACHE_TTL } from '@/lib/server-cache.mjs';
+
+const invalidatePackageCaches = () => invalidateServerCache(['packages', 'customers', 'billings']);
 
 export async function GET() {
   try {
@@ -12,9 +18,15 @@ export async function GET() {
 
     await connectDB();
     const ownerScope = await getDataOwnerScope();
-    const packages = await Package.find(getOwnerFilter(ownerScope)).sort({ price: 1 });
+    const packages = await cachedServerQuery(
+      `${ownerScope.ownerId.toString()}:packages`,
+      ['packages'],
+      SERVER_CACHE_TTL.LONG_MS,
+      () => Package.find(getOwnerFilter(ownerScope)).sort({ price: 1 }),
+    );
     return NextResponse.json(packages);
   } catch (error) {
+    logError('GET /api/packages failed:', error);
     return NextResponse.json({ error: 'Gagal mengambil data paket' }, { status: 500 });
   }
 }
@@ -27,10 +39,16 @@ export async function POST(request: Request) {
     await connectDB();
     const body = await request.json();
     const ownerScope = await getDataOwnerScope();
-    const { name, price, speed, description } = body;
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const speed = typeof body.speed === 'string' ? body.speed.trim() : '';
+    const { price, description } = body;
+    const normalizedDescription = typeof description === 'string' ? description.trim() : '';
+    const color = typeof body.color === 'string' ? body.color.trim() : '';
 
-    if (!name || !price || !speed) {
-      return NextResponse.json({ error: 'Nama, harga, dan kecepatan wajib diisi' }, { status: 400 });
+    if (name.length < 2 || name.length > 100 || !speed || speed.length > 40
+      || normalizedDescription.length > 300 || !isPositiveAmount(price)
+      || (color && !isPackageColor(color))) {
+      return NextResponse.json({ error: 'Nama, harga, kecepatan, atau warna paket tidak valid' }, { status: 400 });
     }
 
     const existing = await Package.findOne({ name, ownerId: ownerScope.ownerId });
@@ -42,7 +60,8 @@ export async function POST(request: Request) {
       name,
       price: Number(price),
       speed,
-      description: description || '',
+      description: normalizedDescription,
+      color,
       ownerId: ownerScope.ownerId,
     });
     const actor = await getCurrentUser();
@@ -55,11 +74,13 @@ export async function POST(request: Request) {
       summary: `Paket ${pkg.name} dibuat dengan harga ${pkg.price}`,
       changes: {
         before: null,
-        after: { name: pkg.name, price: pkg.price, speed: pkg.speed, description: pkg.description || '' },
+        after: { name: pkg.name, price: pkg.price, speed: pkg.speed, description: pkg.description || '', color: pkg.color || '' },
       },
     });
+    invalidatePackageCaches();
     return NextResponse.json(pkg, { status: 201 });
   } catch (error) {
+    logError('POST /api/packages failed:', error);
     return NextResponse.json({ error: 'Gagal menambah paket' }, { status: 500 });
   }
 }
@@ -72,10 +93,20 @@ export async function PUT(request: Request) {
     await connectDB();
     const body = await request.json();
     const ownerScope = await getDataOwnerScope();
-    const { id, name, price, speed, description } = body;
+    const { id, price, description } = body;
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const speed = typeof body.speed === 'string' ? body.speed.trim() : '';
+    const normalizedDescription = typeof description === 'string' ? description.trim() : '';
+    const normalizedPrice = Number(price);
+    const color = typeof body.color === 'string' ? body.color.trim() : '';
 
     if (!id) {
       return NextResponse.json({ error: 'ID paket wajib diisi' }, { status: 400 });
+    }
+    if (name.length < 2 || name.length > 100 || !speed || speed.length > 40
+      || normalizedDescription.length > 300 || !isPositiveAmount(normalizedPrice)
+      || (color && !isPackageColor(color))) {
+      return NextResponse.json({ error: 'Nama, harga, kecepatan, atau warna paket tidak valid' }, { status: 400 });
     }
 
     const previousPackage = await Package.findOne({ _id: id, ...getOwnerFilter(ownerScope) }).lean();
@@ -84,7 +115,7 @@ export async function PUT(request: Request) {
     }
     const pkg = await Package.findOneAndUpdate(
       { _id: id, ...getOwnerFilter(ownerScope) },
-      { name, price: Number(price), speed, description: description || '' },
+      { name, price: normalizedPrice, speed, description: normalizedDescription, color },
       { returnDocument: 'after' }
     );
 
@@ -106,13 +137,16 @@ export async function PUT(request: Request) {
           price: previousPackage.price,
           speed: previousPackage.speed,
           description: previousPackage.description || '',
+          color: previousPackage.color || '',
         },
-        after: { name: pkg.name, price: pkg.price, speed: pkg.speed, description: pkg.description || '' },
+        after: { name: pkg.name, price: pkg.price, speed: pkg.speed, description: pkg.description || '', color: pkg.color || '' },
       },
     });
 
+    invalidatePackageCaches();
     return NextResponse.json(pkg);
   } catch (error) {
+    logError('PUT /api/packages failed:', error);
     return NextResponse.json({ error: 'Gagal mengedit paket' }, { status: 500 });
   }
 }
@@ -150,8 +184,10 @@ export async function DELETE(request: Request) {
       },
     });
 
+    invalidatePackageCaches();
     return NextResponse.json({ message: 'Paket berhasil dihapus' });
   } catch (error) {
+    logError('DELETE /api/packages failed:', error);
     return NextResponse.json({ error: 'Gagal menghapus paket' }, { status: 500 });
   }
 }

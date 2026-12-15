@@ -1,11 +1,30 @@
 {
   "name": "Tagihan WiFi",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:5.2.5-24-bookworm",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {
+      "version": "latest"
+    }
+  },
+  "postCreateCommand": "npm ci && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && npm install -g @opencode/cli",
+  "forwardPorts": [
+    3000
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "Next.js development server",
+      "onAutoForward": "notify"
+    }
+  },
   "customizations": {
     "vscode": {
       "extensions": [
         "saoudrizwan.claude-dev",
         "esbenp.prettier-vscode",
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
         "github.github-vscode-theme",
         "github.vscode-pull-request-github"
       ]

@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/components/ui/responsive-dialog';
 
 interface ImageSource {
   url: string;
@@ -235,14 +235,14 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={() => void handleViewOriginalPhoto()}
+          onClick={() => profileImage ? void handleViewOriginalPhoto() : inputRef.current?.click()}
           disabled={isSaving}
-          className="group relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-primary text-primary-foreground outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
-          aria-label={profileImage ? `Lihat foto profil ${username}` : `Pilih foto profil ${username}`}
-          title={profileImage ? 'Lihat foto profil' : 'Pilih foto profil'}
+          className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-primary text-primary-foreground outline-offset-2 transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 motion-safe:active:scale-95"
+          aria-label={profileImage ? `Ganti foto profil ${username}` : `Upload foto profil ${username}`}
+          title={profileImage ? 'Ketuk untuk ganti foto' : 'Ketuk untuk upload foto'}
         >
-          {profileImage ? <Image src={profileImage} alt="" width={48} height={48} unoptimized className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-semibold">{username.slice(0, 1).toUpperCase()}</span>}
-          <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Camera className="h-5 w-5" /></span>
+          {profileImage ? <Image key={profileImage} src={profileImage} alt="" width={56} height={56} unoptimized className="ledger-photo-in h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-semibold">{username.slice(0, 1).toUpperCase()}</span>}
+          <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Camera aria-hidden="true" className="h-5 w-5" /></span>
         </button>
         <p className="truncate text-base font-semibold">{username}</p>
       </div>
@@ -255,7 +255,7 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
           </DialogHeader>
           <div className="flex flex-col items-center gap-4">
             <div
-              className="relative h-72 w-72 max-w-full touch-none overflow-hidden rounded-md bg-black/90 cursor-move"
+              className="relative h-72 w-72 max-w-full touch-none overflow-hidden rounded-field bg-black/90 cursor-move"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={() => { dragRef.current = null; }}
@@ -303,8 +303,8 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={closeCrop} disabled={isSaving}>Batal</Button>
-            <Button type="button" onClick={() => void handleSave()} disabled={isSaving || !source?.width}>
-              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+            <Button type="button" onClick={() => void handleSave()} disabled={isSaving || !source?.width} aria-busy={isSaving}>
+              {isSaving ? <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" /> : <Upload aria-hidden="true" className="mr-2 h-4 w-4" />}
               Simpan Foto
             </Button>
           </DialogFooter>
@@ -312,11 +312,11 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
       </Dialog>
 
       <Dialog open={isViewingPhoto} onOpenChange={(open) => { if (!open) closeOriginalPhoto(); }}>
-        <DialogContent className="popup-appear max-w-2xl gap-5 rounded-xl p-5 pt-14 sm:gap-6 sm:rounded-xl sm:p-7 sm:pt-16 data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0">
+        <DialogContent className="popup-appear gap-5 md:max-w-2xl md:gap-6 md:rounded-panel md:p-7 md:pt-16 data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0">
           <DialogTitle className="sr-only">Foto profil {username}</DialogTitle>
-          {isLoadingOriginalPhoto && <div className="flex min-h-56 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}
-          {originalPhotoError && <p className="mx-1 rounded-md border border-border bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground">{originalPhotoError}</p>}
-          {originalPhotoUrl && <div className="flex min-h-48 max-h-[65dvh] items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/30 p-3 sm:p-5">
+          {isLoadingOriginalPhoto && <div role="status" className="flex min-h-56 items-center justify-center"><Loader2 aria-hidden="true" className="h-6 w-6 animate-spin text-primary" /><span className="sr-only">Memuat foto profil…</span></div>}
+          {originalPhotoError && <p role="alert" className="mx-1 rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-4 py-3 text-center text-sm text-muted-foreground">{originalPhotoError}</p>}
+          {originalPhotoUrl && <div className="flex min-h-48 max-h-[65dvh] items-center justify-center overflow-hidden rounded-field border border-border bg-muted/30 p-3 sm:p-5">
             <Image
               src={originalPhotoUrl}
               alt={`Foto utuh profil ${username}`}
@@ -327,15 +327,15 @@ export default function ProfileImageEditor({ username, profileImage, hasOriginal
                 width: event.currentTarget.naturalWidth,
                 height: event.currentTarget.naturalHeight,
               })}
-              className="max-h-[55dvh] w-auto max-w-full rounded-md object-contain"
+              className="max-h-[55dvh] w-auto max-w-full rounded-field object-contain"
             />
           </div>}
           <DialogFooter className="mt-1 flex-row justify-end gap-3 border-t border-border pt-5">
             <Button type="button" variant="outline" onClick={() => { closeOriginalPhoto(); inputRef.current?.click(); }}>
-              <Upload className="mr-2 h-4 w-4" /> Ganti foto
+              <Upload aria-hidden="true" className="mr-2 h-4 w-4" /> Ganti foto
             </Button>
-            <Button type="button" variant="destructive" onClick={() => void handleRemove()} disabled={isSaving || !profileImage}>
-              <Trash2 className="mr-2 h-4 w-4" /> Hapus foto
+            <Button type="button" variant="destructive" onClick={() => void handleRemove()} disabled={isSaving || !profileImage} aria-busy={isSaving}>
+              <Trash2 aria-hidden="true" className="mr-2 h-4 w-4" /> Hapus foto
             </Button>
           </DialogFooter>
         </DialogContent>

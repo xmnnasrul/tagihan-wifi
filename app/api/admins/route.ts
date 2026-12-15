@@ -17,7 +17,7 @@ export async function GET() {
     await connectDB();
     const currentUser = await getCurrentUser();
     const accounts = await User.find({})
-      .select('username role roles isActive createdAt')
+      .select('username role roles isActive chatAccessEnabled createdAt')
       .sort({ username: 1 })
       .lean();
 
@@ -28,6 +28,7 @@ export async function GET() {
         role: getPrimaryRole(normalizeUserRoles(account.role, account.roles)) || '',
         roles: normalizeUserRoles(account.role, account.roles),
         isActive: account.isActive !== false,
+        chatAccessEnabled: account.chatAccessEnabled === true,
       })),
     });
   } catch {
@@ -104,7 +105,14 @@ export async function PATCH(request: Request) {
 
     await connectDB();
     const body = await request.json();
-    const { id, isActive, password, roles: requestedRoles, username: requestedUsername } = body;
+    const {
+      id,
+      isActive,
+      password,
+      roles: requestedRoles,
+      username: requestedUsername,
+      chatAccessEnabled: requestedChatAccessEnabled,
+    } = body;
     if (typeof id !== 'string') {
       return NextResponse.json({ error: 'ID admin wajib diisi' }, { status: 400 });
     }
@@ -163,6 +171,38 @@ export async function PATCH(request: Request) {
       });
     }
 
+    if (requestedChatAccessEnabled !== undefined) {
+      if (typeof requestedChatAccessEnabled !== 'boolean') {
+        return NextResponse.json({ error: 'Status akses Chat AI tidak valid' }, { status: 400 });
+      }
+
+      const targetRoles = normalizeUserRoles(admin.role, admin.roles);
+      if (!targetRoles.includes('admin')) {
+        return NextResponse.json({ error: 'Akses Chat AI hanya dapat diatur untuk akun admin' }, { status: 400 });
+      }
+
+      const previousAccess = admin.chatAccessEnabled === true;
+      admin.chatAccessEnabled = requestedChatAccessEnabled;
+      await admin.save();
+      await writeAuditLog({
+        actorUsername: actor?.username || 'Admin',
+        action: 'admin.chat_access_updated',
+        entityType: 'admin',
+        entityId: admin._id.toString(),
+        entityLabel: admin.username,
+        summary: `Akses Chat AI untuk ${admin.username} ${requestedChatAccessEnabled ? 'diaktifkan' : 'dicabut'}`,
+        changes: {
+          before: { chatAccessEnabled: previousAccess },
+          after: { chatAccessEnabled: admin.chatAccessEnabled },
+        },
+      });
+
+      return NextResponse.json({
+        message: `Akses Chat AI ${requestedChatAccessEnabled ? 'diaktifkan' : 'dicabut'}`,
+        chatAccessEnabled: admin.chatAccessEnabled,
+      });
+    }
+
     if (typeof requestedUsername === 'string') {
       if (actor?.username !== admin.username) {
         return NextResponse.json({ error: 'Anda hanya dapat mengubah username akun sendiri' }, { status: 403 });
@@ -204,6 +244,7 @@ export async function PATCH(request: Request) {
       const response = NextResponse.json({ message: 'Username berhasil diubah', username });
       if (actor?.username === previousUsername) {
         const token = signToken({
+          userId: admin._id.toString(),
           username,
           role: getPrimaryRole(normalizeUserRoles(admin.role, admin.roles)) || '',
           roles: normalizeUserRoles(admin.role, admin.roles),
@@ -212,7 +253,7 @@ export async function PATCH(request: Request) {
         response.cookies.set(COOKIE_NAME, token, {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
+          sameSite: 'strict',
           maxAge: 60 * 60 * 24 * 7,
           path: '/',
         });

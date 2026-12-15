@@ -1,9 +1,9 @@
 import { createHmac } from 'node:crypto';
+import { getClientIp } from '@/lib/client-ip';
+import { getRateLimitRules } from './rate-limit-keys.ts';
 import LoginRateLimit from '@/lib/models/LoginRateLimit';
 
 const WINDOW_MS = 15 * 60 * 1000;
-const ACCOUNT_IP_LIMIT = 5;
-const IP_LIMIT = 30;
 
 interface RateLimitKey {
   key: string;
@@ -13,17 +13,20 @@ interface RateLimitKey {
 let indexesPromise: Promise<void> | null = null;
 
 function hashKey(value: string): string {
-  const secret = process.env.JWT_SECRET || 'wifi-billing-secret-change-in-development';
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET harus dikonfigurasi');
   return createHmac('sha256', secret).update(value).digest('hex');
 }
 
-export function getLoginRateLimitKeys(request: Request, username: string): RateLimitKey[] {
-  const clientIp = request.headers.get('x-nf-client-connection-ip')?.trim() || 'unknown';
+export { getClientIp };
 
-  return [
-    { key: hashKey(`ip:${clientIp}`), limit: IP_LIMIT },
-    { key: hashKey(`account-ip:${clientIp}:${username}`), limit: ACCOUNT_IP_LIMIT },
-  ];
+export function getLoginRateLimitKeys(request: Request, username: string): RateLimitKey[] {
+  const clientIp = getClientIp(request);
+
+  return getRateLimitRules(clientIp, username).map(({ scope, limit }) => ({
+    key: hashKey(scope),
+    limit,
+  }));
 }
 
 async function ensureRateLimitIndexes(): Promise<void> {

@@ -180,7 +180,7 @@ export default function DashboardPage() {
             <div className="ledger-reveal" style={{ '--ledger-delay': '0.05s' } as React.CSSProperties}>
               <p className="ledger-mono text-[var(--ll-accent)]">Ringkasan</p>
               <h1 className="ledger-title mt-2 ledger-hero text-balance font-medium">
-                Buku<br />Tagihan
+                Catatan<br />Tagihan
               </h1>
             </div>
             <div className="flex items-center gap-2">

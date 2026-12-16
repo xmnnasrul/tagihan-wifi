@@ -19,7 +19,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useCurrentUser } from '@/components/CurrentUserProvider';
+import { useCurrentUser, useCurrentUserLoading } from '@/components/CurrentUserProvider';
+import PageSkeleton from '@/components/PageSkeleton';
 import { getBillingOutstandingAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
 import { invalidateApiCache } from '@/lib/api-cache.mjs';
@@ -124,6 +125,7 @@ function getCurrentJakartaDate() {
 export default function CollectorPage() {
   const router = useRouter();
   const currentUser = useCurrentUser();
+  const currentUserLoading = useCurrentUserLoading();
   const canUseCollectorPage = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
   const initialPeriod = getCurrentJakartaPeriod();
   const [month, setMonth] = useState(initialPeriod.month);
@@ -459,6 +461,7 @@ export default function CollectorPage() {
     }
   };
 
+  if (currentUserLoading) return <PageSkeleton />;
   if (!canUseCollectorPage) return null;
 
   return (
@@ -523,7 +526,7 @@ export default function CollectorPage() {
             <div className="flex items-end justify-between gap-3 sm:flex-col sm:items-end sm:justify-end">
               <button
                 type="button"
-                className="flex h-auto max-w-full items-center whitespace-nowrap p-0 text-base font-semibold tabular-nums text-[var(--ll-accent)] transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:opacity-60 sm:text-lg"
+                className="flex min-h-11 max-w-full items-center whitespace-nowrap p-0 text-base font-semibold tabular-nums text-[var(--ll-accent)] min-[60rem]:min-h-0 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:opacity-60 sm:text-lg"
                 aria-label="Lihat rincian setoran berdasarkan jenis pembayaran"
                 aria-expanded={dailyBreakdownOpen}
                 onClick={() => setDailyBreakdownOpen(true)}
@@ -573,7 +576,7 @@ export default function CollectorPage() {
               type="button"
               onClick={() => setShowTransactionHistory((visible) => !visible)}
               aria-expanded={showTransactionHistory}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--ll-line)] px-3.5 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--ll-line)] px-3.5 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] min-[60rem]:min-h-10"
             >
               {showTransactionHistory ? <><span key="eye-off" className="ledger-icon-swap inline-flex"><EyeOff aria-hidden="true" className="h-3.5 w-3.5" /></span>Sembunyikan</> : <><span key="eye" className="ledger-icon-swap inline-flex"><Eye aria-hidden="true" className="h-3.5 w-3.5" /></span>Tampilkan</>}
             </button>

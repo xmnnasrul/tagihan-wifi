@@ -1,17 +1,17 @@
 # Graph Report - tagihan-wifi  (2026-12-16)
 
 ## Corpus Check
-- 705 files · ~3,349,622 words
+- 705 files · ~3,349,687 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 248 file(s) not represented in the graph (top: (none) 82, .css 57, .csv 53)
 
 ## Summary
-- 6157 nodes · 13702 edges · 290 communities (205 shown, 85 thin omitted)
+- 6157 nodes · 13697 edges · 294 communities (216 shown, 78 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 361 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8c04301f`
+- Built from commit: `666e32eb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,15 +21,15 @@
 - Candidate
 - [id]/page.tsx
 - responsive-dialog.tsx
-- os
+- instagram.py
 - youtube_yt.py
-- dependencies
-- benchmarks/generate.py
+- package.json
+- _select_palette_for_mode
 - arrears/page.tsx
-- cip/core.py
+- test_core_data_quality.py
 - tabs/page.tsx
 - watchlist.py
-- typing
+- bluesky.py
 - login-rate-limit.ts
 - env.py
 - __init__.py
@@ -39,14 +39,14 @@
 - modern-screenshot.umd.js
 - store.py
 - compilerOptions
-- generate_skillv2.py
-- dates.py
+- search
+- os
 - design-templates-open-design-landing/scripts/compose.ts
 - components.json
 - generate_skillv3.py
 - ShadcnInstaller
 - tiktok.py
-- LedgerPage
+- lucide-react
 - design_system.py
 - scripts/core.py
 - context/route.ts
@@ -68,8 +68,8 @@
 - gray
 - TestThresholdGate
 - arrears/page.tsx
-- ui.py
-- setup_wizard.py
+- fusion.py
+- _select_palette_for_mode
 - logo/core.py
 - argparse
 - ProgressDisplay
@@ -86,15 +86,15 @@
 - generate-slide.py
 - export/route.ts
 - re
-- TestStyleTaxonomy
+- run_full_device_auth
 - resolve.py
 - json
 - xquik.py
 - ChatClient
 - extract_pptx.py
 - CustomerCard.tsx
-- package.json
-- bluesky.py
+- benchmarks/generate.py
+- _check_font_catalog
 - collector/page.tsx
 - reddit_enrich.py
 - mongoose
@@ -106,7 +106,7 @@
 - mermaid_extract.py
 - use-chat-settings.ts
 - time
-- entity_extract.py
+- generate_skillv2.py
 - SourceItem
 - prepare_chat_overlay_bundle.py
 - logo/generate.py
@@ -124,7 +124,7 @@
 - pipeline.py
 - html-token-validator.py
 - with
-- hackernews.py
+- typing
 - billings/route.ts
 - TestDomainDetection
 - html_render.py
@@ -139,13 +139,13 @@
 - chat-answer.ts
 - visual-theme.tsx
 - signals.py
-- request
+- dates.py
 - rules
 - Main.tsx
 - self_check.py
 - createLiveBrowserDomHelpers
 - contrast-report.mjs
-- embla-carousel-react
+- icon/generate.py
 - last30days.py
 - chat-message-content.tsx
 - NavSidebar.tsx
@@ -163,25 +163,25 @@
 - cookies.js
 - hero
 - BubbleScene.tsx
-- @radix-ui/react-switch
+- chrome_cookies.py
 - TailwindConfigGenerator
 - steps
 - completion/route.ts
 - package-loader.mjs
 - interaction-probe.mjs
-- icon/generate.py
+- _normalize
 - color
 - TestSearchDomains
 - createLiveBrowserSessionState
 - design-templates-open-design-landing/inputs.example.json
-- smoke_test.py
+- _row_identities
 - main
 - attributes
 - SceneFlyIn.tsx
-- tailwind-merge
-- TestNativeDesktopStackFreshness
+- ui.py
+- csv
 - knowledge.ts
-- CatalogSummaryLineEndingsTest
+- test_data_contracts.py
 - twitter-client-constants.js
 - finalize_pet_run.py
 - TestTokenizer
@@ -193,7 +193,7 @@
 - record_imagegen_result.py
 - compare-recon.mjs
 - od-preview-rewrite.mjs
-- test_validate_tokens.py
+- split_values
 - fontSize
 - ChatClient.tsx
 - twitter-client-features.js
@@ -207,18 +207,18 @@
 - about
 - labs
 - TestFixtureValidation
-- preflight.py
+- safari_cookies.py
 - sync-brand-to-tokens.cjs
 - validate-asset.cjs
 - datetime
 - radius
-- logo/search.py
+- run_test_matrix.py
 - TestWebStackFreshness
 - ref_node_url
-- fanout.py
+- compose_atlas.py
 - test_skill_script_paths.py
 - TestBm25CoreBehavior
-- subrun_kwargs_for
+- smoke_test.py
 - design-tokens-starter.json
 - placeholder.ts
 - BM25
@@ -235,6 +235,7 @@
 - inject-brand-context.cjs
 - TestStackFlagWithDesignSystem
 - getResponseError
+- TestLandingAndStackContract
 - update_finding
 - ref_remotion
 - generate-tokens.cjs
@@ -244,24 +245,28 @@
 - record_run
 - method
 - update_run
-- tailwindcss
+- _build_source_footer_lines
+- test_validate_tokens.py
 - footer
 - input
 - interface
 - SceneOutroLive.tsx
 - ScenePapers.tsx
 - live-browser-ignores.js
+- cip/search.py
 - capabilities
 - interface
+- preflight.py
 - render.sh
 - bird-search.mjs
 - image-manifest.json
 - work
+- logo/search.py
 - benchmark-fixtures.json
 - fx-runtime.js
 - interface
 - PageSkeleton.tsx
-- @radix-ui/react-slot
+- fanout.py
 - cta
 - stop
 - stop
@@ -290,7 +295,6 @@
 - learn.sh
 - stop-guard.sh
 - update.sh
-- react@18.2.0
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 101 edges
@@ -311,10 +315,10 @@
   app/api/stats/route.ts → lib/billing-amounts.ts
 - `AlertTitle` --calls--> `cn()`  [EXTRACTED]
   components/ui/alert.tsx → lib/utils.ts
-- `CollectorPage()` --calls--> `useCurrentUser()`  [EXTRACTED]
-  app/(app)/collector/page.tsx → components/CurrentUserProvider.tsx
-- `CollectorPage()` --calls--> `LedgerPage()`  [EXTRACTED]
-  app/(app)/collector/page.tsx → components/LedgerPage.tsx
+- `PeriodList()` --calls--> `formatRupiah()`  [EXTRACTED]
+  app/(app)/arrears/page.tsx → lib/utils.ts
+- `ArrearsPage()` --calls--> `useCurrentUser()`  [EXTRACTED]
+  app/(app)/arrears/page.tsx → components/CurrentUserProvider.tsx
 
 ## Import Cycles
 - 2-file cycle: `lib/chat/customer-matching.ts -> lib/chat/replies.ts -> lib/chat/customer-matching.ts`
@@ -325,7 +329,7 @@
 - 3-file cycle: `lib/chat/learning.ts -> lib/chat/replies.ts -> lib/chat/request.ts -> lib/chat/learning.ts`
 - 4-file cycle: `lib/chat/customer-matching.ts -> lib/chat/replies.ts -> lib/chat/request.ts -> lib/chat/learning.ts -> lib/chat/customer-matching.ts`
 
-## Communities (290 total, 85 thin omitted)
+## Communities (294 total, 78 thin omitted)
 
 ### Community 0 - "next"
 Cohesion: 0.10
@@ -336,72 +340,72 @@ Cohesion: 0.16
 Nodes (8): GET(), DataOwnerScope, cachedServerQuery(), clearServerCache(), inflight, SERVER_CACHE_TTL, store, sweep()
 
 ### Community 2 - "Candidate"
-Cohesion: 0.11
-Nodes (27): _apply_per_author_cap(), candidate_key(), _candidate_sort_key(), _diversify_pool(), _extract_author(), _normalize_url(), weighted_rrf(), _apply_fallback_scores() (+19 more)
+Cohesion: 0.10
+Nodes (33): _candidate_text(), cluster_candidates(), _cluster_uncertainty(), _entity_overlap(), _extract_entities(), _merge_entity_clusters(), _mmr_representatives(), score() (+25 more)
 
 ### Community 3 - "[id]/page.tsx"
 Cohesion: 0.10
-Nodes (48): archiveDateFormatter, archiveDateTitleFormatter, ArchivedCustomer, ArchivedCustomersPage(), ArchivedListSkeleton(), ArchiveGroup, archiveMonthFormatter, DURATION (+40 more)
+Nodes (47): archiveDateFormatter, archiveDateTitleFormatter, ArchivedCustomer, ArchivedCustomersPage(), ArchivedListSkeleton(), ArchiveGroup, archiveMonthFormatter, DURATION (+39 more)
 
 ### Community 4 - "responsive-dialog.tsx"
 Cohesion: 0.07
-Nodes (53): actionLabels, AuditEntry, AuditPage(), categoryLabels, changeFieldLabels, formatChangeValue(), formatTime(), formatTimeParts() (+45 more)
+Nodes (50): actionLabels, AuditEntry, AuditPage(), categoryLabels, changeFieldLabels, formatChangeValue(), formatTime(), formatTimeParts() (+42 more)
 
-### Community 5 - "os"
-Cohesion: 0.12
-Nodes (11): generate_sizes(), bundle_media(), default_draft_root(), install(), jianying_running(), _name_key(), _trash_dir(), uninstall() (+3 more)
+### Community 5 - "instagram.py"
+Cohesion: 0.13
+Nodes (12): expand_instagram_queries(), _extract_core_subject(), _extract_hashtags(), fetch_captions(), _infer_query_intent(), _log(), _parse_date(), parse_instagram_response() (+4 more)
 
 ### Community 6 - "youtube_yt.py"
-Cohesion: 0.07
-Nodes (25): _build_nudge_text(), compute_quality_score(), _is_x_active(), _is_youtube_active(), _clean_vtt(), enrich_with_comments(), _enrich_one(), expand_youtube_queries() (+17 more)
+Cohesion: 0.08
+Nodes (22): is_ytdlp_available(), _clean_vtt(), enrich_with_comments(), _enrich_one(), expand_youtube_queries(), _extract_core_subject(), extract_transcript_highlights(), fetch_transcript() (+14 more)
 
-### Community 7 - "dependencies"
-Cohesion: 0.07
-Nodes (28): dependencies, bcryptjs@^3.0.3, class-variance-authority@^0.7.0, clsx@^2.1.1, exceljs@^4.4.0, framer-motion@^14.6.0, lucide-react@^0.446.0, mongoose@^9.10.2 (+20 more)
+### Community 7 - "package.json"
+Cohesion: 0.04
+Nodes (60): dependencies, @aws-sdk/client-s3@^3.1189.0, bcryptjs@^3.0.3, class-variance-authority@^0.7.0, clsx@^2.1.1, embla-carousel-react@^8.6.0, exceljs@^4.4.0, framer-motion@^14.6.0 (+52 more)
 
-### Community 8 - "benchmarks/generate.py"
-Cohesion: 0.24
-Nodes (14): contrast_ratio(), control_css(), experiment_css(), gen_control(), gen_experiment(), hex_to_rgb(), objective_checks(), rel_lum() (+6 more)
+### Community 8 - "_select_palette_for_mode"
+Cohesion: 0.18
+Nodes (4): _palette_is_dark(), _relative_luminance(), TestEndToEndCoherence, TestLuminance
 
 ### Community 9 - "arrears/page.tsx"
-Cohesion: 0.10
-Nodes (34): ArrearsPage(), PeriodList(), sortLabels, SummarySkeleton(), Alert, AlertDescription, AlertTitle, alertVariants (+26 more)
+Cohesion: 0.09
+Nodes (36): ArrearsPage(), PeriodList(), sortLabels, SummarySkeleton(), Alert, AlertDescription, AlertTitle, alertVariants (+28 more)
 
-### Community 10 - "cip/core.py"
-Cohesion: 0.20
-Nodes (6): detect_domain(), get_cip_brief(), _load_csv(), search(), search_all(), _search_csv()
+### Community 10 - "test_core_data_quality.py"
+Cohesion: 0.15
+Nodes (10): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, _check_typography_contract(), _configured_font_names(), _declared_weights() (+2 more)
 
 ### Community 11 - "tabs/page.tsx"
-Cohesion: 0.17
-Nodes (18): positionToIndex(), TabPane(), TABS, TabsPage(), Carousel, CarouselApi, CarouselContent, CarouselContext (+10 more)
+Cohesion: 0.11
+Nodes (24): AppLayout(), positionToIndex(), TabPane(), TABS, TabsPage(), AppLayoutFrame(), BackToTop(), CurrentUserProvider() (+16 more)
 
 ### Community 12 - "watchlist.py"
 Cohesion: 0.14
 Nodes (16): get_daily_cost(), get_setting(), list_topics(), build_parser(), cmd_add(), cmd_config(), cmd_list(), cmd_remove() (+8 more)
 
-### Community 13 - "typing"
-Cohesion: 0.05
-Nodes (22): HTTPError, log(), debug(), source_log(), _domain(), _log(), search(), _extract_core_subject() (+14 more)
+### Community 13 - "bluesky.py"
+Cohesion: 0.20
+Nodes (8): _create_session(), _extract_core_subject(), _log(), parse_bluesky_response(), _parse_date(), _reset_session_cache(), search_bluesky(), _auth_and_search()
 
 ### Community 14 - "login-rate-limit.ts"
 Cohesion: 0.13
 Nodes (18): getClientIp(), IP_HEADERS, normalizeIp(), UNKNOWN_CLIENT_IP, checkLoginRateLimit(), clearLoginRateLimit(), consumeRateLimitKey(), ensureRateLimitIndexes() (+10 more)
 
 ### Community 15 - "env.py"
-Cohesion: 0.03
-Nodes (54): set_credentials(), get_date_range(), _check_file_permissions(), config_exists(), _decode_jwt_payload(), extract_browser_credentials(), extract_chatgpt_account_id(), _find_project_env() (+46 more)
+Cohesion: 0.04
+Nodes (40): set_credentials(), _check_file_permissions(), config_exists(), _decode_jwt_payload(), extract_browser_credentials(), extract_chatgpt_account_id(), _find_project_env(), get_codex_access_token() (+32 more)
 
 ### Community 16 - "__init__.py"
-Cohesion: 0.12
-Nodes (11): _as_prepared(), _normalize_phrase(), PreparedQuery, token_overlap_relevance(), tokenize(), extract_best_snippet(), _truncate_words(), _windows() (+3 more)
+Cohesion: 0.07
+Nodes (20): _date_to_unix(), enrich_top_stories(), _fetch_item_comments(), _log(), parse_hackernews_response(), search_hackernews(), _strip_html(), _title_matches_query() (+12 more)
 
 ### Community 17 - "ci.yml"
 Cohesion: 0.08
 Nodes (23): env, runs-on, steps, concurrency, cancel-in-progress, group, CHAT_AI_ENCRYPTION_KEY, JWT_SECRET (+15 more)
 
 ### Community 18 - "devDependencies"
-Cohesion: 0.12
-Nodes (17): devDependencies, eslint-config-next@^15.5.28, playwright@^1.65.2, postcss@^8.5.30, @tailwindcss/postcss@^4.3.3, tw-animate-css@^1.4.0, @types/bcryptjs@^2.4.6, @types/jsonwebtoken@^9.0.10 (+9 more)
+Cohesion: 0.10
+Nodes (20): devDependencies, eslint-config-next@^15.5.28, playwright@^1.65.2, postcss@^8.5.30, tailwindcss@^4.3.3, @tailwindcss/postcss@^4.3.3, tw-animate-css@^1.4.0, @types/bcryptjs@^2.4.6 (+12 more)
 
 ### Community 19 - "chat-answer.ts"
 Cohesion: 0.14
@@ -419,13 +423,13 @@ Nodes (11): _cli_query(), _cli_search(), _cli_stats(), _cli_trending(), finding_
 Cohesion: 0.09
 Nodes (21): compilerOptions, allowImportingTsExtensions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib (+13 more)
 
-### Community 23 - "generate_skillv2.py"
-Cohesion: 0.20
-Nodes (16): alt_img(), gen_experiment_v2(), main(), run_suite(), t_branding(), t_dashboard(), t_logos(), t_marketing_creative() (+8 more)
+### Community 23 - "search"
+Cohesion: 0.17
+Nodes (9): _exact_match_diagnostic(), _exact_stack_identifier(), _load_rows_or_empty(), _project_row(), search(), search_stack(), _style_search_destination(), _suggest_terms() (+1 more)
 
-### Community 24 - "dates.py"
-Cohesion: 0.16
-Nodes (7): parse_date(), _extract_core_subject(), _log(), _parse_date(), _parse_items(), parse_threads_response(), search_threads()
+### Community 24 - "os"
+Cohesion: 0.12
+Nodes (11): generate_sizes(), bundle_media(), default_draft_root(), install(), jianying_running(), _name_key(), _trash_dir(), uninstall() (+3 more)
 
 ### Community 25 - "design-templates-open-design-landing/scripts/compose.ts"
 Cohesion: 0.05
@@ -444,28 +448,28 @@ Cohesion: 0.05
 Nodes (3): main(), ShadcnInstaller, TestShadcnInstaller
 
 ### Community 29 - "tiktok.py"
-Cohesion: 0.06
-Nodes (32): timestamp_to_date(), get(), scrapecreators_headers(), expand_instagram_queries(), _extract_core_subject(), _extract_hashtags(), fetch_captions(), _infer_query_intent() (+24 more)
+Cohesion: 0.11
+Nodes (19): get(), scrapecreators_headers(), _clean_webvtt(), enrich_with_comments(), _enrich_one(), expand_tiktok_queries(), _extract_core_subject(), fetch_captions() (+11 more)
 
-### Community 30 - "LedgerPage"
-Cohesion: 0.12
-Nodes (21): AppLayout(), categories, Category, currentMonth(), currentYear(), emptyMonth(), MonthlyRecap, MonthlyRecapPage() (+13 more)
+### Community 30 - "lucide-react"
+Cohesion: 0.10
+Nodes (29): CekNotaPage(), Customer, exportFields, ExportFormat, formatOptions, categories, Category, currentMonth() (+21 more)
 
 ### Community 31 - "design_system.py"
-Cohesion: 0.03
-Nodes (34): ansi_ljust(), _button_outline_text_color(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type(), _filter_anti_patterns_for_mode(), format_ascii_box(), add_wrapped() (+26 more)
+Cohesion: 0.05
+Nodes (23): ansi_ljust(), _detect_page_type(), _filter_anti_patterns_for_mode(), format_ascii_box(), add_wrapped(), wrap_text(), format_markdown(), format_page_override_md() (+15 more)
 
 ### Community 32 - "scripts/core.py"
-Cohesion: 0.06
-Nodes (31): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _exact_stack_identifier(), _file_signature() (+23 more)
+Cohesion: 0.14
+Nodes (13): _contains_phrase(), detect_domain(), _domain_keywords(), _file_signature(), _get_bm25(), _load_csv(), _load_csv_snapshot(), _load_product_keywords() (+5 more)
 
 ### Community 33 - "context/route.ts"
 Cohesion: 0.11
 Nodes (26): DELETE(), getBillingAllocationSnapshot(), getBillingAuditSnapshot(), invalidateBillingCaches(), POST(), PUT(), saveSettlementAllocations(), GET() (+18 more)
 
 ### Community 34 - "cookie_extract.py"
-Cohesion: 0.06
-Nodes (25): _decrypt_v10_value(), _derive_aes_key(), extract_chrome_cookies_macos(), _get_chrome_encryption_key(), _get_db_version(), _remove_pkcs7_padding(), extract_chrome_cookies(), extract_cookies() (+17 more)
+Cohesion: 0.11
+Nodes (14): extract_chrome_cookies(), extract_cookies(), extract_cookies_with_source(), extract_firefox_cookies(), _extract_firefox_with_source(), extract_safari_cookies(), _fallback_find_profile(), _find_default_profile() (+6 more)
 
 ### Community 35 - "export_svg.py"
 Cohesion: 0.05
@@ -480,8 +484,8 @@ Cohesion: 0.08
 Nodes (20): _finalize_items_by_source(), _compute_text_similarity(), _expand_queries(), _extract_core_subject(), _extract_domain_queries(), filter_items_against_keywords(), filter_items_against_topic(), _format_price_movement() (+12 more)
 
 ### Community 38 - "DesignSystemGenerator"
-Cohesion: 0.06
-Nodes (13): DesignSystemGenerator, _resolve_dial(), apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action(), TestReasoningMatch, read_rows() (+5 more)
+Cohesion: 0.10
+Nodes (5): DesignSystemGenerator, _resolve_dial(), TestReasoningMatch, read_rows(), TestReasoningContract
 
 ### Community 39 - "connectDB"
 Cohesion: 0.15
@@ -496,12 +500,12 @@ Cohesion: 0.25
 Nodes (8): scripts, build, dev, lint, migrate, start, test, typecheck
 
 ### Community 42 - "render.py"
-Cohesion: 0.05
-Nodes (65): emit_comparison_output(), emit_output(), save_output(), _aggregate_engagement(), _append_html_footer(), _assess_data_freshness(), _assistant_safety_lines(), _build_source_footer_lines() (+57 more)
+Cohesion: 0.06
+Nodes (56): emit_comparison_output(), emit_output(), save_output(), _aggregate_engagement(), _append_html_footer(), _assess_data_freshness(), _assistant_safety_lines(), collect_html_warnings() (+48 more)
 
 ### Community 43 - "sys"
-Cohesion: 0.05
-Nodes (18): main(), TestDiagnosticsContracts, read_rows(), read_rows(), TestTextLayoutDataContracts, TestTextLayoutRetrieval, extract_poster(), main() (+10 more)
+Cohesion: 0.06
+Nodes (16): main(), CatalogSummaryLineEndingsTest, _load_generator(), TestDiagnosticsContracts, extract_poster(), main(), normalize_video(), parse_form() (+8 more)
 
 ### Community 44 - "kit.js"
 Cohesion: 0.08
@@ -524,31 +528,31 @@ Cohesion: 0.05
 Nodes (53): $type, $value, $type, $value, $type, $value, $type, $value (+45 more)
 
 ### Community 51 - "arrears/page.tsx"
-Cohesion: 0.06
-Nodes (54): fetchReport(), AddCustomerPage(), FieldErrors, Package, AllCustomersPage(), fetchCustomers(), BillingSummary, Customer (+46 more)
+Cohesion: 0.07
+Nodes (53): fetchReport(), AddCustomerPage(), FieldErrors, Package, AllCustomersPage(), fetchCustomers(), BillingSummary, Customer (+45 more)
 
-### Community 52 - "ui.py"
-Cohesion: 0.15
-Nodes (6): _build_nux_message(), Colors, _completion_sources(), _format_completion_part(), print_phase(), show_diagnostic_banner()
+### Community 52 - "fusion.py"
+Cohesion: 0.22
+Nodes (7): _apply_per_author_cap(), candidate_key(), _candidate_sort_key(), _diversify_pool(), _extract_author(), _normalize_url(), weighted_rrf()
 
-### Community 53 - "setup_wizard.py"
-Cohesion: 0.10
-Nodes (10): auth_with_pat(), fetch_api_key(), get_setup_status_text(), is_first_run(), poll_device_auth(), run_auto_setup(), run_device_auth(), run_full_device_auth() (+2 more)
+### Community 53 - "_select_palette_for_mode"
+Cohesion: 0.11
+Nodes (7): _button_outline_text_color(), _contrast_ratio(), _derive_dark_palette(), format_master_md(), _select_palette_for_mode(), TestLightResultOutputCoherence, TestPaletteSelection
 
 ### Community 54 - "logo/core.py"
 Cohesion: 0.21
 Nodes (5): detect_domain(), _load_csv(), search(), search_all(), _search_csv()
 
 ### Community 55 - "argparse"
-Cohesion: 0.07
-Nodes (23): blind_ab(), checker(), main(), default_codex_home(), main(), slugify(), validate_spritesheet(), write_webp_spritesheet() (+15 more)
+Cohesion: 0.08
+Nodes (20): blind_ab(), checker(), main(), default_codex_home(), main(), slugify(), validate_spritesheet(), write_webp_spritesheet() (+12 more)
 
 ### Community 57 - "CdpPage"
 Cohesion: 0.08
 Nodes (13): BrowserRequestContext, CdpConnection, CdpContext, CdpPage, connectOverDaemon(), fullPageScreenshotClip(), launchSystemBrowser(), normalizeResourceType() (+5 more)
 
 ### Community 58 - "github.py"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (21): _compute_relevance(), enrich_candidates_with_stars(), _enrich_external_repo(), _enrich_own_repo(), _enrich_project_repo(), _enrich_top_items(), extract_repo_refs(), _fetch_item_comments() (+13 more)
 
 ### Community 59 - "ref_node_path"
@@ -557,7 +561,7 @@ Nodes (9): enrich(), uniq(), executableFromPath(), findSystemChromiumExecutable(
 
 ### Community 60 - "bird_x.py"
 Cohesion: 0.07
-Nodes (21): register_child_pid(), unregister_child_pid(), _extract_core_subject(), _first_of(), get_bird_status(), _has_injected_credentials(), _has_process_credentials(), install_bird() (+13 more)
+Nodes (22): register_child_pid(), unregister_child_pid(), _extract_core_subject(), _first_of(), get_bird_status(), _has_injected_credentials(), _has_process_credentials(), install_bird() (+14 more)
 
 ### Community 61 - "replies.ts"
 Cohesion: 0.28
@@ -584,20 +588,24 @@ Cohesion: 0.08
 Nodes (27): ExportColumnKey, exportColumns, dynamic, BillingListItem, formatMonths(), formatTxtBillingExport(), getPeriodIndex(), TxtBilling (+19 more)
 
 ### Community 69 - "re"
-Cohesion: 0.20
-Nodes (10): main(), code_of(), fail(), main(), sample_mode(), warn(), code_of(), items_of() (+2 more)
+Cohesion: 0.12
+Nodes (14): extract_entities(), _extract_subreddits(), _extract_x_handles(), _extract_x_hashtags(), main(), code_of(), fail(), main() (+6 more)
+
+### Community 70 - "run_full_device_auth"
+Cohesion: 0.10
+Nodes (10): auth_with_pat(), fetch_api_key(), get_setup_status_text(), is_first_run(), poll_device_auth(), run_auto_setup(), run_device_auth(), run_full_device_auth() (+2 more)
 
 ### Community 71 - "resolve.py"
 Cohesion: 0.11
 Nodes (12): _CategoryEntry, detect_category(), peer_subs_for(), auto_resolve(), _search(), _build_context_summary(), _extract_github_repos(), _extract_github_user() (+4 more)
 
 ### Community 72 - "json"
-Cohesion: 0.09
-Nodes (27): check(), main(), base_config(), main(), parse_args(), participant(), read_generated_chat_spec(), run() (+19 more)
+Cohesion: 0.12
+Nodes (20): check(), main(), complete_job(), decode_response(), file_sha256(), load_manifest(), main(), manifest_jobs() (+12 more)
 
 ### Community 73 - "xquik.py"
-Cohesion: 0.14
-Nodes (10): extract_compound_terms(), expand_xquik_queries(), _extract_core_subject(), _log(), _parse_tweet(), parse_xquik_response(), _safe_int(), search_and_enrich() (+2 more)
+Cohesion: 0.16
+Nodes (9): expand_xquik_queries(), _extract_core_subject(), _log(), _parse_tweet(), parse_xquik_response(), _safe_int(), search_and_enrich(), search_xquik() (+1 more)
 
 ### Community 75 - "ChatClient"
 Cohesion: 0.15
@@ -611,33 +619,33 @@ Nodes (10): color_repr(), emu_to_in(), extract_pptx(), extract_runs(), extract_s
 Cohesion: 0.25
 Nodes (9): CustomerCardData, CustomerCardProps, getPackageColorClasses(), getPackageColorLabel(), getPackageColorTextClass(), isPackageColor(), PACKAGE_COLOR_IDS, PACKAGE_COLOR_OPTIONS (+1 more)
 
-### Community 78 - "package.json"
-Cohesion: 0.09
-Nodes (22): @aws-sdk/client-s3@^3.1189.0, jsonwebtoken@^9.0.3, @radix-ui/react-checkbox@^1.1.1, @radix-ui/react-label@^2.1.0, @radix-ui/react-tooltip@^1.4.4, react-dom@18.2.0, @types/react-dom@18.2.7, zod@^4.6.7 (+14 more)
+### Community 78 - "benchmarks/generate.py"
+Cohesion: 0.24
+Nodes (14): contrast_ratio(), control_css(), experiment_css(), gen_control(), gen_experiment(), hex_to_rgb(), objective_checks(), rel_lum() (+6 more)
 
-### Community 79 - "bluesky.py"
-Cohesion: 0.20
-Nodes (8): _create_session(), _extract_core_subject(), _log(), parse_bluesky_response(), _parse_date(), _reset_session_cache(), search_bluesky(), _auth_and_search()
+### Community 79 - "_check_font_catalog"
+Cohesion: 0.26
+Nodes (9): TestGeneratedCatalogContract, _catalog_date(), _check_catalog_contract(), _check_catalog_summary(), _check_font_catalog(), _check_phosphor_catalog(), _imported_weights(), _load_catalog_json() (+1 more)
 
 ### Community 80 - "collector/page.tsx"
-Cohesion: 0.09
-Nodes (49): AdminsPage(), roleLabels, updateRoles(), CekNotaPage(), Customer, Billing, CollectionTransaction, CollectorPage() (+41 more)
+Cohesion: 0.11
+Nodes (40): AdminsPage(), roleLabels, updateRoles(), Billing, CollectionTransaction, CollectorPage(), Customer, DailyCollectionSummary (+32 more)
 
 ### Community 81 - "reddit_enrich.py"
 Cohesion: 0.08
-Nodes (18): enrich_reddit_item(), enrich_reddit_item_sc(), extract_comment_insights(), extract_reddit_path(), fetch_thread_data(), get_top_comments(), parse_thread_data(), RedditRateLimitError (+10 more)
+Nodes (19): timestamp_to_date(), enrich_reddit_item(), enrich_reddit_item_sc(), extract_comment_insights(), extract_reddit_path(), fetch_thread_data(), get_top_comments(), parse_thread_data() (+11 more)
 
 ### Community 82 - "mongoose"
 Cohesion: 0.08
 Nodes (22): createAppIndexes(), dropLegacyIndex(), ensureAppIndexes(), isIndexNotFoundError(), runMigrations(), LEGACY_DATA_OWNER_ID, BillingGenerationSchema, IBillingGeneration (+14 more)
 
 ### Community 83 - "validate_data.py"
-Cohesion: 0.06
-Nodes (44): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, TestGeneratedCatalogContract, _catalog_date(), _check_app_interface_contract() (+36 more)
+Cohesion: 0.11
+Nodes (25): _check_app_interface_contract(), _check_chart_contract(), _check_color_contract(), _check_core_data_contract(), _check_file(), _check_icon_contract(), _check_landing_claims(), _check_motion_contract() (+17 more)
 
 ### Community 84 - "providers.py"
-Cohesion: 0.11
-Nodes (17): post(), extract_gemini_text(), extract_json(), extract_openai_text(), GeminiClient, mock_runtime(), OpenAIClient, OpenRouterClient (+9 more)
+Cohesion: 0.10
+Nodes (19): get_reddit_json(), post(), post_raw(), request(), extract_gemini_text(), extract_json(), extract_openai_text(), GeminiClient (+11 more)
 
 ### Community 85 - "brand"
 Cohesion: 0.06
@@ -659,13 +667,13 @@ Nodes (45): analyze(), _block_summary(), classify_shape(), clean_label(), _confi
 Cohesion: 0.12
 Nodes (16): f(), _backup_registry(), _bundle_media(), install(), jianying_running(), _load_platform(), _mac_platform(), macify() (+8 more)
 
-### Community 91 - "entity_extract.py"
-Cohesion: 0.29
-Nodes (4): extract_entities(), _extract_subreddits(), _extract_x_handles(), _extract_x_hashtags()
+### Community 91 - "generate_skillv2.py"
+Cohesion: 0.20
+Nodes (16): alt_img(), gen_experiment_v2(), main(), run_suite(), t_branding(), t_dashboard(), t_logos(), t_marketing_creative() (+8 more)
 
 ### Community 92 - "SourceItem"
 Cohesion: 0.19
-Nodes (20): get_date_confidence(), _date_confidence(), _domain_from_url(), filter_by_date_range(), _first_present(), _join_comment_excerpts(), _normalize_github(), _normalize_grounding() (+12 more)
+Nodes (19): get_date_confidence(), _date_confidence(), _domain_from_url(), filter_by_date_range(), _first_present(), _join_comment_excerpts(), _normalize_github(), _normalize_grounding() (+11 more)
 
 ### Community 93 - "prepare_chat_overlay_bundle.py"
 Cohesion: 0.15
@@ -676,20 +684,16 @@ Cohesion: 0.12
 Nodes (20): _atlas_prediction_data(), _download_atlas_image(), _download_image(), _download_muapi_image(), enhance_prompt(), generate_batch(), generate_logo(), _generate_with_atlas() (+12 more)
 
 ### Community 95 - "slide_search_core.py"
-Cohesion: 0.12
-Nodes (14): format_context(), format_result(), main(), calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal() (+6 more)
+Cohesion: 0.08
+Nodes (17): format_context(), format_result(), main(), BM25, calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion() (+9 more)
 
 ### Community 104 - "dedupe.py"
-Cohesion: 0.12
-Nodes (21): _candidate_text(), cluster_candidates(), _cluster_uncertainty(), _entity_overlap(), _extract_entities(), _merge_entity_clusters(), _mmr_representatives(), score() (+13 more)
-
-### Community 105 - "BM25"
-Cohesion: 0.18
-Nodes (3): BM25, _load_csv(), _search_csv()
+Cohesion: 0.28
+Nodes (9): dedupe_items(), get_ngrams(), hybrid_similarity(), item_text(), jaccard_similarity(), _ngrams_of_normalized(), normalize_text(), token_jaccard() (+1 more)
 
 ### Community 106 - "pipeline.py"
-Cohesion: 0.15
-Nodes (22): _build_prompt(), _comparison_entities(), _default_cluster_mode(), _default_freshness(), _default_source_weights(), _default_sources_for_intent(), _fallback_plan(), _has_intent_modifier() (+14 more)
+Cohesion: 0.07
+Nodes (35): get_date_range(), diagnose(), _google_key(), _is_rate_limit_error(), _is_transient_error(), _mock_stream_results(), normalize_requested_sources(), _normalize_score_dedupe() (+27 more)
 
 ### Community 107 - "html-token-validator.py"
 Cohesion: 0.12
@@ -699,21 +703,21 @@ Nodes (12): get_context(), is_allowed_exception(), is_allowed_rgba(), is_inside_
 Cohesion: 0.09
 Nodes (29): runs-on, steps, GH_TOKEN, jobs, demo-smoke, unit-tests, verify, workbench-build (+21 more)
 
-### Community 109 - "hackernews.py"
-Cohesion: 0.08
-Nodes (16): _date_to_unix(), enrich_top_stories(), _fetch_item_comments(), _log(), parse_hackernews_response(), search_hackernews(), _strip_html(), _title_matches_query() (+8 more)
+### Community 109 - "typing"
+Cohesion: 0.03
+Nodes (39): HTTPError, log(), debug(), source_log(), _domain(), _log(), search(), _extract_core_subject() (+31 more)
 
 ### Community 110 - "billings/route.ts"
 Cohesion: 0.14
 Nodes (25): PackageDetails, POST(), dynamic, GET(), getTodayInJakarta(), DELETE(), invalidateCustomerCaches(), POST() (+17 more)
 
 ### Community 112 - "html_render.py"
-Cohesion: 0.16
-Nodes (20): _build_colophon(), _generated_date(), _inline_markdown(), _is_table_row(), _is_table_separator(), _markdown_to_html(), flush_paragraph(), _promote_meta_marker() (+12 more)
+Cohesion: 0.15
+Nodes (21): _build_colophon(), _generated_date(), _inline_markdown(), _is_table_row(), _is_table_separator(), _markdown_to_html(), flush_paragraph(), _promote_meta_marker() (+13 more)
 
 ### Community 113 - "prepare_pet_run.py"
-Cohesion: 0.12
-Nodes (31): compose_from_frames(), compose_from_source_atlas(), find_row_frames(), image_files(), main(), paste_centered(), save_outputs(), base_pet_prompt() (+23 more)
+Cohesion: 0.17
+Nodes (24): base_pet_prompt(), choose_chroma_key(), color_distance(), concept_words(), create_layout_guide(), create_layout_guides(), default_output_dir(), display_from_slug() (+16 more)
 
 ### Community 114 - "steps"
 Cohesion: 0.07
@@ -752,12 +756,12 @@ Cohesion: 0.11
 Nodes (22): CAPTION_DEFAULTS, SCENE_FLYIN_DEFAULTS, SCENE_WBR_DEFAULTS, Manifest, Props, scenes, styleKey(), Unit (+14 more)
 
 ### Community 123 - "signals.py"
-Cohesion: 0.15
-Nodes (18): days_ago(), recency_score(), annotate_stream(), engagement_raw(), freshness(), _generic_engagement(), local_relevance(), log1p_safe() (+10 more)
+Cohesion: 0.16
+Nodes (19): days_ago(), recency_score(), SourceItem, annotate_stream(), engagement_raw(), freshness(), _generic_engagement(), local_relevance() (+11 more)
 
-### Community 124 - "request"
-Cohesion: 0.20
-Nodes (13): brave_search(), _domain(), exa_search(), _in_date_range(), _normalize_date(), parallel_search(), _parse_serper_date(), _serper_date_param() (+5 more)
+### Community 124 - "dates.py"
+Cohesion: 0.22
+Nodes (11): parse_date(), brave_search(), _domain(), exa_search(), _in_date_range(), _normalize_date(), parallel_search(), _parse_serper_date() (+3 more)
 
 ### Community 125 - "rules"
 Cohesion: 0.08
@@ -779,9 +783,13 @@ Nodes (16): createLiveBrowserDomHelpers(), cloneWithoutChrome(), cssId(), liveUi
 Cohesion: 0.12
 Nodes (15): annotateFrame(), args, buildOverlaySVG(), COMP_DIR, compositeOver(), FPS, HEIGHT, isLargeText() (+7 more)
 
+### Community 130 - "icon/generate.py"
+Cohesion: 0.17
+Nodes (7): apply_color(), apply_viewbox_size(), extract_svgs(), generate_batch(), generate_icon(), load_env(), main()
+
 ### Community 131 - "last30days.py"
-Cohesion: 0.10
-Nodes (14): build_parser(), _cleanup_children(), compute_save_path_display(), main(), _main_runner(), _missing_sources_for_promo(), parse_competitors_plan(), parse_search_flag() (+6 more)
+Cohesion: 0.09
+Nodes (16): build_parser(), _cleanup_children(), compute_save_path_display(), main(), _competitor_runner(), _main_runner(), _missing_sources_for_promo(), parse_competitors_plan() (+8 more)
 
 ### Community 132 - "chat-message-content.tsx"
 Cohesion: 0.11
@@ -789,7 +797,7 @@ Nodes (5): ChatWebImage, ChatWebSource, Message, parseMarkdownTableRow(), render
 
 ### Community 133 - "NavSidebar.tsx"
 Cohesion: 0.07
-Nodes (34): inter, metadata, RootLayout(), metadata, NotFound(), desktopNav, mobileNav, MobileNavItem() (+26 more)
+Nodes (32): inter, metadata, RootLayout(), desktopNav, mobileNav, MobileNavItem(), navGroups, NavSidebar() (+24 more)
 
 ### Community 134 - "twitter-client-utils.js"
 Cohesion: 0.18
@@ -824,8 +832,8 @@ Cohesion: 0.30
 Nodes (9): alpha_nonzero_count(), chroma_adjacent_count(), color_distance(), edge_alpha_count(), frame_files(), inspect_state(), load_chroma_key(), load_manifest() (+1 more)
 
 ### Community 144 - "schema.py"
-Cohesion: 0.25
-Nodes (11): candidate_from_dict(), Cluster, cluster_from_dict(), _drop_none(), _first_non_none(), provider_runtime_from_dict(), query_plan_from_dict(), report_from_dict() (+3 more)
+Cohesion: 0.22
+Nodes (12): candidate_from_dict(), Cluster, cluster_from_dict(), _drop_none(), _first_non_none(), provider_runtime_from_dict(), ProviderRuntime, query_plan_from_dict() (+4 more)
 
 ### Community 145 - "cookies.js"
 Cohesion: 0.19
@@ -838,6 +846,10 @@ Nodes (20): bl, br, tl, tr, primary, hero, annotations, headline (+12 more)
 ### Community 147 - "BubbleScene.tsx"
 Cohesion: 0.22
 Nodes (15): AvatarImage(), avatarSrcFor(), PRESET_FILES, Bubble(), BubbleScene(), bubbleWidthFor(), CONTAINER_THEME, estimateCharWidth() (+7 more)
+
+### Community 148 - "chrome_cookies.py"
+Cohesion: 0.17
+Nodes (6): _decrypt_v10_value(), _derive_aes_key(), extract_chrome_cookies_macos(), _get_chrome_encryption_key(), _get_db_version(), _remove_pkcs7_padding()
 
 ### Community 150 - "steps"
 Cohesion: 0.10
@@ -855,9 +867,9 @@ Nodes (17): ancestors(), assertPinnedPackageSpecs(), bootstrapWithNpmInstall(), 
 Cohesion: 0.22
 Nodes (7): candidates(), captureAction(), hasChanged(), hashSnapshot(), safeFileName(), shortHash(), snapshot()
 
-### Community 154 - "icon/generate.py"
-Cohesion: 0.17
-Nodes (7): apply_color(), apply_viewbox_size(), extract_svgs(), generate_batch(), generate_icon(), load_env(), main()
+### Community 154 - "_normalize"
+Cohesion: 0.25
+Nodes (4): _legacy_successor_guidance(), _normalize(), _stack_query_requests_legacy(), _stack_row_filter()
 
 ### Community 155 - "color"
 Cohesion: 0.05
@@ -871,9 +883,9 @@ Nodes (15): createLiveBrowserSessionState(), clearHandled(), clearScrollY(), cle
 Cohesion: 0.11
 Nodes (17): cta, headline, ix, label, lead, ribbon, _doc, imagery (+9 more)
 
-### Community 159 - "smoke_test.py"
-Cohesion: 0.29
-Nodes (6): build(), f2us(), sfx_cap_frames(), build(), main(), make_clip()
+### Community 159 - "_row_identities"
+Cohesion: 0.25
+Nodes (4): _exact_row_identity(), _row_identities(), _style_identity(), _suggest_identities()
 
 ### Community 160 - "main"
 Cohesion: 0.14
@@ -887,9 +899,21 @@ Nodes (17): description, label, options, placeholder, value, body, attributes, i
 Cohesion: 0.11
 Nodes (17): CAM_KEYS, CLICK_C, COLS, DIVE_EASE, EXTRA_ROWS, extras, grid, leaveRank (+9 more)
 
+### Community 163 - "ui.py"
+Cohesion: 0.15
+Nodes (6): _build_nux_message(), Colors, _completion_sources(), _format_completion_part(), print_phase(), show_diagnostic_banner()
+
+### Community 164 - "csv"
+Cohesion: 0.05
+Nodes (13): detect_domain(), get_cip_brief(), _load_csv(), search(), search_all(), _search_csv(), _rows(), TestNativeDesktopStackFreshness (+5 more)
+
 ### Community 165 - "knowledge.ts"
 Cohesion: 0.20
 Nodes (16): chatKnowledgeStopWords, getChatKnowledgeEntries(), getChatKnowledgeEntryIdentity(), getChatKnowledgeEntryKey(), getChatKnowledgeTerms(), getChatPromptFromRequestBody(), MAX_CHAT_KNOWLEDGE_SUMMARY_LENGTH, mergeChatKnowledgeSummary() (+8 more)
+
+### Community 166 - "test_data_contracts.py"
+Cohesion: 0.20
+Nodes (4): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action()
 
 ### Community 167 - "twitter-client-constants.js"
 Cohesion: 0.13
@@ -931,9 +955,9 @@ Nodes (12): boolList(), changedActionCount(), firstSignals(), inferComplexity(),
 Cohesion: 0.20
 Nodes (13): hostRootPrefixes, includeExt, projectAssetPrefixes, relativeRef(), rewriteCssUrls(), rewriteFile(), rewriteHtmlAttrs(), rewriteRootRef() (+5 more)
 
-### Community 178 - "test_validate_tokens.py"
-Cohesion: 0.27
-Nodes (3): _run(), test_flags_hardcoded_hex_sharing_line_with_token(), test_token_only_line_reports_no_violation()
+### Community 178 - "split_values"
+Cohesion: 0.47
+Nodes (3): split_values(), style_identities(), TestStyleIdentityContract
 
 ### Community 179 - "fontSize"
 Cohesion: 0.11
@@ -971,9 +995,9 @@ Nodes (14): about, caption, cta_href, cta_label, footer_text, headline, ix, labe
 Cohesion: 0.14
 Nodes (14): labs, cards, foot, headline, ix, label, meta, pills (+6 more)
 
-### Community 193 - "preflight.py"
-Cohesion: 0.38
-Nodes (3): check_class_1_trap(), _has_qualifier(), _refuse_message()
+### Community 193 - "safari_cookies.py"
+Cohesion: 0.24
+Nodes (5): extract_safari_cookies_macos(), _parse_binary_cookies(), _parse_cookie_record(), _parse_page(), _read_null_terminated()
 
 ### Community 194 - "sync-brand-to-tokens.cjs"
 Cohesion: 0.20
@@ -991,13 +1015,25 @@ Nodes (12): append_repair_note(), archive_decoded_output(), job_list(), load_jso
 Cohesion: 0.11
 Nodes (27): $type, $value, lg, sm, $type, $value, $type, $value (+19 more)
 
+### Community 198 - "run_test_matrix.py"
+Cohesion: 0.35
+Nodes (7): base_config(), main(), parse_args(), participant(), read_generated_chat_spec(), run(), write_json()
+
 ### Community 200 - "ref_node_url"
 Cohesion: 0.25
 Nodes (6): baseDirectory, compat, eslint@^9.39.5, @eslint/eslintrc@^3.3.7, eslint, @eslint/eslintrc
 
+### Community 201 - "compose_atlas.py"
+Cohesion: 0.42
+Nodes (7): compose_from_frames(), compose_from_source_atlas(), find_row_frames(), image_files(), main(), paste_centered(), save_outputs()
+
 ### Community 202 - "test_skill_script_paths.py"
 Cohesion: 0.38
 Nodes (3): resolve(), shipped_invocations(), SkillScriptPathsTest
+
+### Community 204 - "smoke_test.py"
+Cohesion: 0.29
+Nodes (6): build(), f2us(), sfx_cap_frames(), build(), main(), make_clip()
 
 ### Community 205 - "design-tokens-starter.json"
 Cohesion: 0.15
@@ -1075,9 +1111,13 @@ Nodes (9): description, devDependencies, vitest@^3.2.4, name, private, scripts, 
 Cohesion: 0.22
 Nodes (9): method, foot_left, foot_right_bold, foot_right_rest, headline, ix, label, right (+1 more)
 
-### Community 236 - "tailwindcss"
-Cohesion: 0.50
-Nodes (3): tailwindcss@^4.3.3, tailwindcss, config
+### Community 235 - "_build_source_footer_lines"
+Cohesion: 0.17
+Nodes (7): _build_source_footer_lines(), _footer_line_for_source(), _format_web_line_sources(), _polymarket_top_markets(), _shorten_polymarket_title(), _site_name_for_url(), _sum_engagement()
+
+### Community 236 - "test_validate_tokens.py"
+Cohesion: 0.27
+Nodes (3): _run(), test_flags_hardcoded_hex_sharing_line_with_token(), test_token_only_line_reports_no_violation()
 
 ### Community 237 - "footer"
 Cohesion: 0.25
@@ -1103,6 +1143,10 @@ Nodes (7): CAM_KEYS, CUES, FILES, FLY_EASE, SCENE_PAPERS_DEFAULTS, ScenePapersPr
 Cohesion: 0.52
 Nodes (6): globToRegex(), matchesScope(), normalizeIgnoreRule(), normalizeIgnoreValue(), pageCandidates(), resolveDetectIgnores()
 
+### Community 244 - "cip/search.py"
+Cohesion: 0.32
+Nodes (3): format_brief(), format_results(), main()
+
 ### Community 245 - "capabilities"
 Cohesion: 0.29
 Nodes (7): capabilities, cards, headline, ix, label, lead, ribbon
@@ -1110,6 +1154,10 @@ Nodes (7): capabilities, cards, headline, ix, label, lead, ribbon
 ### Community 246 - "interface"
 Cohesion: 0.29
 Nodes (6): interface, default_prompt, display_name, short_description, policy, allow_implicit_invocation
+
+### Community 247 - "preflight.py"
+Cohesion: 0.38
+Nodes (3): check_class_1_trap(), _has_qualifier(), _refuse_message()
 
 ### Community 250 - "render.sh"
 Cohesion: 0.67
@@ -1148,22 +1196,22 @@ Cohesion: 0.50
 Nodes (4): meta, pagination, roman, cta
 
 ## Knowledge Gaps
-- **85 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **78 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `next` to `data-ownership.ts`, `[id]/page.tsx`, `chat-message-content.tsx`, `NavSidebar.tsx`, `dependencies`, `arrears/page.tsx`, `tabs/page.tsx`, `chat-answer.ts`, `completion/route.ts`, `LedgerPage`, `context/route.ts`, `connectDB`, `middleware.ts`, `arrears/page.tsx`, `export/route.ts`, `CustomerCard.tsx`, `package.json`, `collector/page.tsx`, `billings/route.ts`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+- **Why does `next` connect `next` to `data-ownership.ts`, `context/route.ts`, `[id]/page.tsx`, `export/route.ts`, `NavSidebar.tsx`, `chat-message-content.tsx`, `connectDB`, `package.json`, `arrears/page.tsx`, `tabs/page.tsx`, `middleware.ts`, `CustomerCard.tsx`, `billings/route.ts`, `collector/page.tsx`, `chat-answer.ts`, `arrears/page.tsx`, `completion/route.ts`, `lucide-react`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `next` be split into smaller, more focused modules?**
   _Cohesion score 0.09618874773139746 - nodes in this community are weakly interconnected._
-- **Why does `DesignSystemGenerator` connect `DesignSystemGenerator` to `sys`, `design_system.py`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **Should `Candidate` be split into smaller, more focused modules?**
-  _Cohesion score 0.10609756097560975 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09528214616096208 - nodes in this community are weakly interconnected._
 - **Should `[id]/page.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.09760374050263004 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09739866908650938 - nodes in this community are weakly interconnected._
 - **Should `responsive-dialog.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.06944444444444445 - nodes in this community are weakly interconnected._
-- **Should `os` be split into smaller, more focused modules?**
-  _Cohesion score 0.11576354679802955 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07288135593220339 - nodes in this community are weakly interconnected._
+- **Should `instagram.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.1339031339031339 - nodes in this community are weakly interconnected._
+- **Should `youtube_yt.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.08115942028985507 - nodes in this community are weakly interconnected._

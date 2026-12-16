@@ -279,7 +279,7 @@ export default function ArrearsPage() {
       headerRight={
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Dashboard
         </Link>
@@ -359,7 +359,7 @@ export default function ArrearsPage() {
               </div>
             )}
 
-            <div className="sticky top-2 z-20 space-y-3 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-3 shadow-xl backdrop-blur-xl">
+            <div className="sticky top-2 z-20 space-y-3 rounded-panel border border-[var(--ll-line)] bg-[var(--ll-sheet)] p-3 shadow-xl backdrop-blur-xl min-[60rem]:top-[4.5rem]">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="relative sm:col-span-1">
                   <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]" />
@@ -536,7 +536,7 @@ export default function ArrearsPage() {
                                 <button
                                   type="button"
                                   onClick={() => openPaymentDialog(customer.customerId)}
-                                  className="ledger-cta inline-flex h-9 items-center rounded-full px-4 text-xs font-medium"
+                                  className="ledger-cta inline-flex h-11 items-center rounded-full px-4 text-xs font-medium min-[60rem]:h-9"
                                 >
                                   Catat
                                 </button>
@@ -546,7 +546,7 @@ export default function ArrearsPage() {
                                 aria-expanded={isExpanded}
                                 aria-controls={detailsId}
                                 onClick={() => toggleDetails(customer.customerId)}
-                                className="inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                                className="inline-flex h-11 items-center gap-1 rounded-lg px-3 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] min-[60rem]:h-9"
                               >
                                 <span>{isExpanded ? 'Sembunyikan Rincian' : 'Rincian Periode'}</span>
                                 <ChevronDown

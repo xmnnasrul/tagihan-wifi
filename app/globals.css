@@ -334,13 +334,13 @@
     --ll-ground-top: #0e0e10;
     --ll-ground-bottom: #141416;
     --ll-ink: #f4efe6;
-    --ll-muted: #8a8478;
+    --ll-muted: #948e82;
     --ll-sheet: #1a1a1d;
     --ll-sheet-edge: rgba(244, 239, 230, 0.09);
     --ll-sheet-shadow: rgba(0, 0, 0, 0.65);
     --ll-field: #242428;
     --ll-field-active: #2b2b30;
-    --ll-placeholder: #8a8478;
+    --ll-placeholder: #948e82;
     --ll-line: rgba(244, 239, 230, 0.15);
     --ll-accent: #c9a24b;
     --ll-cta: #c9a24b;
@@ -357,7 +357,9 @@
   .ledger-page {
     position: relative;
     isolation: isolate;
+    /* clip (bukan hidden) supaya sticky di dalam halaman tetap menempel ke scroll container terdekat */
     overflow: hidden;
+    overflow: clip;
     color: var(--ll-ink);
   }
   .ledger-ground {
@@ -551,7 +553,14 @@
   .ledger-field.ledger-field-sm {
     height: 2.75rem;
     border-radius: var(--radius-field);
-    font-size: 0.875rem;
+    /* 16px di mobile supaya iOS tidak auto-zoom saat fokus */
+    font-size: 1rem;
+  }
+
+  @media (min-width: 60rem) {
+    .ledger-field.ledger-field-sm {
+      font-size: 0.875rem;
+    }
   }
 
   .ledger-field::placeholder {

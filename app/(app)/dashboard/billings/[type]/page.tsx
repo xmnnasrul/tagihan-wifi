@@ -97,7 +97,7 @@ export default function BillingListPage() {
 
       <main className="relative z-10 mx-auto flex w-full max-w-[1000px] flex-col p-5 pb-24 sm:p-8">
         <header className="ledger-reveal pt-8" style={{ '--ledger-delay': '0s' } as React.CSSProperties}>
-          <Link href="/monthly-recap" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity">
+          <Link href="/monthly-recap" className="flex min-h-10 items-center gap-2 text-xs font-bold uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity">
             <ArrowLeft aria-hidden="true" className="h-3 w-3" /> Kembali ke Rekap
           </Link>
           <h1 className="ledger-title mt-4 ledger-hero font-medium">

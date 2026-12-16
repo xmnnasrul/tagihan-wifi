@@ -319,7 +319,7 @@ export default function NotesPage() {
               className={cn('ledger-textarea ledger-field focus-visible:outline-none', fieldTransition)}
             />
             <details className="group">
-              <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-mini font-medium text-[var(--ll-muted)] transition-colors hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-mini font-medium text-[var(--ll-muted)] min-[60rem]:min-h-0 transition-colors hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] [&::-webkit-details-marker]:hidden">
                 <Plus aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-45" />
                 Tag atau pengingat
               </summary>
@@ -381,7 +381,7 @@ export default function NotesPage() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setFilter(option.key)}
-                    className={`relative rounded-sm px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] ${
+                    className={`relative inline-flex min-h-10 items-center rounded-sm px-3.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] ${
                       isActive ? 'text-[var(--ll-cta-ink)] bg-[var(--ll-cta)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)] hover:bg-[var(--ll-field)]'
                     }`}
                   >
@@ -483,7 +483,7 @@ export default function NotesPage() {
                           checked={note.completed}
                           onCheckedChange={(checked) => void toggleNote(note, checked === true)}
                           aria-label={`Tandai catatan ${note.completed ? 'belum selesai' : 'selesai'}`}
-                          className="h-5 w-5"
+                          className="relative h-5 w-5 after:absolute after:-inset-3 after:content-['']"
                         />
                       </motion.div>
                     </div>

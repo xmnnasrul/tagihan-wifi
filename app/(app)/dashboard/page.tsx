@@ -309,7 +309,7 @@ export default function DashboardPage() {
             <div className="flex justify-end px-1">
               <Link
                 href="/monthly-recap"
-                className="ledger-mono inline-flex items-center gap-1.5 text-xs text-primary transition-colors hover:underline"
+                className="ledger-mono inline-flex min-h-11 items-center gap-1.5 text-xs text-primary transition-colors hover:underline min-[60rem]:min-h-10"
               >
                 Lihat Rekap Bulanan <ChevronRight className="h-3.5 w-3.5" />
               </Link>

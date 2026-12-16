@@ -129,7 +129,7 @@ export default function LoginPage() {
                 onChange={(event) => setUsername(event.target.value)}
                 minLength={3}
                 maxLength={32}
-                pattern="[a-zA-Z0-9._-]+"
+                pattern="[a-zA-Z0-9._\-]+"
                 title="Gunakan 3-32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung."
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? 'login-error' : undefined}

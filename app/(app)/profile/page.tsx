@@ -221,7 +221,7 @@ export default function ProfilePage() {
                     className="ledger-field pr-12 text-base"
                     required
                   />
-                  <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} aria-label={showCurrentPassword ? 'Sembunyikan password saat ini' : 'Tampilkan password saat ini'} aria-pressed={showCurrentPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
+                  <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} aria-label={showCurrentPassword ? 'Sembunyikan password saat ini' : 'Tampilkan password saat ini'} aria-pressed={showCurrentPassword} className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]">
                     <span key={showCurrentPassword ? 'eye-off' : 'eye'} className="ledger-icon-swap inline-flex">
                       {showCurrentPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                     </span>
@@ -241,7 +241,7 @@ export default function ProfilePage() {
                     className="ledger-field pr-12 text-base"
                     required
                   />
-                  <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} aria-label={showNewPassword ? 'Sembunyikan password baru' : 'Tampilkan password baru'} aria-pressed={showNewPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
+                  <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} aria-label={showNewPassword ? 'Sembunyikan password baru' : 'Tampilkan password baru'} aria-pressed={showNewPassword} className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]">
                     <span key={showNewPassword ? 'eye-off' : 'eye'} className="ledger-icon-swap inline-flex">
                       {showNewPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                     </span>
@@ -261,7 +261,7 @@ export default function ProfilePage() {
                     className="ledger-field pr-12 text-base"
                     required
                   />
-                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'} aria-pressed={showConfirmPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ll-muted)] hover:text-[var(--ll-ink)]">
+                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'} aria-pressed={showConfirmPassword} className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]">
                     <span key={showConfirmPassword ? 'eye-off' : 'eye'} className="ledger-icon-swap inline-flex">
                       {showConfirmPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                     </span>

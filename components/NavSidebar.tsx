@@ -372,7 +372,7 @@ export default function NavSidebar() {
                     onClick={() => setMobileOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'group flex items-center gap-3 rounded-field px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+                      'group flex items-center gap-3 rounded-field px-3 py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
                       isActive
                         ? 'bg-[var(--ll-chip)] font-medium text-[var(--ll-ink)]'
                         : 'text-[var(--ll-muted)] hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)]'
@@ -613,7 +613,7 @@ export default function NavSidebar() {
         <div className="flex h-14 items-center justify-between gap-3 px-3">
           <Link
             href="/dashboard"
-            className="flex min-w-0 items-center gap-2.5 rounded-field pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-field pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
             onClick={() => setMobileOpen(false)}
             aria-label="Tagihan WiFi Dashboard"
           >

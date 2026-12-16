@@ -137,7 +137,6 @@ export default function DashboardPage() {
         }
         if (isCurrentRequest) setCustomers(data);
       } catch {
-        // silent fail, keep previous list
       } finally {
         if (isCurrentRequest) setCustomersLoading(false);
       }

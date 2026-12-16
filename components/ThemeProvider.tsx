@@ -52,7 +52,6 @@ function ThemeSchedule() {
 }
 
 export default function ThemeProvider({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
-  // Browsers hide nonce attributes from hydration reads, so match the masked client-side value.
   const providerNonce = typeof window === 'undefined' ? nonce : '';
 
   return (

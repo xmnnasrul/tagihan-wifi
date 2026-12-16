@@ -582,7 +582,6 @@ export default function ArrearsPage() {
         <DialogContent
           className="ledger-sheet rounded-sheet border-0 p-6 md:max-w-lg"
           onOpenAutoFocus={(event) => {
-            // Mobile sheet: keep the keyboard closed until the user taps a field.
             if (window.matchMedia('(max-width: 767px)').matches) event.preventDefault();
           }}
         >

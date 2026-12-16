@@ -37,8 +37,6 @@ export function getClientIp(request: Request): string {
 
   for (const header of headers) {
     const raw = request.headers.get(header);
-    // X-Forwarded-For bisa berisi daftar "spooffed, ..., ip-dari-proxy-terdekat".
-    // Ambil entri terakhir, bukan yang pertama: entri pertama bisa dikarang klien.
     const value = header === 'x-forwarded-for' && raw
       ? raw.split(',').at(-1) ?? null
       : raw;

@@ -108,7 +108,6 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
 
   useEffect(() => {
     void loadSettings();
-    // loadSettings hanya perlu jalan sekali saat mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -540,8 +539,6 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
       sawAssistantReply = true;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        // Potongan jawaban yang dihentikan tidak pernah tersimpan, jadi jangan
-        // biarkan tertinggal di layar: kirim ulang pertanyaan harus bersih.
         if (sawStreamingText) {
           setMessages((current) => current.at(-1)?.role === 'assistant' ? current.slice(0, -1) : current);
         }
@@ -557,8 +554,6 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
         setRetryable(true);
       }
     } finally {
-      // Tidak ada balasan Rexxaa yang tersimpan dan belum ada teks yang tampil:
-      // pertanyaan terakhir boleh dikirim ulang.
       if (!assistantReplySaved && !sawAssistantReply && !sawStreamingText) setRetryable(true);
       abortControllerRef.current = null;
       setChatBusy(false);

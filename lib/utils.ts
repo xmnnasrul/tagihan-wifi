@@ -1,8 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
-// Without this, tailwind-merge treats custom text-<size> tokens (text-micro,
-// text-label, ...) as text colors and drops them when a text color follows.
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {

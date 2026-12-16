@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, CalendarDays, Check, ChevronDown, Eye, EyeOff, Loader2, MapPin, Phone, Search, Users, WalletCards } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { BadgeCheck, CalendarDays, Check, ChevronDown, Eye, EyeOff, Loader2, MapPin, Phone, Search, Users, WalletCards, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -153,6 +154,9 @@ export default function CollectorPage() {
   const paymentSummaryRequestRef = useRef(0);
   const pendingVisitRequestsRef = useRef<Set<Promise<Visit>>>(new Set());
   const paymentSubmissionRef = useRef(false);
+  const [selectedTransactionIds, setSelectedTransactionIds] = useState<Set<string>>(new Set());
+  const selectionStorageKey = `setoran-pilihan-${dailySummaryDate}`;
+  const prefersReducedMotion = useReducedMotion();
   const normalizedSearch = search.trim().toLocaleLowerCase('id-ID');
 
   useEffect(() => {
@@ -221,6 +225,15 @@ export default function CollectorPage() {
     void loadDailySummary();
   }, [loadDailySummary]);
 
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(selectionStorageKey) || '[]') as unknown;
+      setSelectedTransactionIds(new Set(Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : []));
+    } catch {
+      setSelectedTransactionIds(new Set());
+    }
+  }, [selectionStorageKey]);
+
   const loadSetoranDates = useCallback((year: number, month: number) => {
     const key = `${year}-${String(month).padStart(2, '0')}`;
     if (fetchedSetoranMonthsRef.current.has(key)) return;
@@ -237,6 +250,39 @@ export default function CollectorPage() {
 
   const billingByCustomer = useMemo(() => new Map(billings.map((billing) => [billing.customerId, billing])), [billings]);
   const isSelectedDateToday = dailySummaryDate === getCurrentJakartaDate();
+  const selectedCashTotal = useMemo(
+    () => (dailySummary?.transactions || [])
+      .filter((transaction) => selectedTransactionIds.has(transaction.id) && transaction.method === 'Cash')
+      .reduce((total, transaction) => total + transaction.amount, 0),
+    [dailySummary, selectedTransactionIds],
+  );
+  const selectedCashCount = useMemo(
+    () => (dailySummary?.transactions || [])
+      .filter((transaction) => selectedTransactionIds.has(transaction.id) && transaction.method === 'Cash').length,
+    [dailySummary, selectedTransactionIds],
+  );
+
+  const toggleTransactionSelection = (id: string) => {
+    setSelectedTransactionIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        window.localStorage.setItem(`setoran-pilihan-${dailySummaryDate}`, JSON.stringify([...next]));
+      } catch {
+      }
+      return next;
+    });
+  };
+
+  const clearTransactionSelection = () => {
+    setSelectedTransactionIds(new Set());
+    try {
+      window.localStorage.removeItem(`setoran-pilihan-${dailySummaryDate}`);
+    } catch {
+    }
+  };
+
   const visitedCount = customers.filter((customer) => Boolean(visits[customer._id]?.visitedAt)).length;
   const visibleCustomers = normalizedSearch
     ? customers.filter((customer) => {
@@ -309,10 +355,15 @@ export default function CollectorPage() {
     }
   };
 
+  const paymentAmountValue = Number(paymentAmount.replace(/\D/g, ''));
+  const paymentAmountError = paymentSummary !== null && paymentAmountValue > paymentSummary
+    ? `Nominal melebihi sisa tagihan ${formatRupiah(paymentSummary)}.`
+    : null;
+
   const handlePaymentSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!selectedCustomer || paymentSubmissionRef.current) return;
-    const amount = Number(paymentAmount.replace(/\D/g, ''));
+    const amount = paymentAmountValue;
     if (amount <= 0) {
       toast.error('Nominal pembayaran harus lebih dari 0');
       return;
@@ -348,7 +399,6 @@ export default function CollectorPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal mencatat pembayaran');
       invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
-      // Payment days changed, so the calendar markers must be fetched again.
       fetchedSetoranMonthsRef.current.clear();
       setSetoranDates(new Set());
 
@@ -532,21 +582,91 @@ export default function CollectorPage() {
             <div className="flex min-h-16 items-center justify-center rounded-card border border-[var(--ll-line)] text-sm text-[var(--ll-muted)]"><Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />Memuat transaksi...</div>
           ) : dailySummary?.transactions.length ? (
             <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-card border border-[var(--ll-line)]">
-              {dailySummary.transactions.map((transaction) => (
-                <div key={transaction.id} className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-[var(--ll-chip)] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[var(--ll-ink)]">{transaction.customerName}</p>
-                    <p className="text-xs text-[var(--ll-muted)]">
-                      {transaction.month} {transaction.year} · {transaction.status} · {transaction.collectorUsername} · {new Intl.DateTimeFormat('id-ID', { timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(transaction.addedAt))}
-                    </p>
-                  </div>
-                  <p className="shrink-0 font-semibold tabular-nums text-[var(--ll-accent)]">{formatRupiah(transaction.amount)}</p>
-                </div>
-              ))}
+              {dailySummary.transactions.map((transaction) => {
+                const isCash = transaction.method === 'Cash';
+                const isSelected = isCash && selectedTransactionIds.has(transaction.id);
+                return (
+                  <button
+                    key={transaction.id}
+                    type="button"
+                    disabled={!isCash}
+                    aria-pressed={isSelected}
+                    aria-label={isCash ? `${isSelected ? 'Batalkan pilihan' : 'Pilih'} setoran ${transaction.customerName} ${formatRupiah(transaction.amount)}` : `${transaction.customerName} dibayar transfer, tidak masuk hitungan cash`}
+                    onClick={() => toggleTransactionSelection(transaction.id)}
+                    className={`flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${isCash ? 'cursor-pointer hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ll-accent)]' : 'cursor-default'} ${isSelected ? 'bg-[hsl(var(--status-positive)/0.08)]' : ''}`}
+                  >
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border transition-colors ${isSelected ? 'border-[var(--ll-cta)] bg-[var(--ll-cta)] text-[var(--ll-cta-ink)]' : 'border-[var(--ll-line)] bg-transparent'} ${!isCash ? 'opacity-40' : ''}`}
+                      >
+                        <AnimatePresence initial={false}>
+                          {isSelected && (
+                            <motion.span
+                              initial={prefersReducedMotion ? false : { scale: 0.4, opacity: 0 }}
+                              animate={{ scale: 1, opacity: 1 }}
+                              exit={prefersReducedMotion ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
+                              transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                              className="inline-flex"
+                            >
+                              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-[var(--ll-ink)]">{transaction.customerName}</span>
+                        <span className="block text-xs text-[var(--ll-muted)]">
+                          {transaction.month} {transaction.year} · {transaction.status} · {transaction.collectorUsername} · {new Intl.DateTimeFormat('id-ID', { timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(transaction.addedAt))}
+                        </span>
+                      </span>
+                    </span>
+                    <span className={`shrink-0 font-semibold tabular-nums ${isCash ? 'text-[var(--ll-accent)]' : 'text-[var(--ll-muted)]'}`}>{formatRupiah(transaction.amount)}</span>
+                  </button>
+                );
+              })}
             </div>
           ) : (
             <div className="rounded-card border border-dashed border-[var(--ll-line)] px-4 py-5 text-sm text-[var(--ll-muted)]">{isSelectedDateToday ? 'Belum ada pembayaran yang dicatat hari ini.' : 'Tidak ada pembayaran yang dicatat pada tanggal ini.'}</div>
           ))}
+          <AnimatePresence initial={false}>
+            {selectedCashCount > 0 && (
+              <motion.div
+                initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="overflow-hidden"
+              >
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-[var(--ll-line)] bg-[var(--ll-chip)] px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs text-[var(--ll-muted)]">{selectedCashCount} transaksi cash dipilih</p>
+                    <motion.p
+                      key={selectedCashTotal}
+                      initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                      className="text-lg font-semibold tabular-nums text-[var(--ll-accent)]"
+                    >
+                      {formatRupiah(selectedCashTotal)}
+                    </motion.p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearTransactionSelection}
+                    className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--ll-line)] bg-[var(--ll-field)] px-3.5 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-field-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                  >
+                    <X aria-hidden="true" className="h-3.5 w-3.5" />
+                    Kosongkan
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
@@ -724,7 +844,6 @@ export default function CollectorPage() {
         <DialogContent
           className="ledger-sheet rounded-sheet border-0 p-6 md:max-h-[85dvh] md:max-w-lg md:overflow-y-auto"
           onOpenAutoFocus={(event) => {
-            // Mobile sheet: keep the keyboard closed until the user taps a field.
             if (window.matchMedia('(max-width: 767px)').matches) event.preventDefault();
           }}
         >
@@ -744,7 +863,7 @@ export default function CollectorPage() {
               </div>
               <button
                 type="button"
-                className="inline-flex min-h-10 items-center rounded-full border border-[var(--ll-line)] px-3.5 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--ll-line)] px-3.5 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50"
                 disabled={loadingPaymentSummary || paymentSummary === null || paymentSummary <= 0}
                 onClick={() => paymentSummary !== null && setPaymentAmount(String(paymentSummary))}
               >
@@ -757,12 +876,21 @@ export default function CollectorPage() {
                 <input
                   id="collector-payment-amount"
                   inputMode="numeric"
+                  autoComplete="off"
+                  enterKeyHint="done"
+                  aria-invalid={Boolean(paymentAmountError)}
+                  aria-describedby={paymentAmountError ? 'collector-payment-amount-error' : undefined}
                   className="ledger-field tabular-nums"
                   value={formatAmountInput(paymentAmount)}
                   onChange={(event) => setPaymentAmount(event.target.value.replace(/\D/g, ''))}
                   placeholder="Masukkan nominal"
                   required
                 />
+                {paymentAmountError && (
+                  <p id="collector-payment-amount-error" className="text-xs font-medium text-[var(--ll-error-ink)]">
+                    {paymentAmountError}
+                  </p>
+                )}
               </div>
               <div className="min-w-0 space-y-2">
                 <Label htmlFor="collector-payment-method" className="text-label font-medium text-[var(--ll-ink)]">Metode pembayaran</Label>
@@ -799,7 +927,7 @@ export default function CollectorPage() {
                   <button
                     key={amount}
                     type="button"
-                    className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full border border-[var(--ll-line)] px-2 text-xs text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50 sm:text-sm"
+                    className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full border border-[var(--ll-line)] px-2 text-xs text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50 sm:text-sm"
                     disabled={loadingPaymentSummary || paymentSummary === null || paymentSummary < amount}
                     onClick={() => setPaymentAmount(String(amount))}
                   >
@@ -813,7 +941,7 @@ export default function CollectorPage() {
               <Textarea id="collector-payment-note" className="ledger-field ledger-textarea" value={paymentNote} onChange={(event) => setPaymentNote(event.target.value)} placeholder="Catatan pembayaran (opsional)" maxLength={500} rows={2} />
             </div>
             {savingVisitIds.length > 0 && <p className="text-xs text-[var(--ll-muted)]">Menunggu status kunjungan tersimpan...</p>}
-            <DialogFooter className="flex-row justify-end gap-2 sm:space-x-0">
+            <DialogFooter className="sticky bottom-0 z-10 -mx-5 mt-2 grid-cols-2 items-center justify-end gap-2 border-t border-[var(--ll-line)] bg-[var(--ll-sheet)] px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:space-x-0 md:static md:m-0 md:border-0 md:bg-transparent md:p-0">
               <button
                 type="button"
                 onClick={() => setSelectedCustomer(null)}
@@ -824,7 +952,7 @@ export default function CollectorPage() {
               </button>
               <button
                 type="submit"
-                disabled={savingPayment || savingVisitIds.length > 0 || !paymentAmount}
+                disabled={savingPayment || savingVisitIds.length > 0 || !paymentAmount || Boolean(paymentAmountError)}
                 aria-busy={savingPayment}
                 className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-label font-medium sm:flex-none"
               >

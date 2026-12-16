@@ -61,9 +61,9 @@
     "semantic_hash": "416ed29407247b5426c8f3525ab9e8d4"
   },
   "app/(app)/collector/page.tsx": {
-    "mtime": 1797242807.2148073,
-    "seen": 1797242977.7740417,
-    "ast_hash": "ece346453a71ed912a6674c92ea83a26",
+    "mtime": 1797349954.8257544,
+    "seen": 1797349983.6370156,
+    "ast_hash": "aa2812995f5b18127a41bbb7b745c6a0",
     "semantic_hash": ""
   },
   "app/(app)/customers/[id]/page.tsx": {
@@ -91,9 +91,9 @@
     "semantic_hash": ""
   },
   "app/(app)/dashboard/page.tsx": {
-    "mtime": 1797186802.639329,
-    "seen": 1797186913.34981,
-    "ast_hash": "fb32f765e636648babf91b13751be200",
+    "mtime": 1797321623.8691218,
+    "seen": 1797321733.2577426,
+    "ast_hash": "5f730588e059494dc33956ddd39eb5a7",
     "semantic_hash": ""
   },
   "app/(app)/export/page.tsx": {

@@ -114,8 +114,6 @@ function formatPackage(pkg: ArchivedCustomer['packageId']) {
 
   if (!name) return speed || 'Paket tidak tersedia';
 
-  // Legacy records name packages "10Mbps" or "Paket 10 Mbps" and store the
-  // speed separately. Show all of them with one consistent speed label.
   const nameKey = name.toLocaleLowerCase('id-ID').replace(/^paket\s+/, '').replace(/\s+/g, '');
   const speedKey = speed?.toLocaleLowerCase('id-ID').replace(/\s+/g, '');
   if (speed && nameKey === speedKey) return speed;

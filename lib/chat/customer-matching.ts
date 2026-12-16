@@ -139,8 +139,6 @@ export function getChatContextFollowUpQuestion(
     && !hasCustomerTopic
     && !/[A-Z]/u.test(expandedQuestion)
   ) {
-    // "dia itu siapa" tanpa nama/topik data di pertanyaannya sendiri: orangnya
-    // tetap harus dicari, tapi kata rujukan tidak boleh dianggap nama pelanggan.
     return `${previousContext}\n${expandedQuestion}\ndaftar pelanggan`;
   }
   return `${previousContext}\n${expandedQuestion}`;
@@ -202,19 +200,16 @@ export function getChatUnpaidMonthThreshold(question: string): number | null {
     return Number.isInteger(count) && count > 0 && count < 120 ? count : null;
   };
 
-  // "lebih dari N bulan" artinya minimal N+1.
   const strictMatch = normalized.match(new RegExp(`\\blebih dari ${numberPattern} bulan\\b`, 'u'));
   if (strictMatch) {
     const count = parseCount(strictMatch[1]);
     return count === null ? null : count + 1;
   }
 
-  // "N bulan atau lebih", "N bulan ke atas", "minimal N bulan" artinya minimal N.
   const inclusiveMatch = normalized.match(new RegExp(`${numberPattern} bulan (?:atau lebih|ke atas)\\b`, 'u'))
     || normalized.match(new RegExp(`\\bminimal ${numberPattern} bulan\\b`, 'u'));
   if (inclusiveMatch) return parseCount(inclusiveMatch[1]);
 
-  // "nunggak 2 bulan" tanpa pembanding tetap berarti minimal 2 bulan.
   const bareMatch = normalized.match(new RegExp(
     `(?:nunggak|tunggakan|utang|belum (?:bayar|membayar|dibayar|lunas))\\D{0,20}?${numberPattern} bulan`, 'u'));
   return bareMatch ? parseCount(bareMatch[1]) : null;

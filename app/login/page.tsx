@@ -53,7 +53,6 @@ export default function LoginPage() {
 
       clearApiCache();
       setSuccess(true);
-      // Let the stamp animation land before the route changes.
       setTimeout(() => router.replace('/dashboard'), 480);
     } catch {
       setError('Terjadi kesalahan. Coba lagi.');

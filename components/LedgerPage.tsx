@@ -43,7 +43,6 @@ export default function LedgerPage({
   mainClassName,
   children,
 }: LedgerPageProps) {
-  // One desktop switch for every page shell: sm (640px).
   const width = maxWidth === 'wide' ? 'max-w-[620px]' : 'max-w-[520px]';
   return (
     <div className="ledger-page flex min-h-dvh flex-col">

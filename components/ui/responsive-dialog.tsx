@@ -145,7 +145,6 @@ export const ResponsiveDialogClose = React.forwardRef<
 });
 ResponsiveDialogClose.displayName = 'ResponsiveDialogClose';
 
-// Aliases so existing call sites keep working without renaming.
 export const Dialog = ResponsiveDialog;
 export const DialogContent = ResponsiveDialogContent;
 export const DialogHeader = ResponsiveDialogHeader;

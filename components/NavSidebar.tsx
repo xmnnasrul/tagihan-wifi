@@ -70,7 +70,6 @@ function MobileNavItem({
 }) {
   const Icon = item.icon;
   const prefersReducedMotion = useReducedMotion();
-  // Follows the carousel position, so the highlight travels with the page under the finger.
   const highlight = useTransform(tabPosition, (position) => Math.max(0, 1 - tabDistance(position, index, mobileNav.length)));
   return (
     <div className="min-w-0 flex-1 overflow-hidden">
@@ -154,7 +153,6 @@ export default function NavSidebar() {
   const activeItem = visibleGroups.flatMap((group) => group.items)
     .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
 
-  // On tab routes the carousel owns tabPosition; elsewhere park it on the active item.
   useEffect(() => {
     if (mobileNav.some((item) => item.href === pathname)) return;
     tabPosition.set(mobileNav.findIndex((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)));

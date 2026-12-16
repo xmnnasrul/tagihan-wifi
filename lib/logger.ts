@@ -29,7 +29,6 @@ export function logError(message: string, error?: unknown): void {
     try {
       errorSink(entry);
     } catch {
-      // Kegagalan sink monitoring tidak boleh mengganggu request.
     }
   }
 

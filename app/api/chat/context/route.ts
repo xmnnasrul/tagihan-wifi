@@ -120,8 +120,6 @@ export async function GET(request: Request) {
       return NextResponse.json(context, { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    // Halaman tabel meminta ulang pertanyaan awal, yang bisa memuat baris instruksi
-    // paginasi; topik harus dibaca dari pertanyaan awal itu, bukan baris terakhirnya.
     const topicQuestion = searchParams.get('page')
       ? question.split('\n').filter((line) => line.trim()).at(-1) || question
       : question;

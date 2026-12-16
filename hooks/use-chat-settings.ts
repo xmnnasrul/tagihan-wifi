@@ -49,7 +49,6 @@ export interface ChatSettingsController {
   clearSettings: () => Promise<void>;
 }
 
-// State formulir pengaturan AI: nilai tersimpan (config) plus draf yang sedang diedit.
 export function useChatSettings(canManageSettings: boolean): ChatSettingsController {
   const [config, setConfig] = useState<ChatAISettings | null>(null);
   const [configLoaded, setConfigLoaded] = useState(false);

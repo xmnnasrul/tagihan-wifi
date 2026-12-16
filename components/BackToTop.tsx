@@ -13,8 +13,6 @@ export default function BackToTop() {
   const prefersReducedMotion = useReducedMotion();
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
-  // On mobile the tab panes scroll instead of the window, so remember which
-  // element actually scrolled: the click and the progress ring follow it.
   const scrollTarget = useRef<HTMLElement | null>(null);
   const rawProgress = useMotionValue(0);
   const progress = useSpring(rawProgress, { stiffness: 220, damping: 32, restDelta: 0.001 });
@@ -29,13 +27,10 @@ export default function BackToTop() {
       rawProgress.set(max > 0 ? Math.min(1, top / max) : 0);
       setVisible(top > SCROLL_THRESHOLD);
     };
-    // Scroll events don't bubble, so listen in the capture phase to also catch
-    // the mobile tab panes.
     document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
     return () => document.removeEventListener('scroll', handleScroll, { capture: true });
   }, [rawProgress]);
 
-  // A tab swipe shows a fresh pane at its top: drop the previous pane's state.
   useEffect(() => {
     scrollTarget.current = null;
     rawProgress.set(0);

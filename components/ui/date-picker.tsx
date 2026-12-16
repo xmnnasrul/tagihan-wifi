@@ -11,7 +11,6 @@ const MONTHS = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
-// Monday-first 6-week grid so the panel height never jumps between months.
 function buildMonth(year: number, month: number) {
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
   return Array.from({ length: 42 }, (_, index) => new Date(year, month, 1 - offset + index));
@@ -35,9 +34,7 @@ export interface DatePickerProps {
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
-  /** Date keys (YYYY-MM-DD) that get a dot marker, e.g. days with recorded deposits. */
   markedDates?: ReadonlySet<string>;
-  /** Called with the displayed month (1-12) when the panel opens or the month changes. */
   onMonthChange?: (year: number, month: number) => void;
 }
 
@@ -65,7 +62,6 @@ export function DatePicker({
   const days = React.useMemo(() => buildMonth(view.year, view.month), [view]);
   const todayKey = toKey(today);
   const selectedKey = selected ? toKey(selected) : null;
-  // Keep exactly one tab stop in the grid even after the month changes.
   const tabbableKey =
     focusedKey && days.some((date) => toKey(date) === focusedKey) ? focusedKey : toKey(days[0]);
 

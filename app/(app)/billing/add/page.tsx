@@ -137,7 +137,7 @@ export default function AddCustomerPage() {
         <button
           type="button"
           onClick={() => router.push('/dashboard')}
-          className="ledger-mono -ml-1 flex items-center gap-2 rounded-lg p-1 text-[var(--ll-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+          className="ledger-mono -ml-2 flex min-h-11 items-center gap-2 rounded-lg px-2 py-1 text-[var(--ll-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
           Kembali

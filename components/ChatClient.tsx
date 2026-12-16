@@ -108,7 +108,6 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
 
   useEffect(() => {
     void loadSettings();
-    // loadSettings hanya perlu jalan sekali saat mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -540,8 +539,6 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
       sawAssistantReply = true;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        // Potongan jawaban yang dihentikan tidak pernah tersimpan, jadi jangan
-        // biarkan tertinggal di layar: kirim ulang pertanyaan harus bersih.
         if (sawStreamingText) {
           setMessages((current) => current.at(-1)?.role === 'assistant' ? current.slice(0, -1) : current);
         }
@@ -557,8 +554,6 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
         setRetryable(true);
       }
     } finally {
-      // Tidak ada balasan Rexxaa yang tersimpan dan belum ada teks yang tampil:
-      // pertanyaan terakhir boleh dikirim ulang.
       if (!assistantReplySaved && !sawAssistantReply && !sawStreamingText) setRetryable(true);
       abortControllerRef.current = null;
       setChatBusy(false);
@@ -802,7 +797,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
             <button
               type="button"
               onClick={scrollToLatest}
-              className="absolute bottom-3 left-1/2 z-10 flex size-10 -translate-x-1/2 items-center justify-center rounded-full border border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] shadow-sm transition-all duration-150 hover:bg-[var(--ll-chip)] motion-safe:active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+              className="absolute bottom-3 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full border border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] shadow-sm transition-all duration-150 hover:bg-[var(--ll-chip)] motion-safe:active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
               aria-label="Gulir ke pesan terbaru"
               title="Gulir ke pesan terbaru"
             >
@@ -834,7 +829,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
               maxLength={500}
               required
               disabled={chatBusy || historyLoading || !configLoaded || !config}
-              className="min-w-0 max-h-32 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-sm text-[var(--ll-ink)] outline-none placeholder:text-[var(--ll-placeholder)] disabled:opacity-60"
+              className="min-w-0 max-h-32 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base text-[var(--ll-ink)] outline-none placeholder:text-[var(--ll-placeholder)] disabled:opacity-60 sm:text-sm"
             />
             {chatBusy ? (
               <button
@@ -842,7 +837,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
                 onClick={stopResponse}
                 aria-label="Hentikan jawaban"
                 title="Hentikan jawaban"
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--ll-line)] bg-[var(--ll-sheet)] text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
               >
                 <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               </button>
@@ -851,7 +846,7 @@ export default function ChatClient({ canManageSettings }: { canManageSettings: b
                 type="submit"
                 aria-label="Kirim pertanyaan"
                 disabled={!canSend}
-                className="ledger-cta flex size-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none"
+                className="ledger-cta flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
               </button>

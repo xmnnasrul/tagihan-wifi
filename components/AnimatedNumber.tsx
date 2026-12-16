@@ -8,7 +8,6 @@ type AnimatedNumberProps = {
   format: (value: number) => string;
 };
 
-/** Counts up to `value` instead of snapping, so a freshly loaded figure reads as a live entry. */
 export default function AnimatedNumber({ value, format }: AnimatedNumberProps) {
   const prefersReducedMotion = useReducedMotion();
   const motionValue = useMotionValue(0);

@@ -97,7 +97,6 @@ export async function GET(request: Request) {
           populate: { path: 'packageId', select: 'name price speed color' },
         }).sort({ year: -1, createdAt: -1 });
 
-        // Format agar membawa data paket dengan aman ke frontend
         return billings.map((b: any) => {
           const obj = b.toObject();
           if (obj.customerId && typeof obj.customerId === 'object') {

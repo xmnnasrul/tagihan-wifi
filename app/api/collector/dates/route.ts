@@ -22,7 +22,6 @@ export async function GET(request: Request) {
     }
 
     const year = Number(match[1]);
-    // Jakarta is UTC+7 all year, so the month bounds are exact without a calendar lookup.
     const start = new Date(Date.UTC(year, monthNumber - 1, 1) - 7 * 60 * 60 * 1000);
     const end = new Date(Date.UTC(year, monthNumber, 1) - 7 * 60 * 60 * 1000);
 

@@ -72,12 +72,6 @@ export async function isChatAIProxyBaseURLAllowed(
   return (await resolveChatAIProxyTarget(baseURL)) !== null;
 }
 
-/**
- * Validasi Base URL custom dan kembalikan host/IP yang sudah diperiksa. Address
- * adalah IP yang diverifikasi; fetch ke hostname tetap dilakukan oleh platform
- * (lihat catatan di app/api/chat/completion). Tujuannya mempersempit celah DNS
- * rebinding antar validasi dan request.
- */
 export async function resolveChatAIProxyTarget(baseURL: string): Promise<{ hostname: string; address: string | null } | null> {
   let url: URL;
   try {

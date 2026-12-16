@@ -24,8 +24,8 @@ const config: Config = {
         sheet: 'var(--radius-sheet)',
       },
       fontSize: {
-        micro: ['0.625rem', { lineHeight: '1.4' }],
-        mini: ['0.6875rem', { lineHeight: '1.4' }],
+        micro: ['0.6875rem', { lineHeight: '1.4' }],
+        mini: ['0.75rem', { lineHeight: '1.4' }],
         label: ['0.8125rem', { lineHeight: '1.45' }],
         prose: ['0.9375rem', { lineHeight: '1.55' }],
       },

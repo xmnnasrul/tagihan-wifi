@@ -1,29 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { MouseEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { MotionConfig, motion } from 'framer-motion';
 import { useTheme } from 'next-themes';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { THEME_PREFERENCE_KEY } from '@/components/ThemeProvider';
 
+const WIPE_DURATION = 500;
+const WIPE_SIZE = 24;
+
 interface ThemeWipe {
   id: number;
   x: number;
   y: number;
   radius: number;
-  color: string;
   theme: 'light' | 'dark';
-  // Fase kedua: tema sudah diganti di balik overlay, sekarang overlay memudar
-  // supaya beda warna dengan background halaman tidak "pop".
-  revealing?: boolean;
 }
 
 function getEventCoordinates(event: MouseEvent<HTMLButtonElement>) {
   const bounds = event.currentTarget.getBoundingClientRect();
   const native = event.nativeEvent as unknown as (TouchEvent & MouseEvent);
-  
+
   let x = 0;
   let y = 0;
 
@@ -38,7 +37,6 @@ function getEventCoordinates(event: MouseEvent<HTMLButtonElement>) {
     y = event.clientY;
   }
 
-  // Fallback jika koordinat 0 / tidak terdeteksi (misal keyboard event)
   if (!x && !y) {
     x = bounds.left + bounds.width / 2;
     y = bounds.top + bounds.height / 2;
@@ -59,7 +57,6 @@ export default function ThemeToggle({
   const { resolvedTheme, setTheme } = useTheme();
   const [ready, setReady] = useState(false);
   const [wipe, setWipe] = useState<ThemeWipe | null>(null);
-  // Selama wipe berjalan, arah toggle mengikuti tema tujuan, bukan tema lama.
   const activeTheme = wipe ? wipe.theme : resolvedTheme;
   const isDark = ready && activeTheme === 'dark';
   const nextTheme: 'light' | 'dark' = isDark ? 'light' : 'dark';
@@ -68,32 +65,27 @@ export default function ThemeToggle({
     setReady(true);
   }, []);
 
+  const applyTheme = useCallback((theme: 'light' | 'dark') => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    setTheme(theme);
+    requestAnimationFrame(() => requestAnimationFrame(() => setWipe(null)));
+  }, [setTheme]);
+
+  useEffect(() => {
+    if (!wipe) return;
+    const timer = window.setTimeout(() => applyTheme(wipe.theme), WIPE_DURATION + 200);
+    return () => window.clearTimeout(timer);
+  }, [wipe, applyTheme]);
+
   const handleToggle = (event: MouseEvent<HTMLButtonElement>) => {
-    const root = document.documentElement;
+    if (wipe) return;
     const target = nextTheme;
     window.localStorage.setItem(THEME_PREFERENCE_KEY, target);
-    if (wipe) {
-      // Ditekan saat wipe masih jalan: langsung terapkan.
-      setWipe(null);
-      root.classList.toggle('dark', target === 'dark');
-      setTheme(target);
-      return;
-    }
-
-    root.classList.toggle('dark', target === 'dark');
-    const color = getComputedStyle(document.body).backgroundColor;
-    root.classList.toggle('dark', activeTheme === 'dark');
 
     const { x, y } = getEventCoordinates(event);
-    // Overlay-nya `fixed` (setara viewport), jadi radius cukup untuk menutup
-    // layar. Memakai scrollWidth/scrollHeight bikin animasi terasa selesai
-    // seketika di halaman yang panjang, karena sisa waktunya kebuang untuk
-    // area di luar layar.
     const doc = document.documentElement;
     const vw = Math.max(window.innerWidth, doc.clientWidth);
     const vh = Math.max(window.innerHeight, doc.clientHeight);
-
-    // Fallback kalau titik klik 0,0 atau di luar layar (misal di-trigger lewat keyboard / screen reader)
     const finalX = x || vw / 2;
     const finalY = y || vh / 2;
 
@@ -101,9 +93,7 @@ export default function ThemeToggle({
       id: Date.now(),
       x: finalX,
       y: finalY,
-      // 1.1 memberi ruang kalau URL bar mobile muncul/hilang saat animasi jalan.
-      radius: Math.hypot(Math.max(finalX, vw - finalX), Math.max(finalY, vh - finalY)) * 1.1,
-      color,
+      radius: Math.hypot(Math.max(finalX, vw - finalX), Math.max(finalY, vh - finalY)) * 1.05,
       theme: target,
     });
   };
@@ -163,48 +153,26 @@ export default function ThemeToggle({
         </span>
       </Button>
 
-      {/* Portal ke body: di mobile, toggle ada di dalam sheet yang punya transform,
-          sehingga `fixed` tanpa portal akan ter-contain oleh sheet, bukan viewport. */}
       {wipe && createPortal(
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-[100] overflow-hidden"
         >
-          <motion.div
+          <div
             key={wipe.id}
-            className="absolute rounded-full will-change-transform"
+            className="theme-wipe absolute rounded-full will-change-transform"
             style={{
-              backgroundColor: wipe.color,
-              left: wipe.x - 12,
-              top: wipe.y - 12,
-              width: 24,
-              height: 24,
-            }}
-            initial={{ scale: 0, opacity: 1 }}
-            animate={{
-              scale: (wipe.radius * 2) / 24,
-              opacity: wipe.revealing ? 0 : 1,
-            }}
-            transition={{
-              // easeOutCubic: mulai lebih lembut dari expo-out, jadi gerakannya
-              // terasa merata, bukan meledak lalu merayap di akhir.
-              scale: { duration: 1.6, ease: [0.33, 1, 0.68, 1] },
-              opacity: { duration: wipe.revealing ? 0.35 : 0, ease: 'easeOut' },
-            }}
-            onAnimationComplete={() => {
-              if (!wipe.revealing) {
-                // Lingkaran sudah menutup seluruh layar: ganti tema di balik overlay,
-                // lalu pudarkan overlay supaya warna background halaman tidak "pop".
-                document.documentElement.classList.toggle('dark', wipe.theme === 'dark');
-                setTheme(wipe.theme);
-                setWipe({ ...wipe, revealing: true });
-              } else {
-                setWipe(null);
-              }
-            }}
+              backgroundColor: `hsl(var(--background-${wipe.theme}))`,
+              left: wipe.x - WIPE_SIZE / 2,
+              top: wipe.y - WIPE_SIZE / 2,
+              width: WIPE_SIZE,
+              height: WIPE_SIZE,
+              '--wipe-scale': (wipe.radius * 2) / WIPE_SIZE,
+            } as CSSProperties}
+            onAnimationEnd={() => applyTheme(wipe.theme)}
           />
         </div>,
-        document.body
+        document.body,
       )}
     </MotionConfig>
   );

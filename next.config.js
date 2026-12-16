@@ -3,10 +3,6 @@ const nextConfig = {
   distDir: process.env.NODE_ENV === 'development' ? '.next-dev' : '.next',
   devIndicators: false,
   experimental: {
-    // Client router cache for dynamic pages: revisiting a page within
-    // 30s reuses its shell instantly instead of waiting for a server
-    // roundtrip. Page data itself still comes from the client cache
-    // in lib/api-cache.mjs with its own TTL and invalidation.
     staleTimes: {
       dynamic: 30,
     },

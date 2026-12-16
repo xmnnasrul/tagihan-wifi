@@ -222,7 +222,6 @@ export default function MonthlyRecapPage() {
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             className="mt-4 space-y-6"
           >
-            {/* 1. Card Utama: Status Koleksi */}
             <div className="ledger-sheet rounded-sheet p-6 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="ledger-mono opacity-60">Status Koleksi</span>
@@ -269,7 +268,6 @@ export default function MonthlyRecapPage() {
               </div>
             </div>
 
-            {/* 2. Rincian Nominal (Ledger Style) */}
             <div className="grid gap-3">
               <h2 className="ledger-mono px-1 opacity-50">Rincian Nominal</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -303,11 +301,9 @@ export default function MonthlyRecapPage() {
               </div>
             </div>
 
-            {/* 3. Status Pelanggan */}
             <div className="grid gap-3">
               <h2 className="ledger-mono px-1 opacity-50">Status Pelanggan</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Lunas */}
                 <Link
                   href={getCategoryHref('pelanggan', selectedRecap)}
                   className="ledger-sheet flex items-center justify-between rounded-panel p-5 border-l-4 border-l-[var(--ll-accent)] transition-all active:scale-[0.98] hover:bg-[var(--ll-chip)]"
@@ -328,7 +324,6 @@ export default function MonthlyRecapPage() {
                   </div>
                 </Link>
 
-                {/* Belum Lunas / Nyicil */}
                 <Link
                   href={getCategoryHref('pelanggan-belum-bayar', selectedRecap)}
                   className="ledger-sheet flex items-center justify-between rounded-panel p-5 border-l-4 border-l-[hsl(var(--status-negative)/0.5)] transition-all active:scale-[0.98] hover:bg-[var(--ll-chip)]"

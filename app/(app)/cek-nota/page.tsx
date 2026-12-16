@@ -174,7 +174,7 @@ export default function CekNotaPage() {
                   type="button"
                   onClick={() => setSelectedIds(new Set())}
                   disabled={checkedCustomers.length === 0}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] disabled:opacity-40"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] disabled:opacity-40"
                 >
                   <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                   Reset centang

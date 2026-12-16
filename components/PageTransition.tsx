@@ -3,8 +3,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 
-// On mobile the four tab routes render one carousel page, so they share a key:
-// switching tabs is animated by the carousel, not by a page fade.
 const TABS = ['/dashboard', '/customers/all', '/collector', '/arrears'];
 
 export default function PageTransition({ children, mobile }: { children: React.ReactNode; mobile: boolean }) {

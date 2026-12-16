@@ -5,7 +5,9 @@
 @layer base {
   :root {
     color-scheme: light;
-    --background: 33.7 47.1% 93.3%;
+    --background-light: 33.7 47.1% 93.3%;
+    --background-dark: 240 6.7% 5.9%;
+    --background: var(--background-light);
     --chrome: 34 40.5% 85.5%;
     --foreground: 23.5 36.5% 12.4%;
     --card: 33.7 47.1% 93.3%;
@@ -45,7 +47,7 @@
 
   .dark {
     color-scheme: dark;
-    --background: 240 6.7% 5.9%;
+    --background: var(--background-dark);
     --chrome: 240 5% 8.5%;
     --foreground: 38.6 38.9% 92.9%;
     --card: 240 5.5% 10.8%;
@@ -109,6 +111,10 @@
     transition-duration: 0.01ms !important;
   }
 
+  .theme-wipe {
+    animation-duration: 0.5s !important;
+  }
+
   .ledger-page,
   .ledger-page *,
   .ledger-reveal,
@@ -120,8 +126,6 @@
     animation: none !important;
     transition: none !important;
   }
-
-  /* Swap depth is written as inline styles by the tab carousel. */
   [data-tab-depth] {
     opacity: 1 !important;
     transform: none !important;
@@ -273,6 +277,12 @@
   }
 }
 
+@keyframes theme-wipe {
+  to {
+    transform: scale(var(--wipe-scale));
+  }
+}
+
 @keyframes ledger-check-in {
   from {
     opacity: 0;
@@ -298,8 +308,6 @@
 }
 
 @layer utilities {
-  /* Defined at the root so portalled surfaces (dialog, drawer, popover, toast)
-     inherit the same material as the page. */
   :root {
     --ll-ground-top: #efe4d5;
     --ll-ground-bottom: #f6efe6;
@@ -328,13 +336,13 @@
     --ll-ground-top: #0e0e10;
     --ll-ground-bottom: #141416;
     --ll-ink: #f4efe6;
-    --ll-muted: #8a8478;
+    --ll-muted: #948e82;
     --ll-sheet: #1a1a1d;
     --ll-sheet-edge: rgba(244, 239, 230, 0.09);
     --ll-sheet-shadow: rgba(0, 0, 0, 0.65);
     --ll-field: #242428;
     --ll-field-active: #2b2b30;
-    --ll-placeholder: #8a8478;
+    --ll-placeholder: #948e82;
     --ll-line: rgba(244, 239, 230, 0.15);
     --ll-accent: #c9a24b;
     --ll-cta: #c9a24b;
@@ -352,10 +360,9 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
+    overflow: clip;
     color: var(--ll-ink);
   }
-
-  /* Painted once behind the app shell, so a page swap moves only the content. */
   .ledger-ground {
     position: absolute;
     inset: 0;
@@ -371,10 +378,6 @@
       radial-gradient(120% 70% at 8% 0%, rgba(255, 252, 245, 0.55) 0%, transparent 60%),
       linear-gradient(168deg, var(--ll-ground-top) 0%, var(--ll-ground-bottom) 88%);
   }
-
-  /* Inside the app shell the frame already subtracts its own chrome
-     (mobile top bar + bottom nav, desktop top offset), so the page should not
-     add another full viewport of height. */
   .app-page .ledger-page {
     min-height: calc(100dvh - 8.5rem - env(safe-area-inset-bottom));
   }
@@ -397,8 +400,6 @@
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
-
-  /* Decorative layers live on pseudo-elements so they never become the LCP element. */
   .ledger-page::before,
   .ledger-ground::before {
     content: '';
@@ -433,8 +434,6 @@
     mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
     -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
   }
-
-  /* The shell paints the ground once; pages stay transparent so a swap travels only the content. */
   .app-page .ledger-page {
     background: none;
   }
@@ -555,7 +554,13 @@
   .ledger-field.ledger-field-sm {
     height: 2.75rem;
     border-radius: var(--radius-field);
-    font-size: 0.875rem;
+    font-size: 1rem;
+  }
+
+  @media (min-width: 60rem) {
+    .ledger-field.ledger-field-sm {
+      font-size: 0.875rem;
+    }
   }
 
   .ledger-field::placeholder {
@@ -592,8 +597,6 @@
       ledger-error-in 0.22s cubic-bezier(0.4, 0, 0.2, 1) both,
       ledger-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
   }
-
-  /* For alerts already inside a shaking container, so the motion isn't doubled. */
   .ledger-error-plain {
     animation: ledger-error-in 0.22s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
@@ -620,6 +623,10 @@
 
   .ledger-photo-in {
     animation: ledger-photo-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .theme-wipe {
+    animation: theme-wipe 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   }
 
   .ledger-details > summary {
@@ -732,7 +739,6 @@
       height: calc(100dvh - 4rem);
     }
   }
-  /* Tab carousel: the shell becomes a fixed viewport and every pane scrolls on its own. */
   html:has([data-tabs-page="true"]),
   body:has([data-tabs-page="true"]) {
     overflow: hidden;
@@ -766,7 +772,6 @@
   .app-page textarea {
     max-width: 100%;
   }
-  /* iOS Safari zooms the whole page when a focused field is under 16px. */
   @media (max-width: 767px) {
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
     textarea,

@@ -119,7 +119,7 @@ export default function CustomersPage() {
       headerRight={
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] min-[60rem]:min-h-0"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Dashboard
         </Link>

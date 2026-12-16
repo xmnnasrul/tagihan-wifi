@@ -282,12 +282,10 @@ export default function PackagesPage() {
           </div>
         </section>
 
-      {/* Add/Edit Dialog */}
       {canManageData && <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent
           className="ledger-sheet rounded-sheet border-0 p-6"
           onOpenAutoFocus={(event) => {
-            // Mobile sheet: keep the keyboard closed until the user taps a field.
             if (window.matchMedia('(max-width: 767px)').matches) event.preventDefault();
           }}
         >
@@ -420,7 +418,6 @@ export default function PackagesPage() {
         </DialogContent>
       </Dialog>}
 
-      {/* Delete confirmation */}
       {canManageData && <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent className="ledger-sheet rounded-sheet border-0">
           <AlertDialogHeader>

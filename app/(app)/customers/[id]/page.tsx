@@ -468,7 +468,6 @@ export default function CustomerDetailPage() {
         </section>
 
         <div className="ledger-sheet mt-auto flex flex-col gap-8 rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-8 md:mb-10 md:mt-8 md:rounded-sheet md:pb-10">
-          {/* Form and History content here */}
           <section className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="ledger-mono text-[var(--ll-muted)]">Data Pelanggan</h2>
@@ -732,7 +731,6 @@ export default function CustomerDetailPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete confirmation */}
       {canManageData && <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent className="ledger-sheet border-0 rounded-sheet">
           <AlertDialogHeader>
@@ -753,7 +751,6 @@ export default function CustomerDetailPage() {
         </AlertDialogContent>
       </AlertDialog>}
 
-      {/* Edit dialog */}
       {canManageData && <Dialog open={!!editBilling} onOpenChange={(open) => !open && setEditBilling(null)}>
         <DialogContent className="ledger-sheet border-0 rounded-sheet">
           <DialogHeader>

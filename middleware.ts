@@ -7,8 +7,6 @@ import { createSecurityHeaders } from './lib/security-headers';
 
 const publicPaths = new Set(['/login', '/api/auth/login', '/api/auth/logout', '/api/seed']);
 
-// On mobile the four tabs render from one carousel page so the panes stay mounted while swiping.
-// Desktop keeps the separate routes.
 const TAB_PATHS = new Set(['/dashboard', '/customers/all', '/collector', '/arrears']);
 
 async function hasValidSession(token?: string): Promise<boolean> {
@@ -28,7 +26,6 @@ async function hasValidSession(token?: string): Promise<boolean> {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const nonce = btoa(crypto.randomUUID());
-  // HSTS and HTTPS upgrades only make sense on a real https deployment, not localhost.
   const isLocalhost = ['localhost', '127.0.0.1'].includes(request.nextUrl.hostname);
   const isProduction = process.env.NODE_ENV === 'production' && !isLocalhost;
   const securityHeaders = createSecurityHeaders(nonce, isProduction);
@@ -47,7 +44,6 @@ export async function middleware(request: NextRequest) {
       ? NextResponse.json({ error: 'Autentikasi diperlukan' }, { status: 401 })
       : NextResponse.redirect(new URL('/login', request.url));
   } else if (TAB_PATHS.has(pathname) && isMobileRequestHeaders(request.headers)) {
-    // Keep the tab URL in the address bar while rendering the shared carousel page.
     const url = request.nextUrl.clone();
     url.pathname = '/tabs';
     response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });

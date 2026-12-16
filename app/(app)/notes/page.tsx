@@ -57,7 +57,6 @@ function formatDateKey(value: string) {
   return DATE_FORMAT.format(new Date(`${value}T00:00:00Z`));
 }
 
-/** Today's date key (YYYY-MM-DD) in Jakarta time, matching the app's other date logic. */
 function jakartaToday() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 }

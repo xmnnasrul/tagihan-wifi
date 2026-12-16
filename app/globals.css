@@ -5,8 +5,6 @@
 @layer base {
   :root {
     color-scheme: light;
-    /* Both grounds stay available so the theme wipe can paint the incoming one
-       before the class flips. */
     --background-light: 33.7 47.1% 93.3%;
     --background-dark: 240 6.7% 5.9%;
     --background: var(--background-light);
@@ -111,6 +109,10 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .theme-wipe {
+    animation-duration: 0.5s !important;
   }
 
   .ledger-page,
@@ -357,7 +359,6 @@
   .ledger-page {
     position: relative;
     isolation: isolate;
-    /* clip (bukan hidden) supaya sticky di dalam halaman tetap menempel ke scroll container terdekat */
     overflow: hidden;
     overflow: clip;
     color: var(--ll-ink);
@@ -553,7 +554,6 @@
   .ledger-field.ledger-field-sm {
     height: 2.75rem;
     border-radius: var(--radius-field);
-    /* 16px di mobile supaya iOS tidak auto-zoom saat fokus */
     font-size: 1rem;
   }
 
@@ -625,10 +625,8 @@
     animation: ledger-photo-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  /* Theme wipe: only transform animates, so it keeps running on the compositor
-     even when the page is busy re-rendering. Duration is mirrored in ThemeToggle.tsx. */
   .theme-wipe {
-    animation: theme-wipe 1.6s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+    animation: theme-wipe 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   }
 
   .ledger-details > summary {

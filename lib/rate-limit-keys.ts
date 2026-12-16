@@ -9,11 +9,6 @@ export interface RateLimitRule {
   limit: number;
 }
 
-/**
- * Menentukan keranjang rate limit untuk percobaan login.
- * Jika IP klien tidak diketahui, keranjang IP global dilewati agar satu
- * pengguna tanpa header IP tidak bisa memblokir semua pengguna lain.
- */
 export function getRateLimitRules(clientIp: string, username: string): RateLimitRule[] {
   const account = username.trim().toLowerCase();
 

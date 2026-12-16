@@ -8,8 +8,7 @@ import { useTheme } from 'next-themes';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { THEME_PREFERENCE_KEY } from '@/components/ThemeProvider';
 
-// Keep in sync with the .theme-wipe animation duration in globals.css.
-const WIPE_DURATION = 1600;
+const WIPE_DURATION = 500;
 const WIPE_SIZE = 24;
 
 interface ThemeWipe {
@@ -69,11 +68,9 @@ export default function ThemeToggle({
   const applyTheme = useCallback((theme: 'light' | 'dark') => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     setTheme(theme);
-    setWipe(null);
+    requestAnimationFrame(() => requestAnimationFrame(() => setWipe(null)));
   }, [setTheme]);
 
-  // Safety net: if the CSS animation never fires (e.g. blocked by motion settings),
-  // the theme still lands and the overlay is removed.
   useEffect(() => {
     if (!wipe) return;
     const timer = window.setTimeout(() => applyTheme(wipe.theme), WIPE_DURATION + 200);
@@ -81,12 +78,9 @@ export default function ThemeToggle({
   }, [wipe, applyTheme]);
 
   const handleToggle = (event: MouseEvent<HTMLButtonElement>) => {
+    if (wipe) return;
     const target = nextTheme;
     window.localStorage.setItem(THEME_PREFERENCE_KEY, target);
-    if (wipe) {
-      applyTheme(target);
-      return;
-    }
 
     const { x, y } = getEventCoordinates(event);
     const doc = document.documentElement;
@@ -99,7 +93,7 @@ export default function ThemeToggle({
       id: Date.now(),
       x: finalX,
       y: finalY,
-      radius: Math.hypot(Math.max(finalX, vw - finalX), Math.max(finalY, vh - finalY)) * 1.1,
+      radius: Math.hypot(Math.max(finalX, vw - finalX), Math.max(finalY, vh - finalY)) * 1.05,
       theme: target,
     });
   };

@@ -9,10 +9,6 @@ type ErrorSink = (entry: ErrorLogEntry) => void;
 
 let errorSink: ErrorSink | null = null;
 
-/**
- * Titik sambung opsional untuk layanan monitoring (Sentry, OpenTelemetry, dll).
- * Cukup panggil sekali saat aplikasi start; tanpa sink, error tetap ditulis ke console.
- */
 export function setErrorSink(sink: ErrorSink | null): void {
   errorSink = sink;
 }

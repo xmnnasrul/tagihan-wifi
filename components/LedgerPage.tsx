@@ -29,7 +29,6 @@ type LedgerPageProps = {
   header: ReactNode;
   headerRight?: ReactNode;
   maxWidth?: 'default' | 'wide';
-  /** Auth/status pages keep the narrow column on desktop instead of going full width. */
   contained?: boolean;
   mainClassName?: string;
   children: ReactNode;

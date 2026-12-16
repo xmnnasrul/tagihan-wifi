@@ -8,7 +8,6 @@ import { requireAdmin } from '@/lib/session';
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Returns the cleaned tag list, or null when the input is invalid. */
 function parseTags(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   const tags = [...new Set(
@@ -18,7 +17,6 @@ function parseTags(value: unknown): string[] | null {
   return tags;
 }
 
-/** Returns the date key, null for "no reminder", or undefined when invalid. */
 function parseRemindOn(value: unknown): string | null | undefined {
   if (value === null || value === '') return null;
   if (typeof value !== 'string' || !DATE_KEY.test(value)) return undefined;

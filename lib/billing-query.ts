@@ -13,7 +13,6 @@ export interface VisibleCustomerOptions {
   includeArchived?: boolean;
 }
 
-/** Filter daftar tagihan dari query string. Nilai kosong dan status "all" diabaikan. */
 export function buildBillingFilter(params: BillingFilterParams): Record<string, unknown> {
   const query: Record<string, unknown> = {};
 
@@ -27,10 +26,6 @@ export function buildBillingFilter(params: BillingFilterParams): Record<string, 
   return query;
 }
 
-/**
- * Filter pelanggan yang boleh muncul di daftar tagihan.
- * Pelanggan arsip hanya ikut jika diminta eksplisit beserta customerId-nya.
- */
 export function getVisibleCustomerFilter(
   ownerScope: OwnerScope,
   options: VisibleCustomerOptions = {},

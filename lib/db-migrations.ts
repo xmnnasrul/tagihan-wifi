@@ -40,10 +40,6 @@ async function createAppIndexes(): Promise<void> {
 
 let appIndexesPromise: Promise<void> | null = null;
 
-/**
- * Memastikan index aplikasi ada. Aman dipanggil berkali-kali karena
- * createIndex tidak menulis ulang dokumen dan tidak mengubah data.
- */
 export async function ensureAppIndexes(): Promise<void> {
   if (!appIndexesPromise) {
     const indexPromise = createAppIndexes();
@@ -56,10 +52,6 @@ export async function ensureAppIndexes(): Promise<void> {
   await appIndexesPromise;
 }
 
-/**
- * Migrasi data lama ke format terbaru. Jalankan lewat `npm run migrate`,
- * bukan di setiap request atau cold start. Aman dijalankan berulang.
- */
 export async function runMigrations(): Promise<void> {
   const legacyOwnerId = new mongoose.Types.ObjectId(LEGACY_DATA_OWNER_ID);
 

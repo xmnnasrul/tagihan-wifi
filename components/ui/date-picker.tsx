@@ -34,9 +34,7 @@ export interface DatePickerProps {
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
-  /** Date keys (YYYY-MM-DD) that get a dot marker, e.g. days with recorded deposits. */
   markedDates?: ReadonlySet<string>;
-  /** Called with the displayed month (1-12) when the panel opens or the month changes. */
   onMonthChange?: (year: number, month: number) => void;
 }
 

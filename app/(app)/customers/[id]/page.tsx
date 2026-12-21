@@ -229,7 +229,17 @@ export default function CustomerDetailPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal menambah tagihan');
       invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
-      toast.success('Tagihan berhasil ditambahkan');
+      const receivedAmount = Number(data.paymentReceipt?.amount) || 0;
+      const allocationSummary = (Array.isArray(data.allocationUpdates) ? data.allocationUpdates : [])
+        .filter((item: { paidAmount?: number }) => Number(item.paidAmount) > 0)
+        .map((item: { month: string; totalDue?: number; packagePrice?: number; paidAmount?: number }) => {
+          const outstanding = Math.max(0, Number(item.totalDue || item.packagePrice || 0) - Number(item.paidAmount || 0));
+          return `${item.month} ${outstanding > 0 ? `sisa ${formatRupiah(outstanding)}` : 'lunas'}`;
+        })
+        .join(', ');
+      toast.success(receivedAmount > 0 && allocationSummary
+        ? `${formatRupiah(receivedAmount)} diterima. Dialokasikan ke tagihan tertua: ${allocationSummary}.`
+        : 'Tagihan berhasil ditambahkan');
       setBillingAmount('');
       setBillingNote('');
       setBillingStatus('');

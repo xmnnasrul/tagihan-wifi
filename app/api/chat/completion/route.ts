@@ -1,7 +1,8 @@
 import { logError } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 import { decryptChatAIKey } from '@/lib/chat-ai-crypto';
-import { isValidChatAIRequestBody, isChatAIProxyBaseURLAllowed } from '@/lib/chat-ai-proxy';
+import { isValidChatAIRequestBody, resolveChatAIProxyTarget } from '@/lib/chat-ai-proxy';
+import { requestPinnedUpstream } from '@/lib/chat/upstream';
 import {
   getChatAPIErrorMessage,
   getChatCompletionEndpoint,
@@ -21,6 +22,7 @@ import {
 } from '@/lib/chat-web-search.mjs';
 import ChatAISettings from '@/lib/models/ChatAISettings';
 import ChatKnowledge from '@/lib/models/ChatKnowledge';
+import { limitResponseStream, readLimitedResponseText } from '@/lib/chat/response';
 import { connectDB } from '@/lib/mongodb';
 import { getAIChatPageAccess, requireAuthenticatedUser } from '@/lib/session';
 import { getDataOwnerScope } from '@/lib/data-ownership';
@@ -37,8 +39,8 @@ export async function POST(request: Request) {
   if (!access.allowed) return NextResponse.json({ error: 'Akses Chat AI ditolak' }, { status: 403, headers: NO_STORE });
 
   try {
-    const requestText = await request.text();
-    if (requestText.length > MAX_REQUEST_LENGTH) {
+    const requestText = await readLimitedResponseText(request, MAX_REQUEST_LENGTH);
+    if (requestText === null) {
       return NextResponse.json({ error: 'Permintaan chat terlalu besar.' }, { status: 413, headers: NO_STORE });
     }
 
@@ -75,8 +77,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Penyedia AI yang tersimpan tidak valid.' }, { status: 503, headers: NO_STORE });
     }
     const provider: ChatAIProvider = settings.provider;
+    const proxyTarget = provider === 'custom' ? await resolveChatAIProxyTarget(settings.baseURL) : null;
     if (
-      !(await isChatAIProxyBaseURLAllowed(provider, settings.baseURL))
+      (provider === 'custom' && !proxyTarget)
       || !isValidChatAIRequestBody(provider, settings.model, candidate.requestBody, candidate.streaming)
     ) {
       return NextResponse.json({ error: 'Konfigurasi atau isi permintaan AI tidak valid.' }, { status: 400, headers: NO_STORE });
@@ -155,30 +158,28 @@ export async function POST(request: Request) {
 
     let upstreamResponse: Response;
     try {
-      upstreamResponse = await fetch(endpoint, {
+      upstreamResponse = await requestPinnedUpstream(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...getChatRequestHeaders(provider, apiKey, settings.model),
         },
         body: JSON.stringify(requestBody),
-        cache: 'no-store',
-        redirect: 'error',
-      });
+      }, proxyTarget?.address ?? null);
     } catch {
       return NextResponse.json({ error: `Tidak dapat terhubung ke ${provider} AI.` }, { status: 502, headers: NO_STORE });
     }
 
     const contentType = upstreamResponse.headers.get('content-type') || 'application/json';
-    if (upstreamResponse.ok && /text\/event-stream/iu.test(contentType)) {
-      return new Response(upstreamResponse.body, {
+    if (upstreamResponse.ok && /text\/event-stream/iu.test(contentType) && upstreamResponse.body) {
+      return new Response(limitResponseStream(upstreamResponse.body, MAX_RESPONSE_LENGTH), {
         status: upstreamResponse.status,
         headers: { ...responseHeaders, 'Content-Type': contentType },
       });
     }
 
-    const responseText = await upstreamResponse.text();
-    if (responseText.length > MAX_RESPONSE_LENGTH) {
+    const responseText = await readLimitedResponseText(upstreamResponse, MAX_RESPONSE_LENGTH);
+    if (responseText === null) {
       return NextResponse.json({ error: 'Respons penyedia AI terlalu besar.' }, { status: 502, headers: NO_STORE });
     }
     if (!upstreamResponse.ok) {

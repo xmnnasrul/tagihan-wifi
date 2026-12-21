@@ -6,7 +6,7 @@ import Customer from '@/lib/models/Customer';
 import '@/lib/models/Package';
 import { getCurrentUser, requireAdmin, requireAuthenticatedUser } from '@/lib/session';
 import { writeAuditLog } from '@/lib/audit';
-import { applyPaymentToPreviousBillings, getBillingOutstandingAmount, getBillingTotalDue } from '@/lib/billing-amounts';
+import { applyPaymentToPreviousBillings, getBillingOutstandingAmount, getBillingPaidAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import mongoose from 'mongoose';
 import { getDataOwnerScope, getOwnerFilter } from '@/lib/data-ownership';
 import { getMonthPeriodIndex } from '@/lib/months';
@@ -41,6 +41,11 @@ const saveSettlementAllocations = async (session: mongoose.ClientSession, billin
   for (const settledBilling of billings) {
     const currentDoc = await Billing.findById(settledBilling._id).session(session);
     if (!currentDoc) continue;
+    // The allocation was computed from a snapshot read before the transaction.
+    // A concurrent settlement bumps the version, so abort instead of overwriting it.
+    if (currentDoc.get('__v') !== settledBilling.get('__v')) {
+      throw new Error('Tagihan berubah selama pembayaran diproses; silakan ulangi');
+    }
 
     currentDoc.status = settledBilling.status;
     currentDoc.totalDue = currentDoc.packagePrice;
@@ -68,7 +73,7 @@ export async function GET(request: Request) {
     const summaryOnly = searchParams.get('summary') === 'true';
 
     const data = await cachedServerQuery(
-      `${ownerScope.ownerId.toString()}:billings:${new URL(request.url).search}`,
+      `${ownerScope.ownerId.toString()}:${ownerScope.isSuperadmin ? 'sa' : 'user'}:billings:${new URL(request.url).search}`,
       ['billings'],
       SERVER_CACHE_TTL.SHORT_MS,
       async () => {
@@ -132,7 +137,7 @@ export async function POST(request: Request) {
     const adminName = currentUser?.username || 'Admin';
     const adminId = ownerScope.ownerId.toString();
 
-    if (!customerId || !month || !year || !status) {
+    if (!customerId || typeof customerId !== 'string' || !month || typeof month !== 'string' || !year || !status) {
       return NextResponse.json({ error: 'Field wajib belum lengkap' }, { status: 400 });
     }
     if (!['TF', 'Cash', 'Nyicil', 'Belum Bayar'].includes(status)) {
@@ -156,7 +161,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Pelanggan belum memiliki paket' }, { status: 400 });
     }
 
-    const existingBilling = await Billing.findOne({ customerId, month, year: Number(year) });
+    const existingBilling = await Billing.findOne({ customerId: customer._id, month, year: Number(year) });
     if (existingBilling && !['Nyicil', 'Belum Bayar'].includes(existingBilling.status)) {
       return NextResponse.json({ error: `Tagihan bulan ${month} ${year} sudah selesai` }, { status: 400 });
     }
@@ -164,7 +169,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Tagihan bulan ${month} ${year} sudah ada` }, { status: 400 });
     }
 
-    const previousBillings = await Billing.find({ customerId });
+    const previousBillings = await Billing.find({ customerId: customer._id });
     const targetPeriod = getMonthPeriodIndex(month, Number(year));
     const olderOutstandingBillings = previousBillings
       .filter((bill) => getMonthPeriodIndex(bill.month, bill.year) < targetPeriod)
@@ -366,6 +371,13 @@ export async function PUT(request: Request) {
       updateData.installmentAmount = 0;
     }
     if (note !== undefined) updateData.note = note;
+
+    const isSettled = ['TF', 'Cash', 'Lunas'].includes(billing.status)
+      && getBillingOutstandingAmount(billing) <= 0;
+    if (isSettled && typeof updateData.paidAmount === 'number'
+      && updateData.paidAmount < getBillingPaidAmount(billing)) {
+      return NextResponse.json({ error: 'Tagihan yang sudah lunas tidak dapat dibuka kembali' }, { status: 400 });
+    }
 
     const updatedBilling = await Billing.findByIdAndUpdate(id, updateData, { returnDocument: 'after' });
     const actor = await getCurrentUser();

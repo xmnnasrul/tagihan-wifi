@@ -11,10 +11,12 @@ import {
   normalizeChatBaseURL,
   type ChatAIProvider,
 } from '@/lib/chat-answer';
-import { isChatAIProxyBaseURLAllowed } from '@/lib/chat-ai-proxy';
+import { resolveChatAIProxyTarget } from '@/lib/chat-ai-proxy';
+import { requestPinnedUpstream } from '@/lib/chat/upstream';
 import ChatAISettings from '@/lib/models/ChatAISettings';
 import { connectDB } from '@/lib/mongodb';
 import { requireSuperadmin } from '@/lib/session';
+import { readLimitedResponseText } from '@/lib/chat/response';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_REQUEST_LENGTH = 10_000;
@@ -25,8 +27,8 @@ export async function POST(request: Request) {
   if (authError) return authError;
 
   try {
-    const requestText = await request.text();
-    if (requestText.length > MAX_REQUEST_LENGTH) {
+    const requestText = await readLimitedResponseText(request, MAX_REQUEST_LENGTH);
+    if (requestText === null) {
       return NextResponse.json({ error: 'Permintaan daftar model terlalu besar.' }, { status: 413, headers: NO_STORE });
     }
 
@@ -48,7 +50,8 @@ export async function POST(request: Request) {
     const baseURL = provider === 'custom'
       ? normalizeChatBaseURL(candidate.baseURL)
       : getChatProviderBaseURL(provider);
-    if (!baseURL || !(await isChatAIProxyBaseURLAllowed(provider, baseURL))) {
+    const proxyTarget = provider === 'custom' ? await resolveChatAIProxyTarget(baseURL ?? '') : null;
+    if (!baseURL || (provider === 'custom' && !proxyTarget)) {
       return NextResponse.json({ error: 'Base URL penyedia AI tidak valid atau tidak diizinkan.' }, { status: 400, headers: NO_STORE });
     }
 
@@ -71,18 +74,17 @@ export async function POST(request: Request) {
 
     let response: Response;
     try {
-      response = await fetch(getChatModelsEndpoint(baseURL, provider), {
+      response = await requestPinnedUpstream(getChatModelsEndpoint(baseURL, provider), {
+        method: 'GET',
         headers: getChatRequestHeaders(provider, apiKey),
-        cache: 'no-store',
-        redirect: 'error',
         signal: AbortSignal.timeout(15_000),
-      });
+      }, proxyTarget?.address ?? null);
     } catch {
       return NextResponse.json({ error: 'Tidak dapat terhubung ke penyedia AI.' }, { status: 502, headers: NO_STORE });
     }
 
-    const responseText = await response.text();
-    if (responseText.length > MAX_RESPONSE_LENGTH) {
+    const responseText = await readLimitedResponseText(response, MAX_RESPONSE_LENGTH);
+    if (responseText === null) {
       return NextResponse.json({ error: 'Respons daftar model terlalu besar.' }, { status: 502, headers: NO_STORE });
     }
 

@@ -8,9 +8,6 @@ const blockedCustomHostnames = new Set([
   'host.docker.internal',
 ]);
 
-const DNS_CACHE_TTL_MS = 5 * 60 * 1000;
-const dnsCache = new Map<string, { allowed: boolean; address: string | null; expiresAt: number }>();
-
 export function isPrivateIpAddress(ip: string): boolean {
   const version = isIP(ip);
   if (version === 4) {
@@ -30,12 +27,28 @@ export function isPrivateIpAddress(ip: string): boolean {
   if (version === 6) {
     const value = ip.toLowerCase().split('%')[0];
     if (value === '::1' || value === '::') return true;
-    if (value.startsWith('::ffff:')) return isPrivateIpAddress(value.slice(7));
+    // IPv4-mapped (::ffff:a.b.c.d) and IPv4-compatible (::a.b.c.d) forms embed
+    // an IPv4 address in the last 32 bits; classify that address instead.
+    if (value.startsWith('::ffff:')) return isPrivateIpAddress(embeddedIpv4(value.slice(7)));
+    if (value.startsWith('::')) return isPrivateIpAddress(embeddedIpv4(value.slice(2)));
     if (value.startsWith('fc') || value.startsWith('fd')) return true;
     return /^fe[89ab]/u.test(value);
   }
 
   return false;
+}
+
+// The last 32 bits as dotted IPv4. An unparseable value is treated as blocked.
+function embeddedIpv4(value: string): string {
+  if (isIP(value) === 4) return value;
+  const parts = value.split(':');
+  if (parts.length !== 2) return '255.255.255.255';
+  const high = Number.parseInt(parts[0], 16);
+  const low = Number.parseInt(parts[1], 16);
+  if (!Number.isInteger(high) || !Number.isInteger(low) || high < 0 || high > 0xffff || low < 0 || low > 0xffff) {
+    return '255.255.255.255';
+  }
+  return `${high >> 8}.${high & 0xff}.${low >> 8}.${low & 0xff}`;
 }
 
 function isLoopbackAddress(ip: string): boolean {
@@ -47,17 +60,13 @@ function isAllowedAddress(ip: string): boolean {
   return !isPrivateIpAddress(ip);
 }
 
+// The caller must connect to the returned address (requestPinnedUpstream), so the
+// checked address and the connected address come from the same resolution.
 async function resolvesToAllowedAddress(hostname: string): Promise<{ allowed: boolean; address: string | null }> {
-  const cached = dnsCache.get(hostname);
-  if (cached && cached.expiresAt > Date.now()) return cached;
-
   try {
     const addresses = await lookup(hostname, { all: true, verbatim: true });
     const allowed = addresses.length > 0 && addresses.every((entry) => isAllowedAddress(entry.address));
-    const result = { allowed, address: allowed ? addresses[0].address : null };
-    if (dnsCache.size > 200) dnsCache.clear();
-    dnsCache.set(hostname, { ...result, expiresAt: Date.now() + DNS_CACHE_TTL_MS });
-    return result;
+    return { allowed, address: allowed ? addresses[0].address : null };
   } catch {
     return { allowed: false, address: null };
   }

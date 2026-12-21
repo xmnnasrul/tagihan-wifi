@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     const selectedMonthIndex = months.indexOf(month);
     const selectedPeriodIsFuture = year > currentYear || (year === currentYear && selectedMonthIndex > currentMonthIndex);
     const stats = await cachedServerQuery(
-      `${ownerScope.ownerId.toString()}:stats:${month}:${year}`,
+      `${ownerScope.ownerId.toString()}:${ownerScope.isSuperadmin ? 'sa' : 'user'}:stats:${month}:${year}`,
       ['stats'],
       SERVER_CACHE_TTL.SHORT_MS,
       async () => {

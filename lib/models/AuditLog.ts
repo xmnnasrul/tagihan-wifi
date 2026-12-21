@@ -10,6 +10,8 @@ export interface AuditChanges {
 
 export interface IAuditLog extends Document {
   actorUsername: string;
+  actorId?: string;
+  ownerId?: string;
   action: string;
   entityType: AuditEntityType;
   entityId: string;
@@ -22,6 +24,8 @@ export interface IAuditLog extends Document {
 const AuditLogSchema = new Schema<IAuditLog>(
   {
     actorUsername: { type: String, required: true },
+    actorId: { type: String },
+    ownerId: { type: String },
     action: { type: String, required: true },
     entityType: { type: String, enum: ['billing', 'customer', 'package', 'admin'], required: true },
     entityId: { type: String, required: true },
@@ -34,6 +38,7 @@ const AuditLogSchema = new Schema<IAuditLog>(
 
 AuditLogSchema.index({ createdAt: -1 });
 AuditLogSchema.index({ entityType: 1, createdAt: -1 });
+AuditLogSchema.index({ ownerId: 1, createdAt: -1 });
 
 const AuditLog: Model<IAuditLog> = models.AuditLog || model<IAuditLog>('AuditLog', AuditLogSchema);
 

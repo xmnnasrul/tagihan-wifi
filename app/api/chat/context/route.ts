@@ -336,10 +336,11 @@ export async function GET(request: Request) {
         .test(normalizedCurrentQuestion);
       const asksForBillingHistory = /\b(?:riwayat|history|transaksi)\b/u.test(normalizedCurrentQuestion);
       const asksInstallment = /\b(?:nyicil|cicil|cicilan)\b/u.test(normalizedCurrentQuestion);
+      // Billing has no ownerId: the customer set is the tenant boundary, so never query it unscoped.
+      const billingCustomerIds = customerIds.length > 0 ? customerIds : allCustomers.map((customer) => customer._id);
       const billingQuery: Record<string, unknown> = {
-        ...(asksInstallment
-          ? { status: 'Nyicil', ...(hasCustomerMatch ? { customerId: { $in: customerIds } } : {}) }
-          : { customerId: { $in: customerIds } }),
+        customerId: { $in: billingCustomerIds },
+        ...(asksInstallment ? { status: 'Nyicil' } : {}),
       };
       if (periodRequested) {
         billingQuery.month = period.month;

@@ -2,14 +2,6 @@ import { isIP } from 'node:net';
 
 export const UNKNOWN_CLIENT_IP = 'unknown';
 
-const IP_HEADERS = [
-  'cf-connecting-ip',
-  'true-client-ip',
-  'x-nf-client-connection-ip',
-  'x-real-ip',
-  'x-forwarded-for',
-];
-
 function normalizeIp(value: string | null): string | null {
   if (!value) return null;
 
@@ -31,18 +23,16 @@ function normalizeIp(value: string | null): string | null {
   return null;
 }
 
+// Only a header that the edge owns and strips from clients can identify the caller.
+// Without CLIENT_IP_HEADER every client is "unknown": per-IP limits are off and the
+// account-scoped limits still apply.
 export function getClientIp(request: Request): string {
   const configuredHeader = process.env.CLIENT_IP_HEADER?.trim().toLowerCase();
-  const headers = configuredHeader ? [configuredHeader] : IP_HEADERS;
+  if (!configuredHeader) return UNKNOWN_CLIENT_IP;
 
-  for (const header of headers) {
-    const raw = request.headers.get(header);
-    const value = header === 'x-forwarded-for' && raw
-      ? raw.split(',').at(-1) ?? null
-      : raw;
-    const ip = normalizeIp(value);
-    if (ip) return ip;
-  }
-
-  return UNKNOWN_CLIENT_IP;
+  const raw = request.headers.get(configuredHeader);
+  const value = configuredHeader === 'x-forwarded-for' && raw
+    ? raw.split(',').at(-1) ?? null
+    : raw;
+  return normalizeIp(value) ?? UNKNOWN_CLIENT_IP;
 }

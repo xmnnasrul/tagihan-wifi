@@ -19,7 +19,7 @@ export async function GET() {
     await connectDB();
     const ownerScope = await getDataOwnerScope();
     const packages = await cachedServerQuery(
-      `${ownerScope.ownerId.toString()}:packages`,
+      `${ownerScope.ownerId.toString()}:${ownerScope.isSuperadmin ? 'sa' : 'user'}:packages`,
       ['packages'],
       SERVER_CACHE_TTL.LONG_MS,
       () => Package.find(getOwnerFilter(ownerScope)).sort({ price: 1 }),

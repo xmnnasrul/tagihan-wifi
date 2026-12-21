@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     }
 
     const customers = await cachedServerQuery(
-      `${ownerScope.ownerId.toString()}:customers:${new URL(request.url).search}`,
+      `${ownerScope.ownerId.toString()}:${ownerScope.isSuperadmin ? 'sa' : 'user'}:customers:${new URL(request.url).search}`,
       ['customers'],
       SERVER_CACHE_TTL.LONG_MS,
       async () => {

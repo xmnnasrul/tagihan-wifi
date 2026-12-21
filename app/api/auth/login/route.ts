@@ -7,9 +7,19 @@ import { loginSchema } from '@/lib/login-validation';
 import { checkLoginRateLimit, clearLoginRateLimit, getLoginRateLimitKeys } from '@/lib/login-rate-limit';
 import bcrypt from 'bcryptjs';
 import { getPrimaryRole, normalizeUserRoles } from '@/lib/roles';
+import { isSameOriginRequest } from '@/lib/same-origin';
+
+// A fixed hash so an unknown or inactive username costs the same bcrypt work as a real one.
+const DUMMY_PASSWORD_HASH = '$2b$10$tvSC9Vha1Y0VYH4N9LNd8.Q62qHt1.dNnVCkcVAu9GmgUO9j6gMum';
 
 export async function POST(request: Request) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Permintaan tidak diizinkan' }, { status: 403 });
+    }
+    if (!request.headers.get('content-type')?.includes('application/json')) {
+      return NextResponse.json({ error: 'Payload login tidak valid' }, { status: 400 });
+    }
     let body: unknown;
     try {
       body = await request.json();
@@ -34,12 +44,9 @@ export async function POST(request: Request) {
 
     const { username, password } = parsed.data;
     const user = await User.findOne({ username });
-    if (!user || user.isActive === false) {
-      return NextResponse.json({ error: 'Username atau password salah' }, { status: 401 });
-    }
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    const accountUsable = Boolean(user) && user!.isActive !== false;
+    const isMatch = await bcrypt.compare(password, user?.password || DUMMY_PASSWORD_HASH);
+    if (!user || !accountUsable || !isMatch) {
       return NextResponse.json({ error: 'Username atau password salah' }, { status: 401 });
     }
 

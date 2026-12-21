@@ -119,6 +119,6 @@ Tes mencakup akses API berbasis role, pembagian kepemilikan data, keamanan heade
 - `JWT_SECRET` dan `SEED_SECRET` harus berbeda dan acak.
 - Jalankan `npm audit --omit=dev` sebelum deploy dan tangani temuan `npm audit` pada dependency development secara berkala.
 - Penghapusan permanen pelanggan tidak dapat dibatalkan dan menghapus riwayat tagihannya.
-- Rate limit login mendeteksi IP klien otomatis dari header proxy umum (`x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`, dsb). Jika deploy di belakang proxy dengan header khusus, set `CLIENT_IP_HEADER`.
+- Rate limit login memakai IP klien dari header yang diset `CLIENT_IP_HEADER`. Header proxy lain tidak dipercaya karena bisa dipalsukan klien; tanpa `CLIENT_IP_HEADER`, limit per-IP nonaktif dan hanya limit per-akun yang berlaku. Di belakang proxy, set header milik proxy itu, mis. `CLIENT_IP_HEADER=cf-connecting-ip`.
 - Base URL AI custom divalidasi terhadap alamat private/internal (SSRF) dan hanya menerima HTTP/HTTPS publik.
 - Pencarian pelanggan/tagihan men-escape regex, sehingga input pengguna tidak bisa menyuntikkan pola regex.

@@ -8,7 +8,7 @@ import { useTheme } from 'next-themes';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { THEME_PREFERENCE_KEY } from '@/components/ThemeProvider';
 
-const WIPE_DURATION = 500;
+const WIPE_DURATION = 600;
 const WIPE_SIZE = 24;
 
 interface ThemeWipe {
@@ -17,6 +17,7 @@ interface ThemeWipe {
   y: number;
   radius: number;
   theme: 'light' | 'dark';
+  phase: 'in' | 'out';
 }
 
 function getEventCoordinates(event: MouseEvent<HTMLButtonElement>) {
@@ -68,14 +69,25 @@ export default function ThemeToggle({
   const applyTheme = useCallback((theme: 'light' | 'dark') => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     setTheme(theme);
-    requestAnimationFrame(() => requestAnimationFrame(() => setWipe(null)));
   }, [setTheme]);
+
+  // In ends: apply the theme, then shrink the circle back (reverse wipe).
+  // Out ends: remove the overlay. The fallback timer covers a missed animationend.
+  const advanceWipe = useCallback(() => {
+    if (!wipe) return;
+    if (wipe.phase === 'in') {
+      applyTheme(wipe.theme);
+      setWipe({ ...wipe, phase: 'out' });
+      return;
+    }
+    setWipe(null);
+  }, [wipe, applyTheme]);
 
   useEffect(() => {
     if (!wipe) return;
-    const timer = window.setTimeout(() => applyTheme(wipe.theme), WIPE_DURATION + 200);
+    const timer = window.setTimeout(advanceWipe, WIPE_DURATION + 200);
     return () => window.clearTimeout(timer);
-  }, [wipe, applyTheme]);
+  }, [wipe, advanceWipe]);
 
   const handleToggle = (event: MouseEvent<HTMLButtonElement>) => {
     if (wipe) return;
@@ -93,8 +105,11 @@ export default function ThemeToggle({
       id: Date.now(),
       x: finalX,
       y: finalY,
-      radius: Math.hypot(Math.max(finalX, vw - finalX), Math.max(finalY, vh - finalY)) * 1.05,
+      // 1.2: layar tertutup penuh saat easing ease-out masih punya kecepatan,
+      // jadi ekor animasi yang lambat terjadi di luar layar.
+      radius: Math.hypot(Math.max(finalX, vw - finalX), Math.max(finalY, vh - finalY)) * 1.2,
       theme: target,
+      phase: 'in',
     });
   };
 
@@ -160,7 +175,7 @@ export default function ThemeToggle({
         >
           <div
             key={wipe.id}
-            className="theme-wipe absolute rounded-full will-change-transform"
+            className={`absolute rounded-full will-change-transform ${wipe.phase === 'out' ? 'theme-wipe-out' : 'theme-wipe'}`}
             style={{
               backgroundColor: `hsl(var(--background-${wipe.theme}))`,
               left: wipe.x - WIPE_SIZE / 2,
@@ -169,7 +184,7 @@ export default function ThemeToggle({
               height: WIPE_SIZE,
               '--wipe-scale': (wipe.radius * 2) / WIPE_SIZE,
             } as CSSProperties}
-            onAnimationEnd={() => applyTheme(wipe.theme)}
+            onAnimationEnd={advanceWipe}
           />
         </div>,
         document.body,

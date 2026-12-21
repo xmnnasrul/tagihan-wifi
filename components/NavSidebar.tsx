@@ -70,7 +70,7 @@ function MobileNavItem({
 }) {
   const Icon = item.icon;
   const prefersReducedMotion = useReducedMotion();
-  const highlight = useTransform(tabPosition, (position) => Math.max(0, 1 - tabDistance(position, index, mobileNav.length)));
+  const highlight = useTransform(tabPosition, (position) => position < 0 ? 0 : Math.max(0, 1 - tabDistance(position, index, mobileNav.length)));
   return (
     <div className="min-w-0 flex-1 overflow-hidden">
       <Link
@@ -152,11 +152,12 @@ export default function NavSidebar() {
   })).filter((group) => group.items.length > 0);
   const activeItem = visibleGroups.flatMap((group) => group.items)
     .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const activeMobileNavIndex = mobileNav.findIndex((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const isMenuPage = activeMobileNavIndex === -1;
 
   useEffect(() => {
-    if (mobileNav.some((item) => item.href === pathname)) return;
-    tabPosition.set(mobileNav.findIndex((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)));
-  }, [pathname]);
+    tabPosition.set(activeMobileNavIndex);
+  }, [activeMobileNavIndex]);
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     if (scrollResetTimeout.current !== null) {
@@ -685,7 +686,9 @@ export default function NavSidebar() {
             onClick={toggleMobileMenu}
             className={cn(
               'relative flex h-full w-[4.75rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-field px-1 pb-1 text-micro font-medium transition-[color,transform,background-color] duration-150 hover:bg-transparent motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
-              mobileOpen ? 'bg-[var(--ll-chip)] text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
+              mobileOpen
+                ? 'bg-[var(--ll-chip)] text-[var(--ll-ink)]'
+                : isMenuPage ? 'text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
             )}
           >
             <motion.span
@@ -693,12 +696,15 @@ export default function NavSidebar() {
               transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] }}
               className={cn(
                 'flex h-7 w-11 items-center justify-center',
-                mobileOpen && 'text-[var(--ll-accent)]'
+                (mobileOpen || isMenuPage) && 'text-[var(--ll-accent)]'
               )}
             >
               <MoreHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
             </motion.span>
-            <span className="leading-none">{mobileOpen ? 'Tutup' : 'Menu'}</span>
+            <span className={cn('leading-none', isMenuPage && !mobileOpen && 'font-semibold')}>{mobileOpen ? 'Tutup' : 'Menu'}</span>
+            {isMenuPage && !mobileOpen && (
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-1 h-[2px] w-4 rounded-full bg-[var(--ll-accent)]" />
+            )}
           </Button>
         </div>
       </nav>

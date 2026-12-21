@@ -127,7 +127,7 @@ export default function MonthlyRecapPage() {
   };
 
   return (
-    <div className="ledger-page min-h-dvh theme-transition">
+    <div className="ledger-page min-h-dvh">
       <LedgerBackdrop />
 
       <main className="relative z-10 mx-auto flex w-full max-w-[1100px] flex-col p-5 pb-24 sm:p-8">

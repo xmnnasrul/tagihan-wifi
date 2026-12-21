@@ -40,6 +40,7 @@ import { isPositiveAmount, isValidOptionalPhoneNumber } from '@/lib/form-validat
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
 import { formatRupiah } from '@/lib/utils';
 import { API_CACHE_TTL, cachedFetch, invalidateApiCache } from '@/lib/api-cache.mjs';
+import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
 import LedgerPage from '@/components/LedgerPage';
 interface Billing {
   _id: string;
@@ -77,6 +78,14 @@ interface Package {
   description: string;
 }
 
+interface CustomerDetail {
+  name: string;
+  address: string;
+  phone?: string;
+  status?: 'active' | 'inactive';
+  packageId?: Package | string | null;
+}
+
 export default function CustomerDetailPage() {
   const currentUser = useCurrentUser();
   const canManageData = currentUser?.roles.some((role) => role === 'admin' || role === 'superadmin') ?? false;
@@ -86,7 +95,11 @@ export default function CustomerDetailPage() {
   const customerId = (params?.id as string) || '';
   const customerName = searchParams.get('name') || '';
   const isArchiveView = searchParams.get('archived') === 'true';
-  const [customer, setCustomer] = useState<{ name: string; address: string; phone?: string; status?: 'active' | 'inactive'; packageId?: Package | string | null } | null>(null);
+  const customerUrl = customerId ? `/api/customers?id=${customerId}` : '';
+  const billingsUrl = customerId
+    ? `/api/billings?customerId=${encodeURIComponent(customerId)}${isArchiveView ? '&includeArchived=true' : ''}`
+    : '';
+  const [customer, setCustomer] = useState<CustomerDetail | null>(null);
   const [packages, setPackages] = useState<Package[]>([]);
   const [billings, setBillings] = useState<Billing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,20 +125,24 @@ export default function CustomerDetailPage() {
   const [expandedBillingIds, setExpandedBillingIds] = useState<string[]>([]);
   const [selectedBillingId, setSelectedBillingId] = useState<string | null>(null);
 
+  const applyCustomer = useCallback((data: CustomerDetail) => {
+    setCustomer(data);
+    setCustomerAddress(data.address || '');
+    setCustomerPhone(data.phone || '');
+    setCustomerPackageId(typeof data.packageId === 'object' && data.packageId ? data.packageId._id : data.packageId || '');
+    if (data.packageId && typeof data.packageId === 'object') setBillingAmount(String(data.packageId.price));
+  }, []);
+
   const fetchCustomer = useCallback(async () => {
     try {
-      const res = await fetch(`/api/customers?id=${customerId}`);
+      const res = await cachedFetch(customerUrl, API_CACHE_TTL.LONG_MS);
       const data = await res.json();
       if (!res.ok || !data) throw new Error(data?.error || 'Pelanggan tidak ditemukan');
-      setCustomer(data);
-      setCustomerAddress(data.address || '');
-      setCustomerPhone(data.phone || '');
-      setCustomerPackageId(typeof data.packageId === 'object' && data.packageId ? data.packageId._id : data.packageId || '');
-      if (data.packageId && typeof data.packageId === 'object') setBillingAmount(String(data.packageId.price));
+      applyCustomer(data);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Gagal mengambil data pelanggan');
     }
-  }, [customerId]);
+  }, [customerUrl, applyCustomer]);
 
   const fetchPackages = useCallback(async () => {
     try {
@@ -138,22 +155,30 @@ export default function CustomerDetailPage() {
     }
   }, []);
 
+  const applyBillings = useCallback((data: unknown) => {
+    if (!Array.isArray(data)) return;
+    setBillings(data.filter(Boolean));
+    if (data.length > 0) setShowBillingForm(true);
+    setLoading(false);
+  }, []);
+
   const fetchBillings = useCallback(async () => {
     try {
-      const archiveQuery = isArchiveView ? '&includeArchived=true' : '';
-      const res = await fetch(`/api/billings?customerId=${encodeURIComponent(customerId)}${archiveQuery}`);
+      const res = await cachedFetch(billingsUrl, API_CACHE_TTL.SHORT_MS);
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'Gagal mengambil riwayat tagihan');
-      setBillings(Array.isArray(data) ? data.filter(Boolean) : []);
-      if (Array.isArray(data) && data.length > 0) {
-        setShowBillingForm(true);
-      }
+      applyBillings(data);
     } catch {
       toast.error('Gagal mengambil riwayat tagihan');
     } finally {
       setLoading(false);
     }
-  }, [customerId, isArchiveView]);
+  }, [billingsUrl, applyBillings]);
+
+  useApiCacheSubscription(customerUrl, (json) => {
+    if (json && typeof json === 'object') applyCustomer(json as CustomerDetail);
+  });
+  useApiCacheSubscription(billingsUrl, applyBillings);
 
   useEffect(() => {
     if (!customerId) return;
@@ -229,7 +254,17 @@ export default function CustomerDetailPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal menambah tagihan');
       invalidateApiCache(['/api/billings', '/api/stats', '/api/arrears']);
-      toast.success('Tagihan berhasil ditambahkan');
+      const receivedAmount = Number(data.paymentReceipt?.amount) || 0;
+      const allocationSummary = (Array.isArray(data.allocationUpdates) ? data.allocationUpdates : [])
+        .filter((item: { paidAmount?: number }) => Number(item.paidAmount) > 0)
+        .map((item: { month: string; totalDue?: number; packagePrice?: number; paidAmount?: number }) => {
+          const outstanding = Math.max(0, Number(item.totalDue || item.packagePrice || 0) - Number(item.paidAmount || 0));
+          return `${item.month} ${outstanding > 0 ? `sisa ${formatRupiah(outstanding)}` : 'lunas'}`;
+        })
+        .join(', ');
+      toast.success(receivedAmount > 0 && allocationSummary
+        ? `${formatRupiah(receivedAmount)} diterima. Dialokasikan ke tagihan tertua: ${allocationSummary}.`
+        : 'Tagihan berhasil ditambahkan');
       setBillingAmount('');
       setBillingNote('');
       setBillingStatus('');
@@ -331,6 +366,22 @@ export default function CustomerDetailPage() {
         status: billing.status,
         note: billing.note || '',
       }];
+
+  // shortcut: alokasi dicocokkan lewat catatan pembayaran; simpan receiptId kalau butuh rincian per pembayaran.
+  const getAllocationTargets = (billing: Billing) => {
+    const sourcePeriod = `${billing.month} ${billing.year}`;
+    const totals = new Map<string, number>();
+    for (const other of billings) {
+      for (const payment of other.paymentHistory || []) {
+        if (!payment.isSettlementAllocation) continue;
+        const match = /^(?:Alokasi dari|Pelunasan otomatis dari) pembayaran (.+ \d{4})$/.exec(payment.note || '');
+        if (match?.[1] !== sourcePeriod) continue;
+        const targetPeriod = `${other.month} ${other.year}`;
+        totals.set(targetPeriod, (totals.get(targetPeriod) || 0) + payment.amount);
+      }
+    }
+    return [...totals.entries()].map(([period, amount]) => ({ period, amount }));
+  };
 
   const openBillingDetails = (billingId: string) => {
     setExpandedBillingIds((current) => current.includes(billingId) ? current : [...current, billingId]);
@@ -650,6 +701,7 @@ export default function CustomerDetailPage() {
                 {visibleBillings.map((billing) => {
                   const isExpanded = expandedBillingIds.includes(billing._id);
                   const paymentHistory = getPaymentHistory(billing);
+                  const allocationTargets = getAllocationTargets(billing);
 
                   return (
                     <div key={billing._id} className="overflow-hidden">
@@ -675,7 +727,7 @@ export default function CustomerDetailPage() {
                           {paymentHistory.map((payment, idx) => (
                             <div key={idx} className="relative rounded-panel border border-[var(--ll-line)] p-3 text-xs">
                               <div className="flex justify-between font-medium">
-                                <span>{payment.isSettlementAllocation ? 'Alokasi' : `Bayar #${idx + 1}`}</span>
+                                <span>{payment.isSettlementAllocation ? 'Alokasi' : 'Diterima'}</span>
                                 <span className="text-[var(--ll-accent)]">{formatRupiah(payment.amount)}</span>
                               </div>
                               <p className="mt-1 text-[var(--ll-muted)]">{formatDateTime(payment.addedAt)} oleh {payment.addedBy || 'Admin'}</p>
@@ -689,6 +741,11 @@ export default function CustomerDetailPage() {
                               )}
                             </div>
                           ))}
+                          {allocationTargets.length > 0 && (
+                            <p className="rounded-panel bg-[var(--ll-field)] p-3 text-xs text-[var(--ll-muted)]">
+                              Pembayaran {billing.month} {billing.year} dialokasikan ke: {allocationTargets.map((target) => `${target.period} ${formatRupiah(target.amount)}`).join(', ')}
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>

@@ -92,7 +92,7 @@ export default function BillingListPage() {
   const title = monthlyRecapTitles[type as string] || 'Daftar Pelanggan';
 
   return (
-    <div className="ledger-page min-h-dvh theme-transition">
+    <div className="ledger-page min-h-dvh">
       <LedgerBackdrop />
 
       <main className="relative z-10 mx-auto flex w-full max-w-[1000px] flex-col p-5 pb-24 sm:p-8">

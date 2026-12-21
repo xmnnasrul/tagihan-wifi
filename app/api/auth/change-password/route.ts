@@ -5,6 +5,7 @@ import User from '@/lib/models/User';
 import { COOKIE_NAME } from '@/lib/auth';
 import { getCurrentUser, requireAuthenticatedUser } from '@/lib/session';
 import { writeAuditLog } from '@/lib/audit';
+import { checkLoginRateLimit, clearLoginRateLimit, getPasswordChangeRateLimitKeys } from '@/lib/login-rate-limit';
 
 export async function POST(request: Request) {
   try {
@@ -23,6 +24,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Password saat ini wajib diisi dan password baru minimal 10 karakter' }, { status: 400 });
     }
 
+    const rateLimitKeys = getPasswordChangeRateLimitKeys(currentUser.userId || currentUser.username);
+    const rateLimit = await checkLoginRateLimit(rateLimitKeys);
+    if (rateLimit.limited) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak percobaan. Coba lagi nanti.' },
+        { status: 429, headers: { 'Retry-After': String(rateLimit.retryAfter) } },
+      );
+    }
+
     await connectDB();
     const account = await User.findOne({ username: currentUser.username, isActive: { $ne: false } });
     if (!account || !(await bcrypt.compare(currentPassword, account.password))) {
@@ -37,6 +47,7 @@ export async function POST(request: Request) {
     account.password = await bcrypt.hash(newPassword, 10);
     account.tokenVersion = previousTokenVersion + 1;
     await account.save();
+    await clearLoginRateLimit(rateLimitKeys);
     await writeAuditLog({
       actorUsername: account.username,
       action: accountRole === 'admin' || accountRole === 'superadmin' ? 'admin.password_changed' : 'user.password_changed',

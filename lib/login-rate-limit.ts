@@ -8,6 +8,7 @@ const WINDOW_MS = 15 * 60 * 1000;
 interface RateLimitKey {
   key: string;
   limit: number;
+  clearOnSuccess?: boolean;
 }
 
 let indexesPromise: Promise<void> | null = null;
@@ -23,10 +24,15 @@ export { getClientIp };
 export function getLoginRateLimitKeys(request: Request, username: string): RateLimitKey[] {
   const clientIp = getClientIp(request);
 
-  return getRateLimitRules(clientIp, username).map(({ scope, limit }) => ({
+  return getRateLimitRules(clientIp, username).map(({ scope, limit, clearOnSuccess }) => ({
     key: hashKey(scope),
     limit,
+    clearOnSuccess,
   }));
+}
+
+export function getPasswordChangeRateLimitKeys(account: string): RateLimitKey[] {
+  return [{ key: hashKey(`password-change:${account}`), limit: 5 }];
 }
 
 async function ensureRateLimitIndexes(): Promise<void> {
@@ -82,5 +88,7 @@ export async function checkLoginRateLimit(keys: RateLimitKey[], now = new Date()
 }
 
 export async function clearLoginRateLimit(keys: RateLimitKey[]): Promise<void> {
-  await LoginRateLimit.deleteMany({ key: { $in: keys.map(({ key }) => key) } });
+  const clearable = keys.filter((key) => key.clearOnSuccess);
+  if (!clearable.length) return;
+  await LoginRateLimit.deleteMany({ key: { $in: clearable.map(({ key }) => key) } });
 }

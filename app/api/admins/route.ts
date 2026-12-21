@@ -8,6 +8,7 @@ import { getCurrentUser, requireSuperadmin } from '@/lib/session';
 import { writeAuditLog } from '@/lib/audit';
 import { COOKIE_NAME, signToken } from '@/lib/auth';
 import { getPrimaryRole, normalizeUserRoles, USER_ROLES, UserRole } from '@/lib/roles';
+import { clearServerCache } from '@/lib/server-cache.mjs';
 
 export async function GET() {
   try {
@@ -154,6 +155,7 @@ export async function PATCH(request: Request) {
       admin.role = nextPrimaryRole;
       admin.tokenVersion = previousTokenVersion + 1;
       await admin.save();
+      clearServerCache();
       await writeAuditLog({
         actorUsername: actor?.username || 'Admin',
         action: 'user.roles_updated',
@@ -310,6 +312,9 @@ export async function PATCH(request: Request) {
 
     const previousIsActive = admin.isActive !== false;
     admin.isActive = isActive;
+    if (previousIsActive !== isActive) {
+      admin.tokenVersion = (admin.tokenVersion || 0) + 1;
+    }
     await admin.save();
     await writeAuditLog({
       actorUsername: actor?.username || 'Admin',

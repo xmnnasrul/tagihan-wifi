@@ -4,24 +4,36 @@ import { verifyToken, COOKIE_NAME, TokenPayload } from './auth';
 import { connectDB } from './mongodb';
 import User from './models/User';
 import { canAccessAIChat, canAccessApi, getPrimaryRole, normalizeUserRoles, UserRole } from './roles';
+import { isSessionTokenRevoked } from './session-revocation';
+
+async function getRawToken(): Promise<string | null> {
+  const cookieStore = await cookies();
+  return cookieStore.get(COOKIE_NAME)?.value ?? null;
+}
 
 export async function getCurrentUser(): Promise<TokenPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const token = await getRawToken();
   if (!token) return null;
   return verifyToken(token);
 }
 
 export async function requireAuthenticatedUser(): Promise<NextResponse | null> {
-  const user = await getCurrentUser();
-  if (!user) {
+  const token = await getRawToken();
+  const user = token ? verifyToken(token) : null;
+  if (!token || !user) {
     return NextResponse.json({ error: 'Autentikasi diperlukan' }, { status: 401 });
   }
 
   try {
+    if (await isSessionTokenRevoked(token)) {
+      return NextResponse.json({ error: 'Sesi telah berakhir, silakan masuk kembali' }, { status: 401 });
+    }
     await connectDB();
+    const accountFilter = user.userId
+      ? { _id: user.userId, username: user.username }
+      : { username: user.username };
     const activeUser = await User.findOne({
-      username: user.username,
+      ...accountFilter,
       isActive: { $ne: false },
     }).select('_id role roles tokenVersion').lean();
     if (!activeUser) {
@@ -67,12 +79,17 @@ export async function requireSuperadmin(): Promise<NextResponse | null> {
 }
 
 export async function getAIChatPageAccess(): Promise<{ allowed: boolean; canManageSettings: boolean }> {
-  const user = await getCurrentUser();
-  if (!user) return { allowed: false, canManageSettings: false };
+  const token = await getRawToken();
+  const user = token ? verifyToken(token) : null;
+  if (!token || !user) return { allowed: false, canManageSettings: false };
+  if (await isSessionTokenRevoked(token)) return { allowed: false, canManageSettings: false };
 
   await connectDB();
+  const accountFilter = user.userId
+    ? { _id: user.userId, username: user.username }
+    : { username: user.username };
   const account = await User.findOne({
-    username: user.username,
+    ...accountFilter,
     isActive: { $ne: false },
   }).select('role roles chatAccessEnabled').lean();
   if (!account) return { allowed: false, canManageSettings: false };

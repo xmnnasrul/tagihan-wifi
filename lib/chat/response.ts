@@ -69,18 +69,70 @@ export function getChatAPIErrorMessage(
 
   if (!providerMessage) return summary;
 
-  const safeMessage = providerMessage
-    .replace(/\s+/g, ' ')
-    .slice(0, 300)
-    .split(apiKey || '\u0000')
-    .join('[API Key disamarkan]');
+  const maskKey = (text: string) => text.split(apiKey || '\u0000').join('[API Key disamarkan]');
+  const safeMessage = maskKey(providerMessage.replace(/\s+/g, ' ')).slice(0, 300);
   const requestID = typeof body?.request_id === 'string'
     ? body.request_id
     : typeof body?.requestId === 'string' ? body.requestId : null;
   const safeRequestID = requestID
-    ? requestID.replace(/\s+/g, ' ').slice(0, 100).split(apiKey || '\u0000').join('[API Key disamarkan]')
+    ? maskKey(requestID.replace(/\s+/g, ' ')).slice(0, 100)
     : null;
   return `${summary} Detail: ${safeMessage}${safeRequestID ? ` (request ID: ${safeRequestID})` : ''}`;
+}
+
+// Reads a body as text while enforcing a size limit, so an oversized reply is
+// dropped before it is fully buffered. Returns null when the limit is passed.
+export async function readLimitedResponseText(
+  source: Pick<Response, 'body'>,
+  maxLength: number,
+): Promise<string | null> {
+  if (!source.body) return '';
+  const reader = source.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+      if (text.length > maxLength) {
+        await reader.cancel();
+        return null;
+      }
+    }
+    text += decoder.decode();
+    return text;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+// Passes a stream through while aborting it once it exceeds maxBytes.
+export function limitResponseStream(
+  body: ReadableStream<Uint8Array>,
+  maxBytes: number,
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  let total = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) {
+        controller.close();
+        return;
+      }
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        controller.error(new Error('Respons AI melebihi batas ukuran.'));
+        return;
+      }
+      controller.enqueue(value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
 }
 
 export function removeChatEmoji(text: string): string {

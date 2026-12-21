@@ -11,7 +11,7 @@ export async function GET() {
 
     const ownerScope = await getDataOwnerScope();
     const report = await cachedServerQuery(
-      `${ownerScope.ownerId.toString()}:arrears`,
+      `${ownerScope.ownerId.toString()}:${ownerScope.isSuperadmin ? 'sa' : 'user'}:arrears`,
       ['arrears'],
       SERVER_CACHE_TTL.SHORT_MS,
       () => getArrearsReport(),

@@ -4,20 +4,22 @@ import { connectDB } from '@/lib/mongodb';
 import User from '@/lib/models/User';
 import Package from '@/lib/models/Package';
 import bcrypt from 'bcryptjs';
-import { requireAdmin } from '@/lib/session';
+import { requireSuperadmin } from '@/lib/session';
 
 export async function POST(request: Request) {
   try {
-    if (process.env.NODE_ENV === 'production') {
-      const seedSecret = process.env.SEED_SECRET;
-      if (!seedSecret || request.headers.get('x-seed-secret') !== seedSecret) {
+    const seedSecret = process.env.SEED_SECRET;
+    if (seedSecret) {
+      if (request.headers.get('x-seed-secret') !== seedSecret) {
         return NextResponse.json({ error: 'Tidak ditemukan' }, { status: 404 });
       }
+    } else if (process.env.NODE_ENV !== 'development') {
+      return NextResponse.json({ error: 'Tidak ditemukan' }, { status: 404 });
     }
 
     await connectDB();
     if (await User.exists({})) {
-      const authError = await requireAdmin();
+      const authError = await requireSuperadmin();
       if (authError) return authError;
     }
 
@@ -53,6 +55,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Seed berhasil' });
   } catch (error) {
     logError('POST /api/seed failed:', error);
-    return NextResponse.json({ error: 'Seed gagal: ' + (error as Error).message }, { status: 500 });
+    return NextResponse.json({ error: 'Seed gagal' }, { status: 500 });
   }
 }

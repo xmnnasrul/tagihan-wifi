@@ -67,9 +67,9 @@
     "semantic_hash": ""
   },
   "app/(app)/customers/[id]/page.tsx": {
-    "mtime": 1797833415.8749394,
-    "seen": 1797833445.0706277,
-    "ast_hash": "e27841939ac471a63221dba5b25679a1",
+    "mtime": 1797836898.4738896,
+    "seen": 1797836979.9688246,
+    "ast_hash": "614851cc55a68e9cabd437d2a9712b62",
     "semantic_hash": ""
   },
   "app/(app)/customers/all/page.tsx": {

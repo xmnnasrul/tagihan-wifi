@@ -685,7 +685,7 @@ export default function NavSidebar() {
             aria-controls="mobile-navigation"
             onClick={toggleMobileMenu}
             className={cn(
-              'relative flex h-full w-[4.75rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-field px-1 pb-1 text-micro font-medium transition-[color,transform,background-color] duration-150 hover:bg-transparent motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+              'relative flex h-full w-[4.75rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-field px-1 pb-1 pt-0 text-micro font-medium transition-[color,transform,background-color] duration-150 hover:bg-transparent motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
               mobileOpen
                 ? 'bg-[var(--ll-chip)] text-[var(--ll-ink)]'
                 : isMenuPage ? 'text-[var(--ll-ink)]' : 'text-[var(--ll-muted)] hover:text-[var(--ll-ink)]'
@@ -693,7 +693,9 @@ export default function NavSidebar() {
           >
             <motion.span
               animate={{ rotate: mobileOpen ? 90 : 0 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] }}
+              transition={prefersReducedMotion
+                ? { duration: 0 }
+                : { type: 'tween', duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               className={cn(
                 'flex h-7 w-11 items-center justify-center',
                 (mobileOpen || isMenuPage) && 'text-[var(--ll-accent)]'
@@ -701,7 +703,20 @@ export default function NavSidebar() {
             >
               <MoreHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
             </motion.span>
-            <span className={cn('leading-none', isMenuPage && !mobileOpen && 'font-semibold')}>{mobileOpen ? 'Tutup' : 'Menu'}</span>
+            <span className="relative block h-[11px] overflow-hidden leading-none">
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={mobileOpen ? 'close' : 'menu'}
+                  initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { y: -6, opacity: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+                  className={cn('block leading-none', isMenuPage && !mobileOpen && 'font-semibold')}
+                >
+                  {mobileOpen ? 'Tutup' : 'Menu'}
+                </motion.span>
+              </AnimatePresence>
+            </span>
             {isMenuPage && !mobileOpen && (
               <span aria-hidden="true" className="pointer-events-none absolute bottom-1 h-[2px] w-4 rounded-full bg-[var(--ll-accent)]" />
             )}
@@ -730,7 +745,15 @@ export default function NavSidebar() {
               role="dialog"
               aria-modal="true"
               aria-label="Semua menu"
-              className="pointer-events-auto fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] flex max-h-[72dvh] flex-col overflow-hidden overscroll-contain rounded-sheet border border-[var(--ll-line)] bg-[var(--ll-sheet)] pb-3 shadow-[0_28px_70px_-24px_var(--ll-sheet-shadow)]"
+              className="pointer-events-auto fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] flex max-h-[72dvh] origin-bottom flex-col overflow-hidden overscroll-contain rounded-sheet border border-[var(--ll-line)] bg-[var(--ll-sheet)] pb-3 shadow-[0_28px_70px_-24px_var(--ll-sheet-shadow)]"
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.97, transition: { duration: 0.15, ease: 'easeOut' } }}
+              transition={prefersReducedMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 380, damping: 32, mass: 0.7 }}
               style={prefersReducedMotion ? undefined : { y: sheetDragY }}
               drag={prefersReducedMotion ? false : 'y'}
               dragControls={dragControls}

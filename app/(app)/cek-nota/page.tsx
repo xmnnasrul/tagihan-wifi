@@ -142,7 +142,7 @@ export default function CekNotaPage() {
             <section
               aria-label="Ringkasan pencocokan"
               aria-live="polite"
-              className="grid grid-cols-3 gap-2.5"
+              className="grid grid-cols-2 gap-2.5 sm:grid-cols-3"
             >
               <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5">
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-[var(--ll-accent)]" />
@@ -158,10 +158,10 @@ export default function CekNotaPage() {
                   {checkedCustomers.length}
                 </motion.p>
               </div>
-              <div className="relative overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5">
+              <div className="relative col-span-2 overflow-hidden rounded-card border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2.5 sm:col-span-1">
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-orange-600 dark:bg-orange-400" />
                 <p className="text-micro uppercase tracking-wider text-[var(--ll-muted)]">Total</p>
-                <motion.p key={totalAmount} initial={enterAnimation} animate={{ opacity: 1, y: 0 }} className="mt-1 truncate text-xs font-semibold tabular-nums text-[var(--ll-ink)] sm:text-sm">
+                <motion.p key={totalAmount} initial={enterAnimation} animate={{ opacity: 1, y: 0 }} className="mt-1 break-words text-base font-semibold tabular-nums text-[var(--ll-ink)] sm:text-lg">
                   {formatRupiah(totalAmount)}
                 </motion.p>
               </div>

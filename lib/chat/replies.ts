@@ -5,6 +5,19 @@ import { getRecentChatHistory } from './request.ts';
 import type { ChatPendingLearning } from './learning.ts';
 import { chatSystemPrompt } from './prompt.ts';
 
+const NOTE_DATE_FORMAT = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Asia/Jakarta',
+});
+
+function formatNoteDate(value: unknown) {
+  if (typeof value !== 'string') return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : NOTE_DATE_FORMAT.format(date);
+}
+
 export function getChatNoDataReply(value: unknown): string | null {
   if (
     typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -249,8 +262,12 @@ export function getChatNotesReply(value: unknown): string | null {
     return [note];
   });
   if (notes.length === 0) return null;
-  const numberedNotes = notes.map((note, index) =>
-    `${index + 1}. [${note.completed === true ? 'Selesai' : 'Belum selesai'}] ${String(note.text).trim()}`);
+  const numberedNotes = notes.map((note, index) => {
+    const customerName = typeof note.customerName === 'string' ? note.customerName.trim() : '';
+    const createdAt = formatNoteDate(note.createdAt);
+    const meta = [customerName, createdAt].filter(Boolean).join(' · ');
+    return `${index + 1}. [${note.completed === true ? 'Selesai' : 'Belum selesai'}]${meta ? ` ${meta} —` : ''} ${String(note.text).trim()}`;
+  });
 
   const truncatedNote = data.notesTruncated === true
     ? '\n\nHasil dibatasi hingga 20 catatan terbaru.'

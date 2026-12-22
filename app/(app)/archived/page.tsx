@@ -5,10 +5,13 @@ import Link from 'next/link';
 import {
   AlertCircle,
   Archive,
+  CalendarDays,
   Eye,
   Loader2,
   MapPin,
   MoreHorizontal,
+  NotebookPen,
+  Pin,
   RotateCcw,
   Search,
   SearchX,
@@ -40,6 +43,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
+import { formatDateKey, formatNoteDateTime, isOverdue, jakartaToday, sortNotes } from '@/lib/notes.mjs';
 
 interface ArchivedCustomer {
   _id: string;
@@ -49,6 +53,17 @@ interface ArchivedCustomer {
   archivedAt: string | null;
   createdAt?: string;
   createdBy?: string;
+}
+
+interface ArchivedNote {
+  _id: string;
+  text: string;
+  completed: boolean;
+  pinned: boolean;
+  remindOn: string | null;
+  customer: { _id: string; name: string; status: 'active' | 'inactive'; archivedAt: string | null } | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface ArchiveGroup {
@@ -168,6 +183,12 @@ export default function ArchivedCustomersPage() {
   const [customerToDelete, setCustomerToDelete] = useState<ArchivedCustomer | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [view, setView] = useState<'customers' | 'notes'>('customers');
+  const [archivedNotes, setArchivedNotes] = useState<ArchivedNote[]>([]);
+  const [notesLoading, setNotesLoading] = useState(false);
+  const [notesError, setNotesError] = useState('');
+  const [notesReloadKey, setNotesReloadKey] = useState(0);
+  const [noteSearch, setNoteSearch] = useState('');
 
   useEffect(() => {
     let isCurrentRequest = true;
@@ -196,6 +217,33 @@ export default function ArchivedCustomersPage() {
       isCurrentRequest = false;
     };
   }, [reloadKey]);
+
+  useEffect(() => {
+    if (view !== 'notes') return;
+    let isCurrentRequest = true;
+
+    async function fetchArchivedNotes() {
+      setNotesLoading(true);
+      setNotesError('');
+      try {
+        const res = await fetch('/api/notes?archived=true');
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data)) throw new Error(data.error || 'Gagal memuat catatan arsip');
+        if (isCurrentRequest) {
+          setArchivedNotes(sortNotes(data));
+        }
+      } catch (err) {
+        if (isCurrentRequest) setNotesError(err instanceof Error ? err.message : 'Gagal memuat catatan arsip');
+      } finally {
+        if (isCurrentRequest) setNotesLoading(false);
+      }
+    }
+
+    void fetchArchivedNotes();
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [view, notesReloadKey]);
 
   const isSearching = search.trim().length > 0;
 
@@ -246,6 +294,33 @@ export default function ArchivedCustomersPage() {
       }));
   }, [filteredCustomers]);
 
+  const filteredNotes = useMemo(() => {
+    const query = noteSearch.trim().toLocaleLowerCase('id-ID');
+    if (!query) return archivedNotes;
+    return archivedNotes.filter((note) =>
+      note.text.toLocaleLowerCase('id-ID').includes(query)
+      || note.customer?.name.toLocaleLowerCase('id-ID').includes(query)
+    );
+  }, [archivedNotes, noteSearch]);
+
+  const noteGroups = useMemo(() => {
+    const groups = new Map<string, { customerId: string; customerName: string; notes: ArchivedNote[] }>();
+    filteredNotes.forEach((note) => {
+      const customerId = note.customer?._id ?? 'unknown';
+      const customerName = note.customer?.name ?? 'Pelanggan tidak tersedia';
+      const group = groups.get(customerId);
+      if (group) {
+        group.notes.push(note);
+      } else {
+        groups.set(customerId, { customerId, customerName, notes: [note] });
+      }
+    });
+    return Array.from(groups.values())
+      .sort((a, b) => a.customerName.localeCompare(b.customerName, 'id-ID'));
+  }, [filteredNotes]);
+
+  const today = jakartaToday();
+
   const cardVariants: Variants = {
     hidden: { opacity: 0, y: 6 },
     visible: (index: number) => ({
@@ -288,7 +363,7 @@ export default function ArchivedCustomersPage() {
       setCustomers((current) => current.filter((customer) => customer._id !== customerToDelete._id));
       setCustomerToDelete(null);
       toast.success('Pelanggan dihapus permanen', {
-        description: 'Data pelanggan beserta riwayat tagihannya sudah dihapus.',
+        description: 'Data pelanggan, riwayat tagihan, dan catatannya sudah dihapus.',
       });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal menghapus pelanggan');
@@ -318,12 +393,37 @@ export default function ArchivedCustomersPage() {
       <LedgerPageIntro
         id="archived-title"
         title="Arsip Pelanggan."
-        description="Pelanggan yang sudah berhenti berlangganan, dikelompokkan per bulan arsip."
+        description="Pelanggan yang sudah berhenti berlangganan beserta catatannya, dikelompokkan per bulan arsip."
         breadcrumb={['Nama', 'Paket', 'Bulan']}
       />
 
         <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
           <div className="mx-auto w-full max-w-5xl space-y-5">
+            <div className="inline-flex w-full max-w-sm items-center gap-1 rounded-field border border-[var(--ll-line)] bg-[var(--ll-field)] p-1" role="group" aria-label="Tampilan arsip">
+              {([
+                { key: 'customers' as const, label: 'Pelanggan', icon: Archive },
+                { key: 'notes' as const, label: 'Catatan', icon: NotebookPen },
+              ]).map(({ key, label, icon: Icon }) => {
+                const active = view === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setView(key)}
+                    className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ll-sheet)] ${
+                      active ? 'bg-[var(--ll-cta)] text-[var(--ll-cta-ink)]' : 'text-[var(--ll-muted)] hover:bg-[var(--ll-field)] hover:text-[var(--ll-ink)]'
+                    }`}
+                  >
+                    <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {view === 'customers' ? (
+              <>
             {!loading && !error && customers.length > 0 && (
               <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0 }}
@@ -588,6 +688,125 @@ export default function ArchivedCustomersPage() {
                 </motion.div>
               )}
             </AnimatePresence>
+              </>
+            ) : (
+              <div className="space-y-5">
+                {archivedNotes.length > 0 && (
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-placeholder)]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={noteSearch}
+                      onChange={(event) => setNoteSearch(event.target.value)}
+                      placeholder="Cari catatan atau pelanggan"
+                      aria-label="Cari catatan arsip berdasarkan isi atau pelanggan"
+                      className="ledger-field ledger-field-with-icon pr-12 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                    />
+                    {noteSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setNoteSearch('')}
+                        className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-chip)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                        aria-label="Hapus pencarian catatan"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {notesLoading ? (
+                  <div role="status" className="flex items-center gap-2 py-10 text-sm text-[var(--ll-muted)]">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat catatan…
+                  </div>
+                ) : notesError ? (
+                  <div role="alert" className="rounded-panel border border-[var(--ll-line)] bg-[var(--ll-error-bg)] px-5 py-8 text-center">
+                    <AlertCircle className="mx-auto h-7 w-7 text-[var(--ll-error-ink)]" aria-hidden="true" />
+                    <h2 className="mt-3 text-sm font-semibold text-[var(--ll-error-ink)]">Gagal memuat catatan arsip</h2>
+                    <p className="mx-auto mt-1 max-w-[38ch] text-sm leading-6 text-[var(--ll-error-ink)]/80">{notesError}</p>
+                    <button
+                      type="button"
+                      className="ledger-cta mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-label font-medium"
+                      onClick={() => setNotesReloadKey((value) => value + 1)}
+                    >
+                      Coba lagi
+                    </button>
+                  </div>
+                ) : noteGroups.length === 0 ? (
+                  <div className="rounded-panel border border-dashed border-[var(--ll-line)] px-6 py-12 text-center">
+                    <NotebookPen className="mx-auto h-8 w-8 text-[var(--ll-muted)]/60" aria-hidden="true" />
+                    <h2 className="mt-3 text-sm font-semibold text-[var(--ll-ink)]">
+                      {noteSearch ? 'Catatan tidak ditemukan' : 'Belum ada catatan arsip'}
+                    </h2>
+                    <p className="mx-auto mt-1 max-w-[42ch] text-sm leading-6 text-[var(--ll-muted)]">
+                      {noteSearch
+                        ? `Tidak ada catatan yang cocok dengan “${noteSearch.trim()}”.`
+                        : 'Catatan milik pelanggan yang diarsipkan akan muncul di sini. Pulihkan pelanggan untuk mengembalikannya ke halaman catatan.'}
+                    </p>
+                    {noteSearch && (
+                      <button type="button" className={`mt-5 ${outlineButton}`} onClick={() => setNoteSearch('')}>
+                        Hapus pencarian
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {noteGroups.map((group) => (
+                      <section key={group.customerId} aria-labelledby={`archive-note-${group.customerId}`}>
+                        <div className="mb-2 flex items-center gap-3 px-1">
+                          <h2 id={`archive-note-${group.customerId}`} className="ledger-mono text-[var(--ll-muted)]">
+                            {group.customerId === 'unknown' ? (
+                              group.customerName
+                            ) : (
+                              <Link
+                                href={`/customers/${group.customerId}?archived=true`}
+                                className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                              >
+                                {group.customerName}
+                              </Link>
+                            )}
+                          </h2>
+                          <span className="text-mini tabular-nums text-[var(--ll-muted)]/70">
+                            {group.notes.length} catatan
+                          </span>
+                          <span className="h-px flex-1 bg-[var(--ll-line)]" aria-hidden="true" />
+                        </div>
+                        <div className="divide-y divide-[var(--ll-line)] overflow-hidden rounded-panel border border-[var(--ll-line)] bg-[var(--ll-field)]">
+                          {group.notes.map((note) => {
+                            const overdue = isOverdue(note, today);
+                            return (
+                              <article key={note._id} className="px-3.5 py-3">
+                                <p className={`whitespace-pre-wrap break-words text-sm leading-6 ${note.completed ? 'text-[var(--ll-muted)] line-through' : 'text-[var(--ll-ink)]'}`}>
+                                  {note.text}
+                                </p>
+                                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-[var(--ll-muted)]">
+                                  <span className="tabular-nums">{formatNoteDateTime(note.createdAt)}</span>
+                                  {note.pinned && (
+                                    <span className="flex items-center gap-1 font-medium text-[var(--ll-accent)]">
+                                      <Pin aria-hidden="true" className="h-3 w-3 fill-current" /> Disematkan
+                                    </span>
+                                  )}
+                                  {note.remindOn && (
+                                    <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 ${overdue ? 'bg-[var(--ll-error-bg)] font-medium text-[var(--ll-error-ink)]' : 'bg-[var(--ll-chip)]'}`}>
+                                      <CalendarDays aria-hidden="true" className="h-3 w-3" />
+                                      {formatDateKey(note.remindOn)}{overdue ? ' (lewat)' : ''}
+                                    </span>
+                                  )}
+                                  {note.completed && <span className="font-medium text-[var(--ll-accent)]">Selesai</span>}
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
 
@@ -602,7 +821,7 @@ export default function ArchivedCustomersPage() {
             <AlertDialogHeader>
               <AlertDialogTitle className="ledger-mono text-[var(--ll-muted)]">Hapus Pelanggan Permanen?</AlertDialogTitle>
               <AlertDialogDescription className="text-[var(--ll-ink)]">
-                Data pelanggan {customerToDelete?.name} beserta seluruh riwayat tagihannya akan dihapus permanen dan tidak dapat dipulihkan.
+                Data pelanggan {customerToDelete?.name} beserta seluruh riwayat tagihan dan catatannya akan dihapus permanen dan tidak dapat dipulihkan.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="pt-4">

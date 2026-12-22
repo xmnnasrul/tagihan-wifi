@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, MapPin, Wifi, Loader2, Trash2, Pencil, AlertCircle, Archive, ChevronDown } from 'lucide-react';
+import { ArrowLeft, MapPin, Wifi, Loader2, Trash2, Pencil, AlertCircle, Archive, ChevronDown, CalendarDays, Plus, Pin } from 'lucide-react';
 import { toast } from 'sonner';
 import ThemeToggle from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
@@ -33,12 +33,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 import PageSkeleton from '@/components/PageSkeleton';
 import { useCurrentUser } from '@/components/CurrentUserProvider';
 import { getBillingOutstandingAmount, getBillingPaidAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { isPositiveAmount, isValidOptionalPhoneNumber } from '@/lib/form-validation';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
-import { formatRupiah } from '@/lib/utils';
+import { formatDateKey, formatNoteDateTime, isOverdue, jakartaToday, sortNotes } from '@/lib/notes.mjs';
+import { formatRupiah, cn } from '@/lib/utils';
 import { API_CACHE_TTL, cachedFetch, invalidateApiCache } from '@/lib/api-cache.mjs';
 import { useApiCacheSubscription } from '@/hooks/use-api-cache-subscription';
 import LedgerPage from '@/components/LedgerPage';
@@ -84,6 +86,17 @@ interface CustomerDetail {
   phone?: string;
   status?: 'active' | 'inactive';
   packageId?: Package | string | null;
+  ownerId?: string;
+}
+
+interface CustomerNote {
+  _id: string;
+  text: string;
+  completed: boolean;
+  pinned: boolean;
+  remindOn: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export default function CustomerDetailPage() {
@@ -99,11 +112,18 @@ export default function CustomerDetailPage() {
   const billingsUrl = customerId
     ? `/api/billings?customerId=${encodeURIComponent(customerId)}${isArchiveView ? '&includeArchived=true' : ''}`
     : '';
+  const notesUrl = customerId ? `/api/notes?customerId=${encodeURIComponent(customerId)}` : '';
   const [customer, setCustomer] = useState<CustomerDetail | null>(null);
   const [packages, setPackages] = useState<Package[]>([]);
   const [billings, setBillings] = useState<Billing[]>([]);
+  const [notes, setNotes] = useState<CustomerNote[]>([]);
+  const [notesLoading, setNotesLoading] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [noteRemind, setNoteRemind] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
   const [loading, setLoading] = useState(true);
   const [savingCustomer, setSavingCustomer] = useState(false);
+  const [customerNameInput, setCustomerNameInput] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerPackageId, setCustomerPackageId] = useState('');
@@ -127,6 +147,7 @@ export default function CustomerDetailPage() {
 
   const applyCustomer = useCallback((data: CustomerDetail) => {
     setCustomer(data);
+    setCustomerNameInput(data.name || '');
     setCustomerAddress(data.address || '');
     setCustomerPhone(data.phone || '');
     setCustomerPackageId(typeof data.packageId === 'object' && data.packageId ? data.packageId._id : data.packageId || '');
@@ -175,10 +196,27 @@ export default function CustomerDetailPage() {
     }
   }, [billingsUrl, applyBillings]);
 
+  const fetchNotes = useCallback(async () => {
+    if (!notesUrl) return;
+    setNotesLoading(true);
+    try {
+      const res = await fetch(notesUrl);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Gagal mengambil catatan');
+      setNotes(sortNotes(Array.isArray(data) ? data : []));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Gagal mengambil catatan');
+    } finally {
+      setNotesLoading(false);
+    }
+  }, [notesUrl]);
+
   useApiCacheSubscription(customerUrl, (json) => {
     if (json && typeof json === 'object') applyCustomer(json as CustomerDetail);
   });
   useApiCacheSubscription(billingsUrl, applyBillings);
+
+  const ownsCustomer = Boolean(customer?.ownerId && currentUser?.id && customer.ownerId === currentUser.id);
 
   useEffect(() => {
     if (!customerId) return;
@@ -187,8 +225,16 @@ export default function CustomerDetailPage() {
     fetchPackages();
   }, [customerId, fetchCustomer, fetchBillings, fetchPackages]);
 
+  useEffect(() => {
+    if (ownsCustomer) void fetchNotes();
+  }, [ownsCustomer, fetchNotes]);
+
   const handleSaveCustomer = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!customerNameInput.trim()) {
+      toast.error('Nama pelanggan wajib diisi.');
+      return;
+    }
     if (!isValidOptionalPhoneNumber(customerPhone)) {
       toast.error('Nomor HP harus berisi 8-15 angka.');
       return;
@@ -198,18 +244,45 @@ export default function CustomerDetailPage() {
       const res = await fetch('/api/customers', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: customerId, address: customerAddress, phone: customerPhone, packageId: customerPackageId }),
+        body: JSON.stringify({ id: customerId, name: customerNameInput.trim(), address: customerAddress, phone: customerPhone, packageId: customerPackageId }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal memperbarui pelanggan');
       invalidateApiCache(['/api/customers', '/api/billings', '/api/stats', '/api/arrears']);
-      setCustomer(data);
+      applyCustomer(data);
       setEditingCustomer(false);
       toast.success('Data pelanggan berhasil diperbarui');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Gagal memperbarui pelanggan');
     } finally {
       setSavingCustomer(false);
+    }
+  };
+
+  const handleAddNote = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const value = noteText.trim();
+    if (!value) {
+      toast.error('Catatan tidak boleh kosong.');
+      return;
+    }
+    setSavingNote(true);
+    try {
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: value, customerId, remindOn: noteRemind || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan catatan');
+      setNotes((current) => sortNotes([data, ...current]));
+      setNoteText('');
+      setNoteRemind('');
+      toast.success('Catatan ditambahkan');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Gagal menyimpan catatan');
+    } finally {
+      setSavingNote(false);
     }
   };
 
@@ -430,6 +503,7 @@ export default function CustomerDetailPage() {
 
   const displayCustomerName = customer?.name || customerName;
   const isArchived = customer?.status === 'inactive';
+  const today = jakartaToday();
   const currentPackage = customer?.packageId && typeof customer.packageId === 'object' ? customer.packageId : null;
   const selectedBilling = billings.find((billing) => billing.month === billingMonth && billing.year === Number(billingYear));
   const selectedPeriod = getMonthPeriodIndex(billingMonth, Number(billingYear));
@@ -536,6 +610,10 @@ export default function CustomerDetailPage() {
             {editingCustomer ? (
               <form onSubmit={handleSaveCustomer} className="space-y-4">
                 <div className="group">
+                  <Label htmlFor="customer-name" className="mb-2 block text-label font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Nama</Label>
+                  <input id="customer-name" value={customerNameInput} onChange={(e) => setCustomerNameInput(e.target.value)} className="ledger-field" required />
+                </div>
+                <div className="group">
                   <Label htmlFor="customer-address" className="mb-2 block text-label font-medium text-[var(--ll-ink)] group-focus-within:text-[var(--ll-accent)]">Alamat</Label>
                   <input id="customer-address" value={customerAddress} onChange={(e) => setCustomerAddress(e.target.value)} className="ledger-field" />
                 </div>
@@ -584,6 +662,97 @@ export default function CustomerDetailPage() {
               </div>
             )}
           </section>
+
+          {canManageData && ownsCustomer && (
+            <section className="space-y-4 pt-4 border-t border-[var(--ll-line)]" aria-labelledby="customer-notes-title">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="customer-notes-title" className="ledger-mono text-[var(--ll-muted)]">Catatan Pelanggan</h2>
+                <Link
+                  href={`/notes?customerId=${encodeURIComponent(customerId)}`}
+                  className="rounded-sm text-xs font-medium text-[var(--ll-accent)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                >
+                  Kelola semua
+                </Link>
+              </div>
+
+              {!isArchived && (
+                <form onSubmit={handleAddNote} className="space-y-3 rounded-panel border border-[var(--ll-line)] p-3.5">
+                  <label htmlFor="customer-note-text" className="sr-only">Catatan baru</label>
+                  <textarea
+                    id="customer-note-text"
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value.slice(0, 500))}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Tulis catatan untuk pelanggan ini…"
+                    className="ledger-textarea ledger-field"
+                  />
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <span className="block text-mini font-medium text-[var(--ll-muted)]">Pengingat (opsional)</span>
+                      <DatePicker
+                        id="customer-note-remind"
+                        value={noteRemind}
+                        onChange={setNoteRemind}
+                        ariaLabel="Pengingat catatan"
+                        className="ledger-field-sm"
+                      />
+                    </div>
+                    <Button type="submit" disabled={!noteText.trim() || savingNote} aria-busy={savingNote} className="h-11 min-h-11 px-4 text-label">
+                      {savingNote
+                        ? <Loader2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        : <Plus aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />}
+                      Simpan
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              {notesLoading ? (
+                <p role="status" className="flex items-center gap-2 py-4 text-sm text-[var(--ll-muted)]">
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat catatan…
+                </p>
+              ) : notes.length === 0 ? (
+                <p className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-6 text-center text-sm text-[var(--ll-muted)]">
+                  Belum ada catatan untuk pelanggan ini.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {notes.map((note) => {
+                    const overdue = isOverdue(note, today);
+                    return (
+                      <li key={note._id} className="rounded-panel border border-[var(--ll-line)] px-3.5 py-3">
+                        <p className={cn(
+                          'whitespace-pre-wrap break-words text-sm leading-6',
+                          note.completed ? 'text-[var(--ll-muted)] line-through' : 'text-[var(--ll-ink)]'
+                        )}>
+                          {note.text}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-[var(--ll-muted)]">
+                          <span className="tabular-nums">{formatNoteDateTime(note.createdAt)}</span>
+                          {note.pinned && (
+                            <span className="flex items-center gap-1 font-medium text-[var(--ll-accent)]">
+                              <Pin aria-hidden="true" className="h-3 w-3 fill-current" /> Disematkan
+                            </span>
+                          )}
+                          {note.remindOn && (
+                            <span className={cn(
+                              'flex items-center gap-1 rounded-full px-2 py-0.5',
+                              overdue ? 'bg-[var(--ll-error-bg)] font-medium text-[var(--ll-error-ink)]' : 'bg-[var(--ll-chip)]'
+                            )}>
+                              <CalendarDays aria-hidden="true" className="h-3 w-3" />
+                              {formatDateKey(note.remindOn)}{overdue ? ' (lewat)' : ''}
+                            </span>
+                          )}
+                          {note.completed && <span className="font-medium text-[var(--ll-accent)]">Selesai</span>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
 
           {canManageData && !isArchived && showBillingForm && (
             <section className="space-y-6 pt-4 border-t border-[var(--ll-line)]">

@@ -1,12 +1,29 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CalendarDays, Check, Loader2, MoreVertical, NotebookPen, Pencil, Pin, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Loader2,
+  MoreVertical,
+  NotebookPen,
+  Pencil,
+  Pin,
+  Plus,
+  Search,
+  Trash2,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,62 +41,202 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
+import { useCurrentUser } from '@/components/CurrentUserProvider';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import PageSkeleton from '@/components/PageSkeleton';
 import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
+import { cn } from '@/lib/utils';
+import {
+  formatDateKey,
+  formatNoteDateTime,
+  isEdited,
+  isOverdue,
+  jakartaToday,
+  sortNotes,
+} from '@/lib/notes.mjs';
+
+interface NoteCustomer {
+  _id: string;
+  name: string;
+  status: 'active' | 'inactive';
+  archivedAt: string | null;
+}
 
 interface Note {
   _id: string;
   text: string;
   completed: boolean;
   pinned: boolean;
-  tags: string[];
   remindOn: string | null;
+  customer: NoteCustomer | null;
   createdAt: string;
+  updatedAt: string;
+}
+
+interface CustomerOption {
+  _id: string;
+  name: string;
+  address?: string;
+  ownerId?: string;
 }
 
 type Filter = 'all' | 'open' | 'done';
 
-const DATE_FORMAT = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+function CustomerPicker({
+  id,
+  value,
+  onChange,
+  label = 'Pelanggan (opsional)',
+}: {
+  id: string;
+  value: CustomerOption | null;
+  onChange: (customer: CustomerOption | null) => void;
+  label?: string;
+}) {
+  const currentUser = useCurrentUser();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<CustomerOption[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-const CREATED_FORMAT = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Asia/Jakarta',
-});
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const params = new URLSearchParams({ searchFields: 'name,address' });
+        if (query.trim()) params.set('search', query.trim());
+        const response = await fetch(`/api/customers?${params.toString()}`, { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Gagal memuat pelanggan');
+        const list: CustomerOption[] = Array.isArray(data) ? data : [];
+        setResults(
+          currentUser?.role === 'superadmin' && currentUser.id
+            ? list.filter((customer) => customer.ownerId === currentUser.id)
+            : list
+        );
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setResults([]);
+        setError(err instanceof Error ? err.message : 'Gagal memuat pelanggan');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 220);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
+  }, [open, query, currentUser?.role, currentUser?.id]);
 
-function formatDateKey(value: string) {
-  return DATE_FORMAT.format(new Date(`${value}T00:00:00Z`));
-}
-
-function jakartaToday() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-}
-
-function parseTagsInput(value: string): string[] | null {
-  const tags = [...new Set(value.split(',').map((tag) => tag.trim()).filter(Boolean))];
-  if (tags.length > 5 || tags.some((tag) => tag.length > 24)) return null;
-  return tags;
-}
-
-function sortNotes(notes: Note[]) {
-  return notes.toSorted(
-    (a, b) =>
-      Number(b.pinned) - Number(a.pinned) ||
-      Number(a.completed) - Number(b.completed) ||
-      Date.parse(b.createdAt) - Date.parse(a.createdAt)
+  return (
+    <div className="space-y-1.5">
+      <span id={`${id}-label`} className="block text-mini font-medium text-[var(--ll-muted)]">
+        {label}
+      </span>
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setQuery('');
+        }}
+      >
+        <div className="flex items-center gap-2">
+          <PopoverTrigger asChild>
+            <button
+              id={id}
+              type="button"
+              aria-labelledby={`${id}-label`}
+              className={cn(
+                'ledger-field ledger-field-sm flex min-h-11 w-full items-center gap-2 text-left focus-visible:outline-none',
+                !value && 'text-[var(--ll-placeholder)]'
+              )}
+            >
+              <UserRound aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--ll-placeholder)]" />
+              <span className="truncate">{value ? value.name : 'Tautkan pelanggan'}</span>
+              <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 shrink-0 text-[var(--ll-muted)]" />
+            </button>
+          </PopoverTrigger>
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange(null)}
+              aria-label={`Lepas pelanggan ${value.name}`}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-field-active)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] p-2">
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-muted)]"
+            />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Cari nama atau alamat"
+              aria-label="Cari pelanggan"
+              autoFocus
+              className="ledger-field ledger-field-with-icon ledger-field-sm pr-3 focus-visible:outline-none"
+            />
+          </div>
+          <div className="mt-2 max-h-64 overflow-y-auto overscroll-contain" aria-live="polite">
+            {loading ? (
+              <p className="flex items-center gap-2 px-3 py-4 text-sm text-[var(--ll-muted)]">
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Memuat pelanggan…
+              </p>
+            ) : error ? (
+              <p className="px-3 py-4 text-sm text-[var(--ll-error-ink)]">{error}</p>
+            ) : results.length === 0 ? (
+              <p className="px-3 py-4 text-sm text-[var(--ll-muted)]">Pelanggan aktif tidak ditemukan.</p>
+            ) : (
+              <ul className="space-y-0.5">
+                {results.map((customer) => (
+                  <li key={customer._id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChange(customer);
+                        setOpen(false);
+                        setQuery('');
+                      }}
+                      aria-pressed={value?._id === customer._id}
+                      className={cn(
+                        'flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]',
+                        value?._id === customer._id
+                          ? 'bg-[var(--ll-field-active)] text-[var(--ll-ink)]'
+                          : 'text-[var(--ll-ink)] hover:bg-[var(--ll-field)]'
+                      )}
+                    >
+                      <span className="truncate text-sm font-medium">{customer.name}</span>
+                      {customer.address && (
+                        <span className="w-full truncate text-mini text-[var(--ll-muted)]">{customer.address}</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }
 
-export default function NotesPage() {
+function NotesPageContent() {
+  const searchParams = useSearchParams();
+  const currentUser = useCurrentUser();
+  const linkedCustomerId = searchParams.get('customerId');
   const [notes, setNotes] = useState<Note[]>([]);
   const [text, setText] = useState('');
-  const [formTags, setFormTags] = useState('');
+  const [formCustomer, setFormCustomer] = useState<CustomerOption | null>(null);
   const [formRemind, setFormRemind] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -87,13 +244,20 @@ export default function NotesPage() {
   const [deleteTarget, setDeleteTarget] = useState<Note | null>(null);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
+  const [viewCustomer, setViewCustomer] = useState<CustomerOption | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
-  const [editTags, setEditTags] = useState('');
   const [editRemind, setEditRemind] = useState('');
+  const [editCustomer, setEditCustomer] = useState<CustomerOption | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const isDesktop = useMediaQuery('(min-width: 60rem)');
   const reduced = useReducedMotion();
   const today = jakartaToday();
+
+  useEffect(() => {
+    if (isDesktop) setComposerOpen(true);
+  }, [isDesktop]);
 
   const loadNotes = useCallback(async () => {
     setLoadError(false);
@@ -101,7 +265,7 @@ export default function NotesPage() {
       const response = await fetch('/api/notes');
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal memuat catatan');
-      setNotes(data);
+      setNotes(sortNotes(Array.isArray(data) ? data : []));
     } catch (error) {
       setLoadError(true);
       toast.error(error instanceof Error ? error.message : 'Gagal memuat catatan');
@@ -110,7 +274,35 @@ export default function NotesPage() {
     }
   }, []);
 
-  useEffect(() => { void loadNotes(); }, [loadNotes]);
+  useEffect(() => {
+    void loadNotes();
+  }, [loadNotes]);
+
+  useEffect(() => {
+    if (!linkedCustomerId || !currentUser) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/customers?id=${encodeURIComponent(linkedCustomerId)}`);
+        const data = await response.json();
+        if (!response.ok || !data?._id || cancelled) return;
+        if (data.ownerId && data.ownerId !== currentUser.id) return;
+        const customer: CustomerOption = {
+          _id: data._id,
+          name: data.name,
+          address: data.address,
+          ownerId: data.ownerId,
+        };
+        setViewCustomer(customer);
+        setFormCustomer(customer);
+      } catch {
+        // Deep link is an enhancement; the page still works without it.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [linkedCustomerId, currentUser]);
 
   const addNote = async (event: FormEvent) => {
     event.preventDefault();
@@ -123,24 +315,22 @@ export default function NotesPage() {
       toast.error('Catatan maksimal 500 karakter.');
       return;
     }
-    const tags = parseTagsInput(formTags);
-    if (tags === null) {
-      toast.error('Maksimal 5 tag, tiap tag maksimal 24 karakter.');
-      return;
-    }
     if (saving) return;
     setSaving(true);
     try {
       const response = await fetch('/api/notes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: value, tags, remindOn: formRemind || null }),
+        body: JSON.stringify({
+          text: value,
+          remindOn: formRemind || null,
+          customerId: formCustomer?._id ?? null,
+        }),
       });
       const note = await response.json();
       if (!response.ok) throw new Error(note.error || 'Gagal menyimpan catatan');
       setNotes((current) => sortNotes([note, ...current]));
       setText('');
-      setFormTags('');
       setFormRemind('');
       toast.success('Catatan ditambahkan');
     } catch (error) {
@@ -197,15 +387,15 @@ export default function NotesPage() {
   const startEdit = (note: Note) => {
     setEditingId(note._id);
     setEditText(note.text);
-    setEditTags(note.tags.join(', '));
     setEditRemind(note.remindOn ?? '');
+    setEditCustomer(note.customer ? { _id: note.customer._id, name: note.customer.name } : null);
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setEditText('');
-    setEditTags('');
     setEditRemind('');
+    setEditCustomer(null);
   };
 
   const saveEdit = async (note: Note) => {
@@ -214,13 +404,11 @@ export default function NotesPage() {
       toast.error('Catatan tidak boleh kosong.');
       return;
     }
-    const tags = parseTagsInput(editTags);
-    if (tags === null) {
-      toast.error('Maksimal 5 tag, tiap tag maksimal 24 karakter.');
-      return;
-    }
     const remindOn = editRemind || null;
-    const unchanged = value === note.text && tags.join('|') === note.tags.join('|') && remindOn === note.remindOn;
+    const customerId = editCustomer?._id ?? null;
+    const unchanged = value === note.text
+      && remindOn === note.remindOn
+      && customerId === (note.customer?._id ?? null);
     if (unchanged) {
       cancelEdit();
       return;
@@ -231,13 +419,11 @@ export default function NotesPage() {
       const response = await fetch('/api/notes', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: note._id, text: value, tags, remindOn }),
+        body: JSON.stringify({ id: note._id, text: value, remindOn, customerId }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal menyimpan perubahan');
-      setNotes((current) => sortNotes(current.map((item) => item._id === note._id
-        ? { ...item, text: data.text, tags: data.tags, remindOn: data.remindOn }
-        : item)));
+      setNotes((current) => sortNotes(current.map((item) => item._id === note._id ? data : item)));
       cancelEdit();
       toast.success('Catatan diperbarui');
     } catch (error) {
@@ -247,13 +433,19 @@ export default function NotesPage() {
     }
   };
 
+  const scopedNotes = useMemo(
+    () => (viewCustomer ? notes.filter((note) => note.customer?._id === viewCustomer._id) : notes),
+    [notes, viewCustomer]
+  );
+
   const searchedNotes = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return notes;
-    return notes.filter((note) =>
-      note.text.toLowerCase().includes(query) || note.tags.some((tag) => tag.toLowerCase().includes(query))
+    if (!query) return scopedNotes;
+    return scopedNotes.filter((note) =>
+      note.text.toLowerCase().includes(query)
+      || note.customer?.name.toLowerCase().includes(query)
     );
-  }, [notes, search]);
+  }, [scopedNotes, search]);
 
   const openCount = searchedNotes.filter((note) => !note.completed).length;
   const doneCount = searchedNotes.filter((note) => note.completed).length;
@@ -286,14 +478,18 @@ export default function NotesPage() {
       <LedgerPageIntro
         id="notes-title"
         title="Catatan."
-        description="Pengingat operasional pelanggan WiFi, tersimpan untuk akun admin ini."
-        breadcrumb={['Pengingat', 'Pelanggan', 'Lapangan']}
+        description="Pengingat operasional pelanggan WiFi, privat untuk akun admin ini."
+        breadcrumb={['Pengingat', 'Pelanggan', 'Pribadi']}
       />
 
       <section className="ledger-sheet mt-auto rounded-t-sheet px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-6 sm:px-8 md:my-4 md:rounded-sheet md:pb-8">
-        <div className="space-y-6">
-          {CardForm()}
-          {NotesList()}
+        <div className="grid gap-6 min-[60rem]:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] min-[60rem]:items-start min-[60rem]:gap-8">
+          <div className="min-[60rem]:sticky min-[60rem]:top-6">
+            {CardForm()}
+          </div>
+          <div className="min-w-0">
+            {NotesList()}
+          </div>
         </div>
       </section>
     </LedgerPage>
@@ -302,64 +498,77 @@ export default function NotesPage() {
   function CardForm() {
     return (
       <div className="rounded-panel border border-[var(--ll-line)] bg-[var(--ll-sheet)]">
-        <div className="p-4 sm:p-5">
-          <form onSubmit={addNote} className="space-y-3">
-            <label htmlFor="note-text" className="block text-label font-medium text-[var(--ll-ink)]">
-              Tulis catatan
-            </label>
-            <textarea
-              id="note-text"
-              value={text}
-              onChange={(event) => setText(event.target.value.slice(0, 500))}
-              maxLength={500}
-              rows={3}
-              required
-              aria-describedby="note-text-counter"
-              className={cn('ledger-textarea ledger-field focus-visible:outline-none', fieldTransition)}
+        <div className="flex items-center gap-3 px-4 py-1.5 sm:px-5">
+          <button
+            type="button"
+            aria-expanded={composerOpen}
+            aria-controls="note-composer"
+            onClick={() => setComposerOpen((value) => !value)}
+            className="flex min-h-11 flex-1 items-center gap-2 rounded-sm text-left text-label font-medium text-[var(--ll-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+          >
+            <Plus aria-hidden="true" className="h-3.5 w-3.5 text-[var(--ll-accent)]" />
+            Catatan baru
+            <ChevronDown
+              aria-hidden="true"
+              className={cn('ml-auto h-4 w-4 text-[var(--ll-muted)] transition-transform duration-150', composerOpen && 'rotate-180')}
             />
-            <details className="group">
-              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-mini font-medium text-[var(--ll-muted)] min-[60rem]:min-h-0 transition-colors hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] [&::-webkit-details-marker]:hidden">
-                <Plus aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-45" />
-                Tag atau pengingat
-              </summary>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label htmlFor="note-tags" className="block text-mini font-medium text-[var(--ll-muted)]">
-                    Tag
-                  </label>
-                  <input
-                    id="note-tags"
-                    value={formTags}
-                    onChange={(event) => setFormTags(event.target.value)}
-                    maxLength={160}
-                    placeholder="pelanggan, area"
-                    className={cn('ledger-field ledger-field-sm focus-visible:outline-none', fieldTransition)}
+          </button>
+          {composerOpen && (
+            <span id="note-text-counter" className="text-mini tabular-nums text-[var(--ll-muted)]">
+              {text.length}/500
+            </span>
+          )}
+        </div>
+        <div id="note-composer">
+          <AnimatePresence initial={false}>
+            {composerOpen && (
+              <motion.div
+                key="composer"
+                initial={reduced ? false : { opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={transition}
+              >
+                <form onSubmit={addNote} className="space-y-3 px-4 pb-4 pt-2 sm:px-5 sm:pb-5">
+                  <label htmlFor="note-text" className="sr-only">Isi catatan baru</label>
+                  <textarea
+                    id="note-text"
+                    value={text}
+                    onChange={(event) => setText(event.target.value.slice(0, 500))}
+                    maxLength={500}
+                    rows={3}
+                    required
+                    aria-describedby="note-text-counter"
+                    className={cn('ledger-textarea ledger-field focus-visible:outline-none', fieldTransition)}
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <span className="block text-mini font-medium text-[var(--ll-muted)]">
-                    Pengingat
-                  </span>
-                  <DatePicker
-                    id="note-remind"
-                    value={formRemind}
-                    onChange={setFormRemind}
-                    ariaLabel="Pengingat"
-                    className="ledger-field-sm"
-                  />
-                </div>
-              </div>
-            </details>
-            <div className="flex items-center justify-between gap-3">
-              <span id="note-text-counter" className="text-mini text-[var(--ll-muted)] tabular-nums">
-                {text.length}/500 karakter
-              </span>
-              <Button type="submit" disabled={!text.trim() || saving} aria-busy={saving} className="min-h-auto h-11 px-4 text-label">
-                {saving ? <Loader2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Plus aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />}
-                Simpan
-              </Button>
-            </div>
-          </form>
+                  <CustomerPicker id="note-customer" value={formCustomer} onChange={setFormCustomer} />
+                  <div className="space-y-1.5">
+                    <span className="block text-mini font-medium text-[var(--ll-muted)]">Pengingat (opsional)</span>
+                    <DatePicker
+                      id="note-remind"
+                      value={formRemind}
+                      onChange={setFormRemind}
+                      ariaLabel="Pengingat catatan"
+                      className="ledger-field-sm"
+                    />
+                  </div>
+                  <div className="flex items-center justify-end">
+                    <Button
+                      type="submit"
+                      disabled={!text.trim() || saving}
+                      aria-busy={saving}
+                      className="h-11 min-h-11 px-4 text-label"
+                    >
+                      {saving
+                        ? <Loader2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        : <Plus aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />}
+                      Simpan
+                    </Button>
+                  </div>
+                </form>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     );
@@ -393,14 +602,40 @@ export default function NotesPage() {
               })}
             </div>
           </div>
+
+          <AnimatePresence initial={false}>
+            {viewCustomer && (
+              <motion.div
+                initial={reduced ? false : { opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={transition}
+                className="flex items-center gap-2 rounded-field border border-[var(--ll-line)] bg-[var(--ll-field)] px-3 py-2 text-sm"
+              >
+                <UserRound aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--ll-accent)]" />
+                <span className="min-w-0 flex-1 truncate">
+                  Catatan untuk <span className="font-medium text-[var(--ll-ink)]">{viewCustomer.name}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setViewCustomer(null)}
+                  aria-label="Tampilkan semua catatan"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-field-active)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <div className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ll-muted)]" />
             <input
               type="text"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari catatan atau tag"
-              aria-label="Cari catatan atau tag"
+              placeholder="Cari catatan atau pelanggan"
+              aria-label="Cari catatan atau pelanggan"
               className={cn('ledger-field ledger-field-with-icon ledger-field-sm pr-10 focus-visible:outline-none', fieldTransition)}
             />
             <span role="status" aria-live="polite" className="sr-only">
@@ -441,22 +676,25 @@ export default function NotesPage() {
             initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={transition}
-            className="rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-10 text-center text-sm text-[var(--ll-muted)]"
+            className="mt-3 rounded-panel border border-dashed border-[var(--ll-line)] px-4 py-10 text-center text-sm text-[var(--ll-muted)]"
           >
             {search.trim()
               ? 'Tidak ada catatan yang cocok dengan pencarian.'
-              : filter === 'all'
-                ? 'Belum ada catatan. Tulis satu di atas untuk mulai.'
-                : filter === 'open'
-                  ? 'Tidak ada catatan yang belum selesai. Bagus.'
-                  : 'Belum ada catatan yang selesai.'}
+              : viewCustomer
+                ? 'Belum ada catatan untuk pelanggan ini.'
+                : filter === 'all'
+                  ? 'Belum ada catatan. Tulis satu di samping untuk mulai.'
+                  : filter === 'open'
+                    ? 'Tidak ada catatan yang belum selesai. Bagus.'
+                    : 'Belum ada catatan yang selesai.'}
           </motion.div>
         ) : (
-          <ul className="relative divide-y divide-[var(--ll-line)] rounded-panel border border-[var(--ll-line)]">
+          <ul className="mt-3 divide-y divide-[var(--ll-line)] rounded-panel border border-[var(--ll-line)]">
             <AnimatePresence initial={false}>
               {visibleNotes.map((note) => {
                 const editing = editingId === note._id;
-                const overdue = !note.completed && note.remindOn !== null && note.remindOn < today;
+                const overdue = isOverdue(note, today);
+                const edited = isEdited(note);
                 return (
                   <motion.li
                     key={note._id}
@@ -472,20 +710,22 @@ export default function NotesPage() {
                         : 'hover:bg-[var(--ll-field)]/50 focus-within:border-[var(--ll-line)] focus-within:outline-none'
                     )}
                   >
-                    <div className="mt-0.5 shrink-0">
-                      <motion.div
-                        whileTap={reduced ? undefined : { scale: 0.92 }}
-                        className="flex items-center justify-center h-5 w-5"
-                      >
-                        <Checkbox
-                          id={`note-${note._id}`}
-                          checked={note.completed}
-                          onCheckedChange={(checked) => void toggleNote(note, checked === true)}
-                          aria-label={`Tandai catatan ${note.completed ? 'belum selesai' : 'selesai'}`}
-                          className="relative h-5 w-5 after:absolute after:-inset-3 after:content-['']"
-                        />
-                      </motion.div>
-                    </div>
+                    {!editing && (
+                      <div className="mt-0.5 shrink-0">
+                        <motion.div
+                          whileTap={reduced ? undefined : { scale: 0.92 }}
+                          className="flex h-5 w-5 items-center justify-center"
+                        >
+                          <Checkbox
+                            id={`note-${note._id}`}
+                            checked={note.completed}
+                            onCheckedChange={(checked) => void toggleNote(note, checked === true)}
+                            aria-label={`Tandai catatan ${note.completed ? 'belum selesai' : 'selesai'}`}
+                            className="relative h-5 w-5 after:absolute after:-inset-3 after:content-['']"
+                          />
+                        </motion.div>
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
                       {editing ? (
                         <div
@@ -500,53 +740,48 @@ export default function NotesPage() {
                             maxLength={500}
                             rows={3}
                             aria-label="Edit catatan"
-                            autoFocus
-                            className={cn('ledger-textarea ledger-field focus-visible:outline-none', fieldTransition)}
+                            className={cn('ledger-textarea ledger-field [field-sizing:content] focus-visible:outline-none', fieldTransition)}
                           />
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            <div className="space-y-1">
-                              <label htmlFor={`edit-tags-${note._id}`} className="block text-mini font-medium text-[var(--ll-muted)]">
-                                Tag
-                              </label>
-                              <input
-                                id={`edit-tags-${note._id}`}
-                                value={editTags}
-                                onChange={(event) => setEditTags(event.target.value)}
-                                maxLength={160}
-                                placeholder="pelanggan, area"
-                                className={cn('ledger-field ledger-field-sm focus-visible:outline-none', fieldTransition)}
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <span className="block text-mini font-medium text-[var(--ll-muted)]">
-                                Pengingat
-                              </span>
-                              <DatePicker
-                                id={`edit-remind-${note._id}`}
-                                value={editRemind}
-                                onChange={setEditRemind}
-                                ariaLabel="Pengingat"
-                                className="ledger-field-sm"
-                              />
-                            </div>
+                          <CustomerPicker
+                            id={`edit-customer-${note._id}`}
+                            value={editCustomer}
+                            onChange={setEditCustomer}
+                          />
+                          <div className="space-y-1">
+                            <span className="block text-mini font-medium text-[var(--ll-muted)]">Pengingat</span>
+                            <DatePicker
+                              id={`edit-remind-${note._id}`}
+                              value={editRemind}
+                              onChange={setEditRemind}
+                              ariaLabel="Pengingat catatan"
+                              className="ledger-field-sm"
+                            />
                           </div>
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex items-center gap-2">
                             <Button
                               type="button"
                               size="sm"
                               disabled={!editText.trim() || savingEdit}
                               aria-busy={savingEdit}
                               onClick={() => void saveEdit(note)}
-                              className="h-9 px-3 text-xs"
+                              className="h-11 px-4 text-xs sm:h-9 sm:px-3"
                             >
-                              {savingEdit ? <Loader2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Check aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />}
+                              {savingEdit
+                                ? <Loader2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                : <Check aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />}
                               Simpan
                             </Button>
-                            <Button type="button" size="sm" variant="ghost" onClick={cancelEdit} className="h-9 px-3 text-xs">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={cancelEdit}
+                              className="h-11 px-4 text-xs sm:h-9 sm:px-3"
+                            >
                               <X aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />
                               Batal
                             </Button>
-                            <span className="text-mini text-[var(--ll-muted)] tabular-nums">{editText.length}/500</span>
+                            <span className="ml-auto text-mini tabular-nums text-[var(--ll-muted)]">{editText.length}/500</span>
                           </div>
                         </div>
                       ) : (
@@ -562,7 +797,21 @@ export default function NotesPage() {
                             {note.text}
                           </label>
                           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-[var(--ll-muted)]">
-                            <span className="tabular-nums">{CREATED_FORMAT.format(new Date(note.createdAt))}</span>
+                            <span className="tabular-nums">{formatNoteDateTime(note.createdAt)}</span>
+                            {edited && (
+                              <span className="tabular-nums" title={formatNoteDateTime(note.updatedAt)}>
+                                · diedit {formatNoteDateTime(note.updatedAt)}
+                              </span>
+                            )}
+                            {note.customer && (
+                              <Link
+                                href={`/customers/${note.customer._id}?name=${encodeURIComponent(note.customer.name)}`}
+                                className="inline-flex min-h-6 items-center gap-1 rounded-full bg-[var(--ll-chip)] px-2 py-0.5 font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-field-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
+                              >
+                                <UserRound aria-hidden="true" className="h-3 w-3" />
+                                {note.customer.name}
+                              </Link>
+                            )}
                             {note.pinned && (
                               <span className="flex items-center gap-1 font-medium text-[var(--ll-accent)]">
                                 <Pin aria-hidden="true" className="h-3 w-3 fill-current" />
@@ -594,21 +843,6 @@ export default function NotesPage() {
                               </motion.span>
                             )}
                           </div>
-                          {note.tags.length > 0 && (
-                            <div className="mt-1.5 flex flex-wrap gap-1.5">
-                              {note.tags.map((tag) => (
-                                <button
-                                  key={tag}
-                                  type="button"
-                                  onClick={() => setSearch(tag)}
-                                  aria-label={`Cari tag ${tag}`}
-                                  className="flex min-h-8 items-center rounded-full bg-[var(--ll-chip)] px-2.5 text-mini text-[var(--ll-muted)] transition-colors hover:bg-[var(--ll-field-active)] hover:text-[var(--ll-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]"
-                                >
-                                  #{tag}
-                                </button>
-                              ))}
-                            </div>
-                          )}
                         </>
                       )}
                     </div>
@@ -690,4 +924,12 @@ export default function NotesPage() {
       </>
     );
   }
+}
+
+export default function NotesPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <NotesPageContent />
+    </Suspense>
+  );
 }

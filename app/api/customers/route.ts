@@ -4,6 +4,7 @@ import { connectDB } from '@/lib/mongodb';
 import Customer from '@/lib/models/Customer';
 import Package from '@/lib/models/Package';
 import Billing from '@/lib/models/Billing';
+import Note from '@/lib/models/Note';
 import { getCurrentUser, requireAdmin, requireAuthenticatedUser } from '@/lib/session';
 import { writeAuditLog } from '@/lib/audit';
 import { getDataOwnerScope, getOwnerFilter } from '@/lib/data-ownership';
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
         const result = id
           ? await customerQuery.populate('packageId').lean()
           : await customerQuery
-            .select('name address packageId createdAt createdBy status archivedAt')
+            .select('name address packageId createdAt createdBy status archivedAt ownerId')
             .populate('packageId', 'name speed price color')
             .sort({ name: 1 })
             .lean();
@@ -195,6 +196,7 @@ export async function DELETE(request: Request) {
         status: customer.status,
       };
       const deletedBillings = await Billing.deleteMany({ customerId: customer._id });
+      const deletedNotes = await Note.deleteMany({ customerId: customer._id });
       await Customer.findByIdAndDelete(id);
       const actor = await getCurrentUser();
       await writeAuditLog({
@@ -203,13 +205,14 @@ export async function DELETE(request: Request) {
         entityType: 'customer',
         entityId: customer._id.toString(),
         entityLabel: customer.name,
-        summary: `Data pelanggan ${customer.name} dan ${deletedBillings.deletedCount} riwayat tagihan dihapus permanen`,
+        summary: `Data pelanggan ${customer.name}, ${deletedBillings.deletedCount} riwayat tagihan, dan ${deletedNotes.deletedCount} catatan dihapus permanen`,
         changes: { before, after: null },
       });
       invalidateCustomerCaches();
       return NextResponse.json({
-        message: 'Pelanggan dan riwayat tagihannya berhasil dihapus permanen',
+        message: 'Pelanggan, riwayat tagihan, dan catatannya berhasil dihapus permanen',
         deletedBillings: deletedBillings.deletedCount,
+        deletedNotes: deletedNotes.deletedCount,
       });
     }
 
@@ -247,7 +250,7 @@ export async function PUT(request: Request) {
     await connectDB();
     const ownerScope = await getDataOwnerScope();
     const body = await request.json();
-    const { id, address, phone, packageId } = body;
+    const { id, name, address, phone, packageId } = body;
     const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
 
     if (!id) {
@@ -261,6 +264,22 @@ export async function PUT(request: Request) {
     if (!previousCustomer) {
       return NextResponse.json({ error: 'Pelanggan tidak ditemukan' }, { status: 404 });
     }
+    const requestedName = typeof name === 'string' ? name.trim() : '';
+    if (name !== undefined && !requestedName) {
+      return NextResponse.json({ error: 'Nama pelanggan wajib diisi' }, { status: 400 });
+    }
+    const nextName = requestedName || previousCustomer.name;
+    const nextAddress = typeof address === 'string' ? address : previousCustomer.address || '';
+    const nextPackageId = packageId === undefined ? previousCustomer.packageId ?? null : packageId || null;
+    if (nextName !== previousCustomer.name || nextAddress !== (previousCustomer.address || '')) {
+      const duplicate = await Customer.findOne({
+        _id: { $ne: previousCustomer._id },
+        ownerId: previousCustomer.ownerId,
+        name: { $regex: new RegExp(`^${escapeRegex(nextName)}$`, 'i') },
+        address: nextAddress,
+      }).select('_id').lean();
+      if (duplicate) return NextResponse.json({ error: 'Nama pelanggan sudah ada' }, { status: 400 });
+    }
     if (packageId) {
       const selectedPackage = await Package.findOne({
         _id: packageId,
@@ -273,9 +292,10 @@ export async function PUT(request: Request) {
     const customer = await Customer.findOneAndUpdate(
       { _id: id, ...getOwnerFilter(ownerScope) },
       {
-        address: address || '',
+        name: nextName,
+        address: nextAddress,
         phone: normalizedPhone || (typeof phone === 'string' ? '' : previousCustomer.phone || ''),
-        packageId: packageId || null,
+        packageId: nextPackageId,
       },
       { returnDocument: 'after', runValidators: true }
     ).populate('packageId');
@@ -290,6 +310,12 @@ export async function PUT(request: Request) {
         { $set: { address: customer.address || '' } },
       );
     }
+    if (previousCustomer.name !== customer.name) {
+      await Billing.updateMany(
+        { customerId: customer._id },
+        { $set: { customerName: customer.name } },
+      );
+    }
 
     const actor = await getCurrentUser();
     await writeAuditLog({
@@ -298,17 +324,19 @@ export async function PUT(request: Request) {
       entityType: 'customer',
       entityId: customer._id.toString(),
       entityLabel: customer.name,
-      summary: `Data kontak atau paket pelanggan ${customer.name} diperbarui`,
+      summary: `Data pelanggan ${customer.name} diperbarui`,
       changes: {
         before: {
+          name: previousCustomer.name,
           address: previousCustomer.address || '',
           phone: previousCustomer.phone || '',
           packageId: previousCustomer.packageId?.toString() || null,
         },
         after: {
+          name: customer.name,
           address: customer.address || '',
           phone: customer.phone || '',
-          packageId: packageId || null,
+          packageId: nextPackageId?.toString() || null,
         },
       },
     });

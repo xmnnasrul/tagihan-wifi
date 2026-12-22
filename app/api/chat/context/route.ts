@@ -244,15 +244,21 @@ export async function GET(request: Request) {
 
     if (topics.includes('notes')) {
       const notes = await Note.find({ ownerId: ownerScope.ownerId })
-        .select('text completed createdAt')
+        .select('text completed createdAt customerId')
         .sort({ completed: 1, createdAt: -1 })
         .skip(pageSource === 'notes' ? pageOffset : 0)
         .limit(CHAT_TABLE_PAGE_SIZE + 1)
         .lean();
-      data.notes = pageRows('notes', notes).map(({ text, completed, createdAt }) => ({
+      const noteCustomerIds = notes.map((note) => note.customerId).filter(Boolean);
+      const noteCustomers = noteCustomerIds.length
+        ? await Customer.find({ _id: { $in: noteCustomerIds }, ownerId: ownerScope.ownerId }).select('name').lean()
+        : [];
+      const noteCustomerNames = new Map(noteCustomers.map((customer) => [customer._id.toString(), customer.name]));
+      data.notes = pageRows('notes', notes).map(({ text, completed, createdAt, customerId }) => ({
         text,
         completed,
         createdAt,
+        customerName: customerId ? noteCustomerNames.get(customerId.toString()) ?? null : null,
       }));
     }
 

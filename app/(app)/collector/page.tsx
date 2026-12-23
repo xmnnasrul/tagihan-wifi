@@ -12,19 +12,18 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/responsive-dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useCurrentUser, useCurrentUserLoading } from '@/components/CurrentUserProvider';
+import PaymentSheet from '@/components/PaymentSheet';
 import PageSkeleton from '@/components/PageSkeleton';
 import { getBillingOutstandingAmount, getBillingTotalDue } from '@/lib/billing-amounts';
 import { MONTH_NAMES as months, MONTHS_SHORT as monthShortNames, getMonthPeriodIndex } from '@/lib/months';
 import { invalidateApiCache } from '@/lib/api-cache.mjs';
-import { formatAmountInput, formatRupiah } from '@/lib/utils';
+import { formatRupiah } from '@/lib/utils';
 import LedgerPage, { LedgerPageIntro } from '@/components/LedgerPage';
 
 interface Package {
@@ -358,9 +357,6 @@ export default function CollectorPage() {
   };
 
   const paymentAmountValue = Number(paymentAmount.replace(/\D/g, ''));
-  const paymentAmountError = paymentSummary !== null && paymentAmountValue > paymentSummary
-    ? `Nominal melebihi sisa tagihan ${formatRupiah(paymentSummary)}.`
-    : null;
 
   const handlePaymentSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -843,128 +839,29 @@ export default function CollectorPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(selectedCustomer)} onOpenChange={(open) => !open && setSelectedCustomer(null)}>
-        <DialogContent
-          className="ledger-sheet rounded-sheet border-0 p-6 md:max-h-[85dvh] md:max-w-lg md:overflow-y-auto"
-          onOpenAutoFocus={(event) => {
-            if (window.matchMedia('(max-width: 767px)').matches) event.preventDefault();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle className="ledger-mono text-[var(--ll-muted)]">Catat Pembayaran</DialogTitle>
-            <DialogDescription className="text-[var(--ll-ink)]">
-              {selectedCustomer?.name} · {month} {year}. Nominal pembayaran akan dialokasikan ke sisa tagihan sesuai aturan billing.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handlePaymentSubmit} className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-[var(--ll-field)] px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-xs text-[var(--ll-muted)]">Sisa tagihan</p>
-                <p className="mt-1 text-base font-semibold tabular-nums text-[var(--ll-ink)]">
-                  {loadingPaymentSummary ? 'Memuat...' : paymentSummary === null ? 'Tidak tersedia' : formatRupiah(paymentSummary)}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center rounded-full border border-[var(--ll-line)] px-3.5 text-xs font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50"
-                disabled={loadingPaymentSummary || paymentSummary === null || paymentSummary <= 0}
-                onClick={() => paymentSummary !== null && setPaymentAmount(String(paymentSummary))}
-              >
-                Isi sisa
-              </button>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-end">
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="collector-payment-amount" className="text-label font-medium text-[var(--ll-ink)]">Nominal diterima</Label>
-                <input
-                  id="collector-payment-amount"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  aria-invalid={Boolean(paymentAmountError)}
-                  aria-describedby={paymentAmountError ? 'collector-payment-amount-error' : undefined}
-                  className="ledger-field tabular-nums"
-                  value={formatAmountInput(paymentAmount)}
-                  onChange={(event) => setPaymentAmount(event.target.value.replace(/\D/g, ''))}
-                  placeholder="Masukkan nominal"
-                  required
-                />
-                {paymentAmountError && (
-                  <p id="collector-payment-amount-error" className="text-xs font-medium text-[var(--ll-error-ink)]">
-                    {paymentAmountError}
-                  </p>
-                )}
-              </div>
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="collector-payment-method" className="text-label font-medium text-[var(--ll-ink)]">Metode pembayaran</Label>
-                <div className="grid grid-cols-2 gap-2 md:hidden" role="group" aria-label="Metode pembayaran">
-                  {([{ value: 'Cash', label: 'Tunai' }, { value: 'TF', label: 'Transfer' }] as const).map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={paymentMethod === option.value}
-                      onClick={() => setPaymentMethod(option.value)}
-                      className={paymentMethod === option.value
-                        ? 'ledger-cta h-14 rounded-full text-label font-medium'
-                        : 'h-14 rounded-full border border-[var(--ll-line)] text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)]'}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="hidden md:block">
-                  <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'Cash' | 'TF')}>
-                    <SelectTrigger id="collector-payment-method" className="h-14 w-full rounded-field border-[var(--ll-line)] bg-[var(--ll-field)] text-base text-[var(--ll-ink)] shadow-none focus:ring-2 focus:ring-[var(--ll-accent)] focus:ring-offset-0"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Cash">Tunai</SelectItem>
-                      <SelectItem value="TF">Transfer</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <p className="text-label font-medium text-[var(--ll-ink)]">Nominal cepat</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[150000, 200000, 250000, 300000].map((amount) => (
-                  <button
-                    key={amount}
-                    type="button"
-                    className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full border border-[var(--ll-line)] px-2 text-xs text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] disabled:pointer-events-none disabled:opacity-50 sm:text-sm"
-                    disabled={loadingPaymentSummary || paymentSummary === null || paymentSummary < amount}
-                    onClick={() => setPaymentAmount(String(amount))}
-                  >
-                    {formatRupiah(amount)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="collector-payment-note" className="text-label font-medium text-[var(--ll-ink)]">Catatan</Label>
-              <Textarea id="collector-payment-note" className="ledger-field ledger-textarea" value={paymentNote} onChange={(event) => setPaymentNote(event.target.value)} placeholder="Catatan pembayaran (opsional)" maxLength={500} rows={2} />
-            </div>
-            {savingVisitIds.length > 0 && <p className="text-xs text-[var(--ll-muted)]">Menunggu status kunjungan tersimpan...</p>}
-            <DialogFooter className="sticky bottom-0 z-10 -mx-5 mt-2 grid-cols-2 items-center justify-end gap-2 border-t border-[var(--ll-line)] bg-[var(--ll-sheet)] px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:space-x-0 md:static md:m-0 md:border-0 md:bg-transparent md:p-0">
-              <button
-                type="button"
-                onClick={() => setSelectedCustomer(null)}
-                disabled={savingPayment}
-                className="h-12 flex-1 rounded-full border border-[var(--ll-line)] bg-transparent px-5 text-label font-medium text-[var(--ll-ink)] transition-colors hover:bg-[var(--ll-chip)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ll-accent)] sm:flex-none"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={savingPayment || savingVisitIds.length > 0 || !paymentAmount || Boolean(paymentAmountError)}
-                aria-busy={savingPayment}
-                className="ledger-cta flex h-12 flex-1 items-center justify-center rounded-full px-5 text-label font-medium sm:flex-none"
-              >
-                {savingPayment ? <><Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />Menyimpan...</> : 'Simpan'}
-              </button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <PaymentSheet
+        open={Boolean(selectedCustomer)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedCustomer(null);
+        }}
+        description={
+          <>
+            {selectedCustomer?.name} · {month} {year}. Nominal pembayaran akan dialokasikan ke sisa tagihan sesuai aturan billing.
+          </>
+        }
+        summary={paymentSummary}
+        summaryLoading={loadingPaymentSummary}
+        amount={paymentAmount}
+        onAmountChange={setPaymentAmount}
+        method={paymentMethod}
+        onMethodChange={setPaymentMethod}
+        note={paymentNote}
+        onNoteChange={setPaymentNote}
+        onSubmit={handlePaymentSubmit}
+        saving={savingPayment}
+        submitDisabled={savingVisitIds.length > 0}
+        footerNotice={savingVisitIds.length > 0 ? <p className="text-xs text-[var(--ll-muted)]">Menunggu status kunjungan tersimpan...</p> : null}
+      />
     </LedgerPage>
   );
 }

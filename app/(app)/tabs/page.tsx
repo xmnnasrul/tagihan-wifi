@@ -24,9 +24,12 @@ function TabPane({ index, children }: { index: number; children: React.ReactNode
   const distance = useTransform(tabPosition, (position) => Math.min(1, tabDistance(position, index, TABS.length)));
   const opacity = useTransform(distance, [0, 1], [1, 0.6]);
   const scale = useTransform(distance, [0, 1], [1, 0.97]);
+  // tabPosition lives outside React, so its value can differ between server HTML and the client's first render.
+  const [isHydrated, setIsHydrated] = useState(false);
+  useEffect(() => setIsHydrated(true), []);
 
   return (
-    <motion.div data-tab-depth="true" style={{ opacity, scale }} className="h-full">
+    <motion.div data-tab-depth="true" style={isHydrated ? { opacity, scale } : undefined} className="h-full">
       {children}
     </motion.div>
   );
